@@ -4,10 +4,11 @@ import { UUID } from 'node:crypto';
 import { PageableDto } from 'src/core/api/pageable.dto';
 import { CreateGameDto } from 'src/features/game/api/dto/create-game.dto';
 import { GetAllGamesParamsDto } from 'src/features/game/api/dto/get-all-games-params.dto';
+import { UpdateGameDetailsDto } from 'src/features/game/api/dto/update-game-details.dto';
 import { UpdateGameDto } from 'src/features/game/api/dto/update-game.dto';
 import { GameModel } from 'src/features/game/model/game.model';
 import { QuestionModel } from 'src/features/question/model/question.model';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
 @Injectable()
 export class GameService {
@@ -59,13 +60,15 @@ export class GameService {
 
   async updateGame(id: UUID, dto: UpdateGameDto): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const game = await manager.findOneBy(GameModel, { id });
-      if (!game) {
-        throw new NotFoundException(`Game with id ${id} not found`);
-      }
+      const game = await this.updateGameInfo(id, dto, manager);
+      await manager.save(game);
+    });
+  }
 
-      if (dto.title !== null) game.title = dto.title.trim();
-      if (dto.description !== null) game.description = dto.description.trim();
+  async updateGameDetails(id: UUID, dto: UpdateGameDetailsDto): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const game = await this.updateGameInfo(id, dto, manager);
+
       if (dto.questions !== null) {
         game.questions = await manager.findBy(QuestionModel, {
           id: In(dto.questions.map((questionId) => questionId)),
@@ -74,6 +77,22 @@ export class GameService {
 
       await manager.save(game);
     });
+  }
+
+  private async updateGameInfo(
+    id: UUID,
+    dto: UpdateGameDto | UpdateGameDetailsDto,
+    manager: EntityManager,
+  ): Promise<GameModel> {
+    const game = await manager.findOneBy(GameModel, { id });
+    if (!game) {
+      throw new NotFoundException(`Game with id ${id} not found`);
+    }
+
+    if (dto.title !== null) game.title = dto.title.trim();
+    if (dto.description !== null) game.description = dto.description.trim();
+
+    return game;
   }
 
   async deleteGame(id: UUID): Promise<void> {

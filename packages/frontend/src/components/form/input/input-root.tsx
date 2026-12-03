@@ -14,9 +14,9 @@ import type {
 
 type InputContextValues = {
   label: string;
-  error: FieldError["message"];
-  maxLength: number;
   field: ControllerRenderProps<FieldValues>;
+  error?: FieldError["message"];
+  maxLength?: number;
   helperText?: string;
   isRequired?: boolean;
 };
@@ -25,9 +25,9 @@ const InputContext = createContext<InputContextValues | undefined>(undefined);
 
 type InputRootProps<T extends FieldValues> = PropsWithChildren & {
   label: string;
-  error: FieldError["message"];
-  maxLength: number;
   field: ControllerRenderProps<T, Path<T>>;
+  error?: FieldError["message"];
+  maxLength?: number;
   helperText?: string;
   isRequired?: boolean;
 };

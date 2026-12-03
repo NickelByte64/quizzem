@@ -70,7 +70,7 @@ export function CreateQuestion(): JSX.Element {
           reset();
         }}
         open={openDialog}
-        label="Create Questions"
+        title="Create Questions"
         width="md"
       >
         <Dialog>

@@ -4,6 +4,7 @@ import {
 } from "@mui/material";
 import type { RemixiconComponentType } from "@remixicon/react";
 import type { JSX } from "react";
+import { useTheme } from "~/src/styling";
 
 type IconButtonProps = Omit<MuiIconButtonProps, "children"> & {
   Icon: RemixiconComponentType;
@@ -11,9 +12,12 @@ type IconButtonProps = Omit<MuiIconButtonProps, "children"> & {
 
 export function IconButton(props: Readonly<IconButtonProps>): JSX.Element {
   const { Icon, ...rest } = props;
+
+  const { palette } = useTheme();
+
   return (
     <MuiIconButton {...rest}>
-      <Icon />
+      <Icon color={palette.primary.main} />
     </MuiIconButton>
   );
 }

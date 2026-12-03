@@ -61,7 +61,7 @@ export function CreateGame(): JSX.Element {
           reset();
         }}
         open={openDialog}
-        label="Create a Game"
+        title="Create a Game"
         width="md"
       >
         <Dialog>

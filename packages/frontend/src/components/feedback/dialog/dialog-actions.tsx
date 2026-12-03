@@ -9,12 +9,12 @@ import { useDialogContext } from "~/src/components/feedback/dialog/dialog-root";
 export function DialogActions(
   props: Readonly<MuiDialogActionsProps>,
 ): JSX.Element {
-  const { children, ...rest } = props;
+  const { children, sx, ...rest } = props;
 
   const { onClose } = useDialogContext();
 
   return (
-    <MuiDialogActions {...rest}>
+    <MuiDialogActions sx={{ px: 3, pb: 2, ...sx }} {...rest}>
       <Button variant="outlined" onClick={onClose}>
         Cancel
       </Button>

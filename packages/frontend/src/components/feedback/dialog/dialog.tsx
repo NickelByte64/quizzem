@@ -22,8 +22,8 @@ export function Dialog(props: Readonly<PropsWithChildren>): JSX.Element {
         paper: {
           sx: {
             borderRadius: "1rem",
-            px: 2,
-            py: 1,
+            // px: 2,
+            // py: 1,
             width: computedWidthPx,
             maxWidth: computedWidthPx,
           },

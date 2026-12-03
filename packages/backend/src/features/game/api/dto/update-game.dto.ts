@@ -1,5 +1,4 @@
-import { IsArray, IsOptional, IsString, IsUUID } from 'class-validator';
-import { UUID } from 'node:crypto';
+import { IsOptional, IsString } from 'class-validator';
 
 export class UpdateGameDto {
   @IsOptional()
@@ -9,9 +8,4 @@ export class UpdateGameDto {
   @IsOptional()
   @IsString()
   description: string | null = null;
-
-  @IsOptional()
-  @IsArray()
-  @IsUUID('4', { each: true })
-  questions: UUID[] | null = null;
 }

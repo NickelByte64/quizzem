@@ -1,15 +1,10 @@
-import type { UUID } from "node:crypto";
 import type { JSX } from "react";
 import { Controller, type Control } from "react-hook-form";
-import type { PageableDto } from "~/src/api/api.types";
-import type { HttpResponse } from "~/src/api/http";
-import { Checkbox, Input, List } from "~/src/components";
-import type { QuestionDto } from "~/src/features/question/api/question.types";
+import { Input } from "~/src/components";
 
 export type UpdateGameFormValues = {
   title: string;
   description: string;
-  questions: UUID[];
 };
 
 type GameInputTextProps = {
@@ -86,43 +81,43 @@ export function GameInputDescription(
   );
 }
 
-type GameInputQuestionsProps = {
-  control: Control<UpdateGameFormValues, any, UpdateGameFormValues>;
-  questionData: HttpResponse<PageableDto<QuestionDto>> | undefined;
-};
+// type GameInputQuestionsProps = {
+//   control: Control<UpdateGameFormValues, any, UpdateGameFormValues>;
+//   questionData: HttpResponse<PageableDto<QuestionDto>> | undefined;
+// };
 
-export function GameInputQuestions(
-  props: Readonly<GameInputQuestionsProps>,
-): JSX.Element {
-  const { control, questionData } = props;
+// export function GameInputQuestions(
+//   props: Readonly<GameInputQuestionsProps>,
+// ): JSX.Element {
+//   const { control, questionData } = props;
 
-  const maxLength = 1000;
+//   const maxLength = 1000;
 
-  return (
-    <Controller
-      control={control}
-      name={"questions"}
-      rules={{
-        validate: {
-          length: (val) =>
-            (val?.length && val.length < maxLength) || "Length exceeded.",
-        },
-      }}
-      render={({ field, fieldState }) => (
-        <List>
-          {questionData?.data.data.map((question) => (
-            <List.Item key={question.id}>
-              <Checkbox.Root
-                field={field}
-                label={question.text}
-                value={question.id}
-              >
-                <Checkbox />
-              </Checkbox.Root>
-            </List.Item>
-          ))}
-        </List>
-      )}
-    />
-  );
-}
+//   return (
+//     <Controller
+//       control={control}
+//       name={"questions"}
+//       rules={{
+//         validate: {
+//           length: (val) =>
+//             (val?.length && val.length < maxLength) || "Length exceeded.",
+//         },
+//       }}
+//       render={({ field, fieldState }) => (
+//         <List>
+//           {questionData?.data.data.map((question) => (
+//             <List.Item key={question.id}>
+//               <Checkbox.Root
+//                 field={field}
+//                 label={question.text}
+//                 value={question.id}
+//               >
+//                 <Checkbox />
+//               </Checkbox.Root>
+//             </List.Item>
+//           ))}
+//         </List>
+//       )}
+//     />
+//   );
+// }

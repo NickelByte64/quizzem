@@ -5,10 +5,12 @@ import {
   useMemo,
   type JSX,
   type PropsWithChildren,
+  type ReactNode,
 } from "react";
 
 type DialogContextValues = {
-  label: string;
+  title: string;
+  titleAddition?: ReactNode;
   open: boolean;
   onClose: () => void;
   width: Breakpoint;
@@ -17,23 +19,25 @@ type DialogContextValues = {
 const DialogContext = createContext<DialogContextValues | undefined>(undefined);
 
 type DialogRootProps = PropsWithChildren & {
-  label: string;
+  title: string;
+  titleAddition?: ReactNode;
   open: boolean;
   onClose: () => void;
   width?: Breakpoint;
 };
 
 export function DialogRoot(props: Readonly<DialogRootProps>): JSX.Element {
-  const { label, children, open, onClose, width = "md" } = props;
+  const { title, children, open, onClose, width = "md", titleAddition } = props;
 
   const value: DialogContextValues = useMemo(
     () => ({
-      label,
+      title,
       open,
       onClose,
       width,
+      titleAddition,
     }),
-    [label, open, onClose, width],
+    [title, open, onClose, width, titleAddition],
   );
 
   return (

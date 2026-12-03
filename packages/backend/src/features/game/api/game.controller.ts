@@ -16,6 +16,7 @@ import { CreateGameResponseDto } from 'src/features/game/api/dto/create-game-res
 import { CreateGameDto } from 'src/features/game/api/dto/create-game.dto';
 import { GameDto } from 'src/features/game/api/dto/game.dto';
 import { GetAllGamesParamsDto } from 'src/features/game/api/dto/get-all-games-params.dto';
+import { UpdateGameDetailsDto } from 'src/features/game/api/dto/update-game-details.dto';
 import { UpdateGameDto } from 'src/features/game/api/dto/update-game.dto';
 import { GameMapper } from 'src/features/game/mapper/game.mapper';
 import { GameService } from 'src/features/game/service/game.service';
@@ -57,6 +58,15 @@ export class GameController {
     @Body() dto: UpdateGameDto,
   ): Promise<void> {
     return await this.gameService.updateGame(id, dto);
+  }
+
+  @Patch(':id/details')
+  @HttpCode(204)
+  async updateGameDetails(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @Body() dto: UpdateGameDetailsDto,
+  ): Promise<void> {
+    return await this.gameService.updateGameDetails(id, dto);
   }
 
   @Delete(':id')

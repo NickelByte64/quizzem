@@ -13,6 +13,7 @@ import type {
   CreateGameResponseDto,
   GameDto,
   GetAllGamesParamsDto,
+  UpdateGameDetailsDto,
   UpdateGameDto,
 } from "~/src/features/game/api/game.types";
 
@@ -54,10 +55,18 @@ function useGetGameById(id: UUID): UseQuizzemQuery<GameDto> {
   return useGetQuizzemData<GameDto>(url);
 }
 
+function useUpdateGameDetails(
+  id: UUID,
+): UseQuizzemMutation<UpdateGameDetailsDto, void> {
+  const url = `${ROOT_GAMES_TARGET}/${id}/details`;
+  return usePatchQuizzemData<UpdateGameDetailsDto, void>(url);
+}
+
 export const GameApi = {
   useCreateGame,
   useGetGameList,
   useUpdateGame,
   useDeleteGame,
   useGetGameById,
+  useUpdateGameDetails,
 };

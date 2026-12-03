@@ -91,7 +91,7 @@ export function EditQuestion(
         navigate("/questions");
       }}
       open={openDialog}
-      label="Edit Question"
+      title="Edit Question"
       width="md"
     >
       <Dialog>

@@ -38,7 +38,12 @@ export type CreateGameDto = {
 export type UpdateGameDto = {
   title: string | null;
   description: string | null;
-  questions: UUID[] | null;
 };
 
 export type GetAllGamesParamsDto = PageableParamsDto;
+
+export type UpdateGameDetailsDto = {
+  title: string | null;
+  description: string | null;
+  questions: UUID[] | null;
+};

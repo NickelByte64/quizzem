@@ -1,18 +1,17 @@
+import { RiExternalLinkLine } from "@remixicon/react";
 import type { UUID } from "node:crypto";
 import { useId, useState, type JSX } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { QUERY_CLIENT } from "~/src/api/query-client";
-import { Box, Button, Dialog, Form, Stack, Typography } from "~/src/components";
+import { Button, Dialog, Form, IconButton, Stack } from "~/src/components";
 import { GameApi, ROOT_GAMES_TARGET } from "~/src/features/game/api/game.api";
 import type { UpdateGameDto } from "~/src/features/game/api/game.types";
 import {
   GameInputDescription,
-  GameInputQuestions,
   GameInputTitle,
   type UpdateGameFormValues,
 } from "~/src/features/game/components/edit-game/form-fields";
-import { QuestionApi } from "~/src/features/question/api/question.api";
 import { FormService } from "~/src/utils/form.service";
 
 type EditGameProps = {
@@ -27,10 +26,8 @@ export function EditGame(props: Readonly<EditGameProps>): JSX.Element {
   const navigate = useNavigate();
 
   const { useUpdateGame, useGetGameById } = GameApi;
-  const { useGetQuestionList } = QuestionApi;
   const { data: gameData } = useGetGameById(id);
   const { mutate } = useUpdateGame(id);
-  const { data: questionData } = useGetQuestionList({ page: 0 });
 
   const {
     handleSubmit,
@@ -42,7 +39,6 @@ export function EditGame(props: Readonly<EditGameProps>): JSX.Element {
     values: {
       title: gameData?.data.title ?? "",
       description: gameData?.data.description ?? "",
-      questions: gameData?.data.questions.map((question) => question.id) ?? [],
     },
   });
 
@@ -52,7 +48,6 @@ export function EditGame(props: Readonly<EditGameProps>): JSX.Element {
     const formattedData: UpdateGameDto = {
       title: diff.title,
       description: diff.description,
-      questions: diff.questions,
     };
 
     mutate(formattedData, {
@@ -75,8 +70,14 @@ export function EditGame(props: Readonly<EditGameProps>): JSX.Element {
         navigate("/games");
       }}
       open={openDialog}
-      label="Edit Game"
+      title="Edit Game"
       width="md"
+      titleAddition={
+        <IconButton
+          Icon={RiExternalLinkLine}
+          onClick={() => navigate(`/games/${id}/details`)}
+        />
+      }
     >
       <Dialog>
         <Dialog.Title />
@@ -85,14 +86,6 @@ export function EditGame(props: Readonly<EditGameProps>): JSX.Element {
             <Stack sx={{ flexDirection: "column", gap: 2 }}>
               <GameInputTitle control={control} />
               <GameInputDescription control={control} />
-
-              <Box sx={{ mt: 3 }}>
-                <Typography variant="h5">Questions</Typography>
-                <GameInputQuestions
-                  control={control}
-                  questionData={questionData}
-                />
-              </Box>
             </Stack>
           </Form>
         </Dialog.Content>
