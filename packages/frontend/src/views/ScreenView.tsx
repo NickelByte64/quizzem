@@ -4,6 +4,9 @@ import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } fro
 import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
 import { useShow } from "@/lib/show-client";
+import { useScreenSounds } from "@/lib/use-screen-sounds";
+import { useWakeLock } from "@/lib/wake-lock";
+import { SoundButton } from "@/components/effects";
 
 /** Where phones join. On localhost, swap in the LAN address Vite found. */
 function joinUrl(): string {
@@ -15,12 +18,15 @@ function joinUrl(): string {
 export function ScreenView(): JSX.Element {
   const show = useShow(() => ({ role: "screen" }));
   const { state, status } = show;
+  useWakeLock();
+  useScreenSounds(state, show.client);
   const props = gameProps(show);
   const url = joinUrl();
 
   return (
     <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">
       <ConnectionBadge status={status} />
+      <SoundButton />
       {state && (
         <>
           <div className="flex w-full items-start justify-between gap-6">

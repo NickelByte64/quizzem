@@ -42,18 +42,56 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
 
   return (
     <>
-      <header className="flex items-center justify-between">
-        <h1 className="font-heading text-2xl font-bold">{state.title}</h1>
-        <nav className="flex gap-3 text-sm underline">
-          <a href="/host/shows">Shows</a>
-          <a href="/host/history">History</a>
-          <a href="/screen" target="_blank">
-            Screen
-          </a>
-          <a href="/play" target="_blank">
-            Player
-          </a>
-        </nav>
+      {/* Sticky: on a phone (presenter remote) game navigation and scores stay in reach. */}
+      <header className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-col gap-2 border-b bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-heading truncate text-xl font-bold sm:text-2xl">{state.title}</h1>
+          <nav className="flex shrink-0 flex-wrap justify-end gap-x-3 text-sm underline">
+            <a href="/host/shows">Shows</a>
+            <a href="/host/history">History</a>
+            <a href="/screen" target="_blank">
+              Screen
+            </a>
+            <a href="/play" target="_blank">
+              Player
+            </a>
+          </nav>
+        </div>
+        {!state.ended && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              title="Previous game"
+              disabled={state.currentGameIndex === 0}
+              onClick={() => send("host:setGame", { index: state.currentGameIndex - 1 })}
+            >
+              ‹
+            </Button>
+            <span className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
+              Game {state.currentGameIndex + 1}/{state.games.length} · {game.title}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              title="Next game"
+              disabled={state.currentGameIndex === last}
+              onClick={() => send("host:setGame", { index: state.currentGameIndex + 1 })}
+            >
+              ›
+            </Button>
+            {state.teams.map((team) => (
+              <span
+                key={team.id}
+                title={team.name}
+                className="min-w-9 rounded px-2 py-1 text-center font-bold text-white tabular-nums"
+                style={{ backgroundColor: team.color }}
+              >
+                {team.score}
+              </span>
+            ))}
+          </div>
+        )}
       </header>
 
       {state.ended && (
@@ -66,30 +104,14 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
       {!state.ended && (
         <>
           <Section title="Game">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                disabled={state.currentGameIndex === 0}
-                onClick={() => send("host:setGame", { index: state.currentGameIndex - 1 })}
-              >
-                ‹ Prev
-              </Button>
-              <GameHeader state={state} className="flex-1" />
-              <Button
-                variant="outline"
-                disabled={state.currentGameIndex === last}
-                onClick={() => send("host:setGame", { index: state.currentGameIndex + 1 })}
-              >
-                Next ›
-              </Button>
-            </div>
+            <GameHeader state={state} />
             <div className="flex flex-wrap gap-2">
               {state.teams.map((team) => (
                 <button
                   key={team.id}
                   type="button"
                   className={cn(
-                    "rounded px-4 py-2 font-semibold text-white",
+                    "min-h-12 rounded px-4 py-2 font-semibold text-white",
                     // The game's win rule says this team won: nudge the host to award it.
                     suggested === team.id && !game.winnerTeamId && "animate-pulse",
                   )}

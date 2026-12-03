@@ -48,7 +48,7 @@ export function RoundInfo({ state, view }: { state: ShowState; view: GameView })
           <span
             key={i}
             title={team?.name ?? "Nobody"}
-            className="size-4 rounded-full border"
+            className="size-4 rounded-full border animate-in zoom-in duration-500"
             style={{ backgroundColor: team?.color ?? "transparent" }}
           />
         );

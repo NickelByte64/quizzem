@@ -6,6 +6,7 @@ import { myTeam } from "@/games/helpers";
 import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
 import { storage, useShow } from "@/lib/show-client";
+import { useWakeLock } from "@/lib/wake-lock";
 
 const PLAYER_KEY = "quizzem.playerId";
 /** Prefills the join form, e.g. after the host switched to a show without your team. */
@@ -15,6 +16,7 @@ export function PlayView(): JSX.Element {
   const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY) }));
   const { state, me, send } = show;
   const props = gameProps(show);
+  useWakeLock();
 
   // Remember who we are, so a reload or reconnect keeps the player.
   useEffect(() => {

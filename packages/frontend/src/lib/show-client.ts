@@ -23,6 +23,8 @@ export class ShowClient {
   private retries = 0;
   private retryTimer?: number;
   private errorTimer?: number;
+  private wakeTimer?: number;
+  private lastMessageAt = 0;
 
   private readonly getHello: Hello;
   /** Server clock estimate, used to timestamp buzzes. */
@@ -34,13 +36,18 @@ export class ShowClient {
 
   start(): void {
     this.stopped = false;
+    document.addEventListener("visibilitychange", this.onWake);
+    addEventListener("online", this.onWake);
     this.connect();
   }
 
   stop(): void {
     this.stopped = true;
+    document.removeEventListener("visibilitychange", this.onWake);
+    removeEventListener("online", this.onWake);
     this.clock.stop();
     clearTimeout(this.retryTimer);
+    clearTimeout(this.wakeTimer);
     this.ws?.close();
     this.ws = undefined;
   }
@@ -61,6 +68,31 @@ export class ShowClient {
 
   getSnapshot = (): ShowSnapshot => this.snapshot;
 
+  /**
+   * Phones freeze background tabs and drop Wi-Fi: when the tab is back or the network returns,
+   * reconnect at once instead of waiting for the backoff. An open but silent socket is replaced.
+   */
+  private onWake = (): void => {
+    if (this.stopped || document.visibilityState === "hidden") return;
+    if (this.ws?.readyState !== WebSocket.OPEN) return this.reconnectNow();
+    const sentAt = Date.now();
+    this.hello(); // the server answers with the state
+    clearTimeout(this.wakeTimer);
+    this.wakeTimer = window.setTimeout(() => {
+      if (this.lastMessageAt < sentAt) this.reconnectNow();
+    }, 3000);
+  };
+
+  private reconnectNow(): void {
+    const old = this.ws;
+    this.ws = undefined;
+    old?.close();
+    clearTimeout(this.retryTimer);
+    this.retries = 0;
+    this.clock.stop();
+    this.connect();
+  }
+
   private connect(): void {
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(`${protocol}//${location.host}/ws`);
@@ -74,6 +106,7 @@ export class ShowClient {
       this.clock.start();
     };
     ws.onmessage = (e: MessageEvent<string>) => {
+      this.lastMessageAt = Date.now();
       const msg = JSON.parse(e.data) as ServerMessage;
       if (msg.event === "time:pong") {
         this.clock.onPong(msg.data.t0, msg.data.server);

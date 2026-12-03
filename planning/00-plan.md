@@ -31,7 +31,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **04 Show library & editor** – create/edit shows, pick show for a match → [04-show-editor.md](04-show-editor.md)
 - [x] **05 Media & sharing** – uploads, media in games, export/import `.zip` → [05-media-sharing.md](05-media-sharing.md)
 - [x] **06 History** – past matches and winners → [06-history.md](06-history.md)
-- [ ] **07 Polish** – animations, sounds, robust reconnect, presenter remote
+- [x] **07 Polish** – animations, sounds, robust reconnect, presenter remote → [07-polish.md](07-polish.md)
 - [ ] **08 Ship** – backend serves frontend, one-file app per OS
 - [ ] **09 Web app** (optional) – rooms, accounts, Postgres, S3 → [09-web-app.md](09-web-app.md)
 

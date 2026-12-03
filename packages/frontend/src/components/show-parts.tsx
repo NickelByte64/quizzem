@@ -2,6 +2,7 @@ import type { ShowState, Team } from "@quizzem/shared";
 import { GAME_UI } from "@/games/registry";
 import { currentGame } from "@/lib/show-helpers";
 import { cn } from "@/lib/utils";
+import { Confetti } from "./effects";
 
 /** Shared display pieces for screen, play and host. */
 
@@ -26,7 +27,8 @@ export function TeamScore({ team, big }: { team: Team; big?: boolean }) {
       style={{ backgroundColor: team.color }}
     >
       <span className={cn("font-semibold", big ? "text-2xl" : "text-sm")}>{team.name}</span>
-      <span className={cn("font-heading font-bold tabular-nums", big ? "text-7xl" : "text-3xl")}>
+      {/* Remounts on change: the new score pops in. */}
+      <span key={team.score} className={cn("font-heading font-bold tabular-nums animate-in zoom-in-50 duration-500", big ? "text-7xl" : "text-3xl")}>
         {team.score}
       </span>
     </div>
@@ -91,7 +93,11 @@ export function FinalScores({ state, big }: { state: ShowState; big?: boolean })
   const winner = state.teams.find((t) => t.id === state.match.leaderTeamId);
   return (
     <div className="flex flex-col items-center gap-6 text-center">
-      <p className={cn("font-heading font-black", big ? "text-7xl" : "text-3xl")} style={{ color: winner?.color }}>
+      {big && winner && <Confetti colors={[winner.color, "#facc15", "#ffffff"]} />}
+      <p
+        className={cn("font-heading font-black animate-in zoom-in-50 fade-in duration-700", big ? "text-7xl" : "text-3xl")}
+        style={{ color: winner?.color }}
+      >
         {winner ? `🏆 ${winner.name} wins!` : "It's a tie!"}
       </p>
       <div className="flex flex-wrap items-end justify-center gap-4">
