@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ShowState } from '@quizzem/shared';
+import type { GameType } from '@quizzem/shared';
+import type { MatchState } from '../games/match-state.js';
 import { type Match, MatchRepository, type NewShow, type ShowDefinition, ShowRepository } from './repositories.js';
 import { SQLITE } from './sqlite.js';
 import { transaction } from './transaction.js';
@@ -21,8 +22,12 @@ export class SqliteShowRepository extends ShowRepository {
       this.db.prepare('INSERT INTO shows (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)').run(id, show.title, now, now);
       const team = this.db.prepare('INSERT INTO teams (show_id, id, position, name, color) VALUES (?, ?, ?, ?, ?)');
       show.teams.forEach((t, i) => team.run(id, t.id, i, t.name, t.color));
-      const game = this.db.prepare('INSERT INTO games (id, show_id, position, title, description) VALUES (?, ?, ?, ?, ?)');
-      show.games.forEach((g, i) => game.run(randomUUID(), id, i, g.title, g.description ?? null));
+      const game = this.db.prepare(
+        'INSERT INTO games (id, show_id, position, title, description, type, config_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      );
+      show.games.forEach((g, i) =>
+        game.run(randomUUID(), id, i, g.title, g.description ?? null, g.type ?? 'buzzer', JSON.stringify(g.config ?? {})),
+      );
     });
     return (await this.get(id))!;
   }
@@ -32,7 +37,7 @@ export class SqliteShowRepository extends ShowRepository {
     if (!show) return undefined;
     const teams = this.db.prepare('SELECT id, name, color FROM teams WHERE show_id = ? ORDER BY position').all(id);
     const games = this.db
-      .prepare('SELECT id, title, description, type FROM games WHERE show_id = ? ORDER BY position')
+      .prepare('SELECT id, title, description, type, config_json FROM games WHERE show_id = ? ORDER BY position')
       .all(id);
     return {
       id: show.id as string,
@@ -42,7 +47,8 @@ export class SqliteShowRepository extends ShowRepository {
         id: g.id as string,
         title: g.title as string,
         description: (g.description as string | null) ?? undefined,
-        type: g.type as string,
+        type: g.type as GameType,
+        config: JSON.parse(g.config_json as string) as unknown,
       })),
     };
   }
@@ -61,7 +67,7 @@ export class SqliteMatchRepository extends MatchRepository {
     super();
   }
 
-  async create(showId: string, state: ShowState): Promise<Match> {
+  async create(showId: string, state: MatchState): Promise<Match> {
     const now = Date.now();
     const match: Match = { id: randomUUID(), showId, state, startedAt: now, updatedAt: now };
     this.db
@@ -77,7 +83,7 @@ export class SqliteMatchRepository extends MatchRepository {
     return row && toMatch(row);
   }
 
-  async saveState(id: string, state: ShowState): Promise<void> {
+  async saveState(id: string, state: MatchState): Promise<void> {
     this.db
       .prepare('UPDATE matches SET state_json = ?, updated_at = ? WHERE id = ?')
       .run(JSON.stringify(state), Date.now(), id);
@@ -92,7 +98,7 @@ function toMatch(row: Row): Match {
   return {
     id: row.id as string,
     showId: row.show_id as string,
-    state: JSON.parse(row.state_json as string) as ShowState,
+    state: JSON.parse(row.state_json as string) as MatchState,
     startedAt: row.started_at as number,
     updatedAt: row.updated_at as number,
     endedAt: (row.ended_at as number | null) ?? undefined,

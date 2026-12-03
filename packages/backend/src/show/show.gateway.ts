@@ -8,7 +8,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
 } from '@nestjs/websockets';
-import type { ClientData, Me, ServerMessage, ShowState } from '@quizzem/shared';
+import type { ClientData, Me, ServerMessage } from '@quizzem/shared';
 import type { Server, WebSocket } from 'ws';
 import { MatchService } from './match.service.js';
 import { ShowError, ShowService } from './show.service.js';
@@ -98,21 +98,12 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.send(client, { event: 'time:pong', data: { t0: data.t0, server: Date.now() } });
   }
 
-  @SubscribeMessage('buzz')
-  buzz(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'buzz'>): void {
-    this.run(client, 'player', (me) => {
-      if (me.playerId) this.show.buzz(me.playerId, data?.pressedAt);
-    });
-  }
-
-  @SubscribeMessage('host:openBuzzer')
-  openBuzzer(@ConnectedSocket() client: WebSocket): void {
-    this.run(client, 'host', () => this.show.openBuzzer());
-  }
-
-  @SubscribeMessage('host:resetBuzzer')
-  resetBuzzer(@ConnectedSocket() client: WebSocket): void {
-    this.run(client, 'host', () => this.show.resetBuzzer());
+  /** Current game's commands; the game type checks who may send what. */
+  @SubscribeMessage('game')
+  game(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'game'>): void {
+    const me = this.session(client).me;
+    if (me?.role === 'player' && !me.playerId) return;
+    this.run(client, me?.role === 'host' ? 'host' : 'player', (viewer) => this.show.command(viewer, data));
   }
 
   @SubscribeMessage('host:winGame')
@@ -128,6 +119,11 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('host:setGame')
   setGame(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:setGame'>): void {
     this.run(client, 'host', () => this.show.setGame(data?.index));
+  }
+
+  @SubscribeMessage('host:addTiebreak')
+  addTiebreak(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:addTiebreak'>): void {
+    this.run(client, 'host', () => this.show.addTiebreak(data?.gameId));
   }
 
   @SubscribeMessage('host:removePlayer')
@@ -173,12 +169,7 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   private sendState(client: WebSocket, me: Me): void {
-    this.send(client, { event: 'state', data: { state: this.viewFor(me), me } });
-  }
-
-  /** Per-role view of the state. Nothing is hidden yet (answers will be). */
-  private viewFor(_me: Me): ShowState {
-    return this.show.getState();
+    this.send(client, { event: 'state', data: { state: this.show.viewFor(me), me } });
   }
 
   private send(client: WebSocket, message: ServerMessage): void {

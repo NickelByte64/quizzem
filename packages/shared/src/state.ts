@@ -1,3 +1,5 @@
+import type { GameType, GameView } from './games.js';
+
 export type Role = 'host' | 'screen' | 'player';
 
 export interface Team {
@@ -14,32 +16,41 @@ export interface Player {
   connected: boolean;
 }
 
-export interface Game {
+export interface GameSummary {
   id: string;
   title: string;
   description?: string;
+  type: GameType;
   /** Schlag den Raab: game n is worth n points. */
   points: number;
   winnerTeamId?: string;
+  /** Extra game added to break a tie at the end. */
+  tiebreak?: boolean;
 }
 
-export type BuzzerStatus = 'closed' | 'open' | 'locked';
-
-export interface Buzzer {
-  status: BuzzerStatus;
-  /** Player who pressed first (decided after a short window, see ShowService.buzz). */
-  playerId?: string;
-  /** How many ms the winner was ahead of the runner-up, if anyone else buzzed. */
-  leadMs?: number;
+/** Schlag-den-Raab standings. */
+export interface MatchStatus {
+  /** Points of games nobody has won yet. */
+  remainingPoints: number;
+  /** Team with the most points, if exactly one. */
+  leaderTeamId?: string;
+  /** No other team can catch up with the leader anymore. */
+  decided: boolean;
+  /** Every game has a winner. */
+  finished: boolean;
+  /** Finished with several teams on top: a tiebreak game is needed. */
+  tie: boolean;
 }
 
+/** What a client sees: a per-role view of the match (no answers before they are revealed). */
 export interface ShowState {
   title: string;
   teams: Team[];
   players: Player[];
-  games: Game[];
+  games: GameSummary[];
   currentGameIndex: number;
-  buzzer: Buzzer;
+  current: GameView;
+  match: MatchStatus;
 }
 
 /** Who the receiving connection is. */

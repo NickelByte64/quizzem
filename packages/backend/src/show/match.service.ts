@@ -4,7 +4,7 @@ import {
   Logger,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { ShowState } from '@quizzem/shared';
+import { type MatchState, STATE_VERSION } from '../games/match-state.js';
 import { MatchRepository, ShowRepository } from '../db/repositories.js';
 import { readShowFile } from './show-file.js';
 import { ShowService, initialState } from './show.service.js';
@@ -32,13 +32,19 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    const open = await this.matches.findOpen();
-    if (open) {
+    let open = await this.matches.findOpen();
+    if (open && open.state.version !== STATE_VERSION) {
+      // Saved by an older version of the app: can't continue it, keep it in history.
+      this.logger.warn(`Match ${open.id} is from an older version; starting a new one`);
+      await this.matches.end(open.id);
+      await this.startMatch(open.showId, restored(open.state).players ?? []);
+      open = undefined;
+    } else if (open) {
       this.matchId = open.id;
       this.showId = open.showId;
       this.show.load(restored(open.state));
       this.logger.log(`Continuing match ${open.id} ("${open.state.title}")`);
-    } else {
+    } else if (!this.matchId) {
       await this.startMatch(await this.defaultShowId());
     }
     // Subscribe after loading: nothing to save yet.
@@ -72,7 +78,7 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     await this.saving;
   }
 
-  private async startMatch(showId: string, players: ShowState['players'] = []): Promise<void> {
+  private async startMatch(showId: string, players: MatchState['players'] = []): Promise<void> {
     const show = await this.shows.get(showId);
     if (!show) throw new Error(`Show ${showId} not found.`);
     const match = await this.matches.create(show.id, initialState(show, players));
@@ -110,6 +116,6 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
 }
 
 /** Nobody is connected right after a restart; phones reconnect and say hello again. */
-function restored(state: ShowState): ShowState {
+function restored(state: MatchState): MatchState {
   return { ...state, players: state.players.map((p) => ({ ...p, connected: false })) };
 }

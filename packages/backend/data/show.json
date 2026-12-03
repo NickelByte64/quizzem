@@ -5,10 +5,67 @@
     { "id": "blue", "name": "Team Blue", "color": "#2563eb" }
   ],
   "games": [
-    { "title": "Warm-up Quiz", "description": "Buzz in and answer." },
-    { "title": "Guess the Song", "description": "First to name the song wins." },
-    { "title": "Estimate", "description": "Closest number wins." },
-    { "title": "Stack the Cups", "description": "Physical game – fastest tower wins." },
-    { "title": "Final Quiz", "description": "Everything goes." }
+    {
+      "title": "Warm-up Quiz",
+      "description": "Buzz in and answer. First team to 2 correct answers wins.",
+      "type": "buzzer",
+      "config": {
+        "questions": [
+          { "prompt": "Which planet is known as the Red Planet?", "answer": "Mars" },
+          { "prompt": "How many strings does a standard guitar have?", "answer": "6" },
+          { "prompt": "What is the capital of Australia?", "answer": "Canberra" }
+        ],
+        "winRule": { "kind": "firstTo", "rounds": 2 }
+      }
+    },
+    {
+      "title": "Pick One",
+      "description": "Everyone answers on their phone. Fastest correct answer wins the round.",
+      "type": "choice",
+      "config": {
+        "timeLimitSec": 15,
+        "questions": [
+          { "prompt": "Which animal is the largest?", "options": ["Elephant", "Blue whale", "Giraffe", "Hippo"], "correct": 1 },
+          { "prompt": "Which language has the most native speakers?", "options": ["English", "Spanish", "Mandarin", "Hindi"], "correct": 2 },
+          { "prompt": "What does 'www' stand for?", "options": ["World Wide Web", "Wide Web World", "Web World Wide"], "correct": 0 }
+        ],
+        "winRule": { "kind": "mostAfterAll" }
+      }
+    },
+    {
+      "title": "Estimate",
+      "description": "Closest number wins the round.",
+      "type": "estimate",
+      "config": {
+        "timeLimitSec": 20,
+        "questions": [
+          { "prompt": "How tall is the Eiffel Tower?", "answer": 330, "unit": "m" },
+          { "prompt": "In which year did the first iPhone come out?", "answer": 2007 },
+          { "prompt": "How many bones does an adult human have?", "answer": 206 }
+        ]
+      }
+    },
+    {
+      "title": "Name It",
+      "description": "Type your answer. The host decides what counts.",
+      "type": "text",
+      "config": {
+        "timeLimitSec": 30,
+        "questions": [
+          { "prompt": "Name a fruit that is yellow on the outside.", "answer": "Banana, lemon, pineapple, …" },
+          { "prompt": "Name a country that starts with 'Z'.", "answer": "Zambia, Zimbabwe" }
+        ]
+      }
+    },
+    {
+      "title": "Stack the Cups",
+      "description": "Physical game – fastest tower wins.",
+      "type": "physical",
+      "config": {
+        "instructions": "Build a pyramid of 10 cups and take it down again. Fastest team wins the round.",
+        "timer": "stopwatch",
+        "rounds": 3
+      }
+    }
   ]
 }

@@ -1,3 +1,4 @@
+import type { GameCommand } from './games.js';
 import type { Me, Role, ShowState } from './state.js';
 
 /** Wire format of every message (matches Nest's WsAdapter): `{ event, data }`. */
@@ -12,15 +13,15 @@ export type ClientMessage =
   | Msg<'join', { name: string; teamId: string }>
   /** Clock sync: server answers `time:pong` right away. `t0` = client clock. */
   | Msg<'time:ping', { t0: number }>
-  /** `pressedAt` = press time on the server clock (from clock sync); missing → arrival time. */
-  | Msg<'buzz', { pressedAt?: number }>
-  | Msg<'host:openBuzzer', Record<string, never>>
-  | Msg<'host:resetBuzzer', Record<string, never>>
+  /** A command for the current game (host or player commands, see GameCommands). */
+  | Msg<'game', GameCommand>
   /** Current game's points go to this team (replaces an earlier winner). */
   | Msg<'host:winGame', { teamId: string }>
   /** Manual correction, may be negative. */
   | Msg<'host:awardPoints', { teamId: string; points: number }>
   | Msg<'host:setGame', { index: number }>
+  /** Tie at the end: append a copy of this game as tiebreak. */
+  | Msg<'host:addTiebreak', { gameId: string }>
   | Msg<'host:removePlayer', { playerId: string }>
   /** Ends the match (kept in the DB) and starts a fresh one of the same show. Players stay. */
   | Msg<'host:newMatch', Record<string, never>>;

@@ -1,8 +1,11 @@
 import type { ShowState } from "@quizzem/shared";
 import { useState, type JSX, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { ConnectionBadge, ErrorToast, GameHeader } from "@/components/show-parts";
-import { buzzedPlayer, currentGame } from "@/lib/show-helpers";
+import { ConnectionBadge, ErrorToast, GameHeader, MatchBanner } from "@/components/show-parts";
+import { CurrentGame } from "@/games/CurrentGame";
+import { gameProps } from "@/lib/game-props";
+import { currentGame } from "@/lib/show-helpers";
+import { cn } from "@/lib/utils";
 import { storage, useShow } from "@/lib/show-client";
 
 const PIN_KEY = "quizzem.hostPin";
@@ -65,8 +68,9 @@ function PinForm({ onSubmit }: { onSubmit: (pin: string) => void }) {
 function HostControls({ state, show }: { state: ShowState; show: ReturnType<typeof useShow> }) {
   const { send } = show;
   const game = currentGame(state);
-  const buzzed = buzzedPlayer(state);
+  const props = gameProps(show);
   const last = state.games.length - 1;
+  const suggested = state.current.gameLeaderTeamId;
 
   return (
     <>
@@ -105,39 +109,26 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
             <button
               key={team.id}
               type="button"
-              className="rounded px-4 py-2 font-semibold text-white"
+              className={cn(
+                "rounded px-4 py-2 font-semibold text-white",
+                // The game's win rule says this team won: nudge the host to award it.
+                suggested === team.id && !game.winnerTeamId && "animate-pulse",
+              )}
               style={{
                 backgroundColor: team.color,
                 outline: game.winnerTeamId === team.id ? "3px solid currentColor" : undefined,
               }}
               onClick={() => send("host:winGame", { teamId: team.id })}
             >
-              {team.name} wins (+{game.points}){game.winnerTeamId === team.id && " ✓"}
+              {team.name} wins the game (+{game.points}){game.winnerTeamId === team.id && " ✓"}
             </button>
           ))}
         </div>
       </Section>
 
-      <Section title={`Buzzer · ${state.buzzer.status}`}>
-        <p className="text-lg">
-          {buzzed ? (
-            <>
-              <b style={{ color: buzzed.team.color }}>{buzzed.player.name}</b> ({buzzed.team.name}) buzzed first
-              {state.buzzer.leadMs !== undefined && `, ${state.buzzer.leadMs} ms ahead`}
-            </>
-          ) : state.buzzer.status === "open" ? (
-            "Waiting for a buzz…"
-          ) : (
-            "Closed"
-          )}
-        </p>
-        <div className="flex gap-2">
-          <Button onClick={() => send("host:openBuzzer", {})}>{buzzed ? "Re-open" : "Open"}</Button>
-          <Button variant="outline" onClick={() => send("host:resetBuzzer", {})}>
-            Close
-          </Button>
-        </div>
-      </Section>
+      <Section title="Current game">{props && <CurrentGame slot="Host" {...props} />}</Section>
+
+      <MatchSection state={state} show={show} />
 
       <Section title="Scores">
         {state.teams.map((team) => (
@@ -181,6 +172,31 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         New match
       </Button>
     </>
+  );
+}
+
+/** Schlag-den-Raab standings; on a tie at the end, pick a game to replay as tiebreak. */
+function MatchSection({ state, show }: { state: ShowState; show: ReturnType<typeof useShow> }) {
+  const [tiebreak, setTiebreak] = useState(state.games[0]?.id ?? "");
+  return (
+    <Section title={`Match · ${state.match.remainingPoints} points left`}>
+      <MatchBanner state={state} />
+      {state.match.tie && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Tiebreak with:</span>
+          <select className="h-9 rounded border px-2" value={tiebreak} onChange={(e) => setTiebreak(e.target.value)}>
+            {state.games
+              .filter((g) => !g.tiebreak)
+              .map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.title}
+                </option>
+              ))}
+          </select>
+          <Button onClick={() => show.send("host:addTiebreak", { gameId: tiebreak })}>Add tiebreak</Button>
+        </div>
+      )}
+    </Section>
   );
 }
 

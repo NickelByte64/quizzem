@@ -1,4 +1,5 @@
-import type { ShowState } from '@quizzem/shared';
+import type { GameType } from '@quizzem/shared';
+import type { MatchState } from '../games/match-state.js';
 
 /**
  * Storage interfaces. Abstract classes so they double as Nest DI tokens.
@@ -9,14 +10,15 @@ export interface NewShow {
   title: string;
   /** Team ids are chosen by the show author (e.g. "red") and unique per show. */
   teams: { id: string; name: string; color: string }[];
-  games: { title: string; description?: string }[];
+  /** `type` defaults to buzzer; `config` is checked by the game type. */
+  games: { title: string; description?: string; type?: GameType; config?: unknown }[];
 }
 
 export interface ShowDefinition {
   id: string;
   title: string;
   teams: { id: string; name: string; color: string }[];
-  games: { id: string; title: string; description?: string; type: string }[];
+  games: { id: string; title: string; description?: string; type: GameType; config: unknown }[];
 }
 
 export abstract class ShowRepository {
@@ -29,16 +31,16 @@ export abstract class ShowRepository {
 export interface Match {
   id: string;
   showId: string;
-  state: ShowState;
+  state: MatchState;
   startedAt: number;
   updatedAt: number;
   endedAt?: number;
 }
 
 export abstract class MatchRepository {
-  abstract create(showId: string, state: ShowState): Promise<Match>;
+  abstract create(showId: string, state: MatchState): Promise<Match>;
   /** Most recently updated match that has not ended. */
   abstract findOpen(): Promise<Match | undefined>;
-  abstract saveState(id: string, state: ShowState): Promise<void>;
+  abstract saveState(id: string, state: MatchState): Promise<void>;
   abstract end(id: string): Promise<void>;
 }

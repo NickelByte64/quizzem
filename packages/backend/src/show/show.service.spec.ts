@@ -1,7 +1,7 @@
 import type { ShowDefinition } from '../db/repositories.js';
-import { BUZZ_WINDOW_MS, ShowError, ShowService, initialState } from './show.service.js';
+import { ShowError, ShowService, initialState, matchStatus } from './show.service.js';
 
-const definition: ShowDefinition = {
+export const testShow: ShowDefinition = {
   id: 'show',
   title: 'Test',
   teams: [
@@ -9,8 +9,9 @@ const definition: ShowDefinition = {
     { id: 'b', name: 'B', color: '#00f' },
   ],
   games: [
-    { id: 'g1', title: 'One', type: 'buzzer' },
-    { id: 'g2', title: 'Two', type: 'buzzer' },
+    { id: 'g1', title: 'One', type: 'buzzer', config: { questions: [{ prompt: 'Q1', answer: 'A1' }] } },
+    { id: 'g2', title: 'Two', type: 'physical', config: {} },
+    { id: 'g3', title: 'Three', type: 'physical', config: {} },
   ],
 };
 
@@ -18,70 +19,11 @@ describe('ShowService', () => {
   let show: ShowService;
   beforeEach(() => {
     show = new ShowService();
-    show.load(initialState(definition));
+    show.load(initialState(testShow));
   });
 
   it('numbers game points 1..n', () => {
-    expect(show.getState().games.map((g) => g.points)).toEqual([1, 2]);
-  });
-
-  describe('buzzer', () => {
-    let ann: string;
-    let bob: string;
-    beforeEach(() => {
-      vi.useFakeTimers({ now: 10_000 });
-      ann = show.join('Ann', 'a').id;
-      bob = show.join('Bob', 'b').id;
-    });
-    afterEach(() => vi.useRealTimers());
-
-    it('ignores buzzes while closed', () => {
-      show.buzz(ann);
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toEqual({ status: 'closed' });
-    });
-
-    it('decides after the window, not on first arrival', () => {
-      show.openBuzzer();
-      vi.advanceTimersByTime(1000);
-      show.buzz(bob);
-      expect(show.getState().buzzer.status).toBe('open');
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toEqual({ status: 'locked', playerId: bob, leadMs: undefined });
-    });
-
-    it('earliest press wins even if it arrives later', () => {
-      show.openBuzzer();
-      vi.advanceTimersByTime(1000); // now 11_000
-      show.buzz(bob, 10_990);
-      vi.advanceTimersByTime(50); // Ann pressed at 10_960 but her phone was slow
-      show.buzz(ann, 10_960);
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toEqual({ status: 'locked', playerId: ann, leadMs: 30 });
-    });
-
-    it('clamps claimed press times', () => {
-      show.openBuzzer(); // opened at 10_000
-      vi.advanceTimersByTime(2000); // now 12_000
-      show.buzz(bob, 11_400); // 600 ms delay claimed → counts as 11_500
-      show.buzz(ann, 11_520);
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toMatchObject({ playerId: bob, leadMs: 20 });
-
-      show.openBuzzer(); // opened at 12_150
-      show.buzz(ann, 0); // before opening → counts as 12_150
-      show.buzz(bob, 99_999); // in the future → counts as arrival
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toMatchObject({ playerId: ann, leadMs: 0 });
-    });
-
-    it('closing during the window drops pending buzzes', () => {
-      show.openBuzzer();
-      show.buzz(ann);
-      show.resetBuzzer();
-      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
-      expect(show.getState().buzzer).toEqual({ status: 'closed' });
-    });
+    expect(show.getState().games.map((g) => g.points)).toEqual([1, 2, 3]);
   });
 
   it('winGame gives game points and moves them when the winner changes', () => {
@@ -97,12 +39,62 @@ describe('ShowService', () => {
     expect(() => show.join('Ann', 'x')).toThrow(ShowError);
     expect(() => show.setGame(5)).toThrow(ShowError);
     expect(() => show.awardPoints('a', 1.5)).toThrow(ShowError);
+    expect(() => show.command({ role: 'host' }, { command: 'timerStart' })).toThrow(ShowError); // not a buzzer command
+    expect(() => show.command({ role: 'screen' }, { command: 'start' })).toThrow(ShowError);
+    expect(() => initialState({ ...testShow, games: [] })).toThrow(ShowError);
   });
 
   it('notifies listeners on change', () => {
     const listener = vi.fn();
     show.onChange(listener);
-    show.openBuzzer();
+    show.command({ role: 'host' }, { command: 'start' });
     expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it('hides the question and answer until they are shown', () => {
+    const player = () => show.viewFor({ role: 'player' }).current;
+    const host = () => show.viewFor({ role: 'host' }).current;
+    expect(player()).toMatchObject({ type: 'buzzer', question: undefined });
+    expect(host()).toMatchObject({ question: { prompt: 'Q1', answer: 'A1' } });
+    show.command({ role: 'host' }, { command: 'start' });
+    expect(player()).toMatchObject({ question: { prompt: 'Q1', answer: undefined } });
+    show.command({ role: 'host' }, { command: 'reveal' });
+    expect(player()).toMatchObject({ question: { answer: 'A1' } });
+  });
+
+  it('keeps a game’s progress when switching away and back', () => {
+    show.command({ role: 'host' }, { command: 'start' });
+    show.setGame(1);
+    show.setGame(0);
+    expect(show.getState().games[0].play.phase).toBe('asking');
+  });
+
+  describe('Schlag-den-Raab status', () => {
+    it('is decided when the others cannot catch up', () => {
+      show.setGame(2);
+      show.winGame('a'); // a: 3, remaining 1 + 2 = 3 → b could still tie
+      expect(matchStatus(show.getState())).toMatchObject({ leaderTeamId: 'a', decided: false, remainingPoints: 3 });
+      show.setGame(1);
+      show.winGame('a'); // a: 5, remaining 1
+      expect(matchStatus(show.getState())).toMatchObject({ decided: true, finished: false });
+    });
+
+    it('needs a tiebreak on a tie at the end, which then decides', () => {
+      show.setGame(0);
+      show.winGame('a'); // 1
+      show.setGame(1);
+      show.winGame('a'); // 3
+      show.setGame(2);
+      show.winGame('b'); // 3:3
+      expect(matchStatus(show.getState())).toMatchObject({ finished: true, tie: true });
+
+      show.addTiebreak('g1');
+      const tiebreak = show.getState().games[3];
+      expect(tiebreak).toMatchObject({ title: 'Tiebreak: One', tiebreak: true, points: 1, type: 'buzzer' });
+      expect(show.getState().currentGameIndex).toBe(3);
+      show.winGame('b');
+      expect(matchStatus(show.getState())).toMatchObject({ leaderTeamId: 'b', decided: true, tie: false });
+      expect(() => show.addTiebreak('g1')).toThrow(ShowError);
+    });
   });
 });

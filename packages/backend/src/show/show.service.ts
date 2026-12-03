@@ -1,54 +1,71 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { Player, ShowState } from '@quizzem/shared';
+import type { GameSummary, MatchStatus, Player, ShowState } from '@quizzem/shared';
 import type { ShowDefinition } from '../db/repositories.js';
+import { type GameContext, type Viewer, setRoundResult } from '../games/engine.js';
+import { type MatchGame, type MatchState, STATE_VERSION } from '../games/match-state.js';
+import { gameModule } from '../games/registry.js';
+import { ShowError } from './show-error.js';
 
-/** A command was rejected; the message is shown to the sender. */
-export class ShowError extends Error {}
+export { ShowError };
 
-/** After the first buzz arrives, wait this long for presses that were earlier but on a slower network. */
-export const BUZZ_WINDOW_MS = 150;
-/** A press may claim at most this much network delay. Limits clock-sync errors and cheating. */
-export const MAX_CLAIMED_DELAY_MS = 500;
+type GameDefinition = ShowDefinition['games'][number];
+
+/** A playable game from its definition. Validates the config (throws ShowError). */
+export function newGame(def: GameDefinition, points: number): MatchGame {
+  const mod = gameModule(def.type);
+  const config = mod.normalizeConfig(def.config);
+  return { id: def.id, title: def.title, description: def.description, type: def.type, points, config, play: mod.initialPlay(config) };
+}
 
 /** Fresh state for a new match of `show`. Game n is worth n points. */
-export function initialState(show: ShowDefinition, players: Player[] = []): ShowState {
-  if (show.teams.length === 0 || show.games.length === 0) throw new Error(`Show "${show.title}" needs teams and games.`);
+export function initialState(show: ShowDefinition, players: Player[] = []): MatchState {
+  if (show.teams.length === 0 || show.games.length === 0) throw new ShowError(`Show "${show.title}" needs teams and games.`);
   return {
+    version: STATE_VERSION,
     title: show.title,
     teams: show.teams.map((t) => ({ ...t, score: 0 })),
     players,
-    games: show.games.map((g, i) => ({ id: g.id, title: g.title, description: g.description, points: i + 1 })),
+    games: show.games.map((g, i) => newGame(g, i + 1)),
     currentGameIndex: 0,
-    buzzer: { status: 'closed' },
   };
 }
 
+/** Schlag-den-Raab standings: who leads, is it decided, is it a tie. */
+export function matchStatus(state: MatchState): MatchStatus {
+  const remainingPoints = state.games.filter((g) => !g.winnerTeamId).reduce((sum, g) => sum + g.points, 0);
+  const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+  const [top, second] = sorted;
+  const leaderTeamId = top && (!second || top.score > second.score) ? top.id : undefined;
+  const finished = remainingPoints === 0;
+  const decided = !!leaderTeamId && sorted.slice(1).every((t) => t.score + remainingPoints < top.score);
+  return { remainingPoints, leaderTeamId, decided, finished, tie: finished && !leaderTeamId };
+}
+
 /**
- * The rules of the running match, in memory. Every change notifies the listeners
- * (gateway broadcasts, MatchService saves). Knows nothing about storage.
+ * The rules of the running match, in memory. Game types do the per-game work (see games/).
+ * Every change notifies the listeners (gateway broadcasts, MatchService saves). Knows nothing about storage.
  */
 @Injectable()
 export class ShowService {
-  private loaded?: ShowState;
+  private loaded?: MatchState;
   private readonly listeners = new Set<() => void>();
-  private buzzerOpenedAt = 0;
-  /** playerId → press time (server clock) of buzzes in the current window. */
-  private readonly pendingBuzzes = new Map<string, number>();
-  private buzzTimer?: NodeJS.Timeout;
+  private readonly timers = new Set<NodeJS.Timeout>();
+  /** Unsaved per-round memory of the current game (see GameContext.scratch). */
+  private scratch: Record<string, unknown> = {};
 
-  getState(): ShowState {
+  getState(): MatchState {
     if (!this.loaded) throw new Error('No match loaded.');
     return this.loaded;
   }
 
-  private get state(): ShowState {
+  private get state(): MatchState {
     return this.getState();
   }
 
   /** Replaces the whole state (new or restored match). */
-  load(state: ShowState): void {
-    this.cancelBuzzes();
+  load(state: MatchState): void {
+    this.resetRoundMemory();
     this.loaded = state;
     this.changed();
   }
@@ -57,6 +74,8 @@ export class ShowService {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
+
+  // ---- players ----
 
   hasPlayer(playerId: string): boolean {
     return this.state.players.some((p) => p.id === playerId);
@@ -81,41 +100,14 @@ export class ShowService {
 
   removePlayer(playerId: unknown): void {
     this.state.players = this.state.players.filter((p) => p.id !== playerId);
-    this.pendingBuzzes.delete(playerId as string);
-    if (this.state.buzzer.playerId === playerId) this.state.buzzer = { status: 'open' };
     this.changed();
   }
 
-  /**
-   * Records a press. The first arrival starts a short window; when it ends, the earliest
-   * press wins. `pressedAt` (server clock, from the phone's clock sync) is clamped to
-   * [arrival - MAX_CLAIMED_DELAY_MS, arrival] and to no earlier than the buzzer opened.
-   */
-  buzz(playerId: string, pressedAt?: unknown): void {
-    if (this.state.buzzer.status !== 'open' || this.pendingBuzzes.has(playerId)) return;
-    const arrival = Date.now();
-    const claimed = typeof pressedAt === 'number' && Number.isFinite(pressedAt) ? pressedAt : arrival;
-    const at = Math.min(arrival, Math.max(claimed, arrival - MAX_CLAIMED_DELAY_MS, this.buzzerOpenedAt));
-    this.pendingBuzzes.set(playerId, at);
-    this.buzzTimer ??= setTimeout(() => this.decideBuzz(), BUZZ_WINDOW_MS);
-  }
-
-  openBuzzer(): void {
-    this.cancelBuzzes();
-    this.buzzerOpenedAt = Date.now();
-    this.state.buzzer = { status: 'open' };
-    this.changed();
-  }
-
-  resetBuzzer(): void {
-    this.cancelBuzzes();
-    this.state.buzzer = { status: 'closed' };
-    this.changed();
-  }
+  // ---- match ----
 
   winGame(teamId: unknown): void {
     const team = this.team(teamId);
-    const game = this.state.games[this.state.currentGameIndex];
+    const game = this.currentGame();
     if (game.winnerTeamId) this.team(game.winnerTeamId).score -= game.points;
     game.winnerTeamId = team.id;
     team.score += game.points;
@@ -130,26 +122,124 @@ export class ShowService {
 
   setGame(index: unknown): void {
     if (typeof index !== 'number' || !this.state.games[index]) throw new ShowError('Unknown game.');
-    this.cancelBuzzes();
+    this.resetRoundMemory();
     this.state.currentGameIndex = index;
-    this.state.buzzer = { status: 'closed' };
     this.changed();
   }
 
-  private decideBuzz(): void {
-    this.buzzTimer = undefined;
-    // Ties keep arrival order (Map insertion order + stable sort).
-    const [first, second] = [...this.pendingBuzzes].sort((a, b) => a[1] - b[1]);
-    this.pendingBuzzes.clear();
-    if (!first || this.state.buzzer.status !== 'open') return;
-    this.state.buzzer = { status: 'locked', playerId: first[0], leadMs: second ? second[1] - first[1] : undefined };
+  /** Tie after the last game: play a copy of `gameId` again; its winner breaks the tie. */
+  addTiebreak(gameId: unknown): void {
+    if (!matchStatus(this.state).tie) throw new ShowError('Only needed when the match ends in a tie.');
+    const source = this.state.games.find((g) => g.id === gameId);
+    if (!source) throw new ShowError('Unknown game.');
+    const game = newGame(
+      { id: randomUUID(), title: `Tiebreak: ${source.title}`, description: source.description, type: source.type, config: source.config },
+      1,
+    );
+    this.state.games.push({ ...game, tiebreak: true });
+    this.setGame(this.state.games.length - 1);
+  }
+
+  // ---- current game ----
+
+  /** A command for the current game from a host or player (see GameCommands). */
+  command(viewer: Viewer, message: unknown): void {
+    const { command, data } = (message ?? {}) as { command?: unknown; data?: unknown };
+    const game = this.currentGame();
+    const mod = gameModule(game.type);
+    const ctx = this.context(game);
+    const name = String(command);
+
+    if (viewer.role === 'host') {
+      if (name === 'next') this.nextRound(game, ctx);
+      else if (name === 'setResult') this.setResult(game, data);
+      else {
+        const run = mod.host[name as keyof typeof mod.host] as ((c: typeof ctx, d: unknown) => void) | undefined;
+        if (!run) throw new ShowError(`"${name}" is not part of this game.`);
+        run(ctx, data);
+      }
+    } else if (viewer.role === 'player' && viewer.playerId) {
+      const run = mod.player[name as keyof typeof mod.player] as
+        | ((c: typeof ctx, p: string, d: unknown) => void)
+        | undefined;
+      if (!run) throw new ShowError(`"${name}" is not part of this game.`);
+      run(ctx, viewer.playerId, data);
+    } else {
+      throw new ShowError('Not allowed.');
+    }
     this.changed();
   }
 
-  private cancelBuzzes(): void {
-    clearTimeout(this.buzzTimer);
-    this.buzzTimer = undefined;
-    this.pendingBuzzes.clear();
+  /** What `viewer` may see. Answers stay hidden until revealed (except for the host). */
+  viewFor(viewer: Viewer): ShowState {
+    const state = this.state;
+    const game = this.currentGame();
+    const games: GameSummary[] = state.games.map((g) => ({
+      id: g.id,
+      title: g.title,
+      description: g.description,
+      type: g.type,
+      points: g.points,
+      winnerTeamId: g.winnerTeamId,
+      tiebreak: g.tiebreak,
+    }));
+    return {
+      title: state.title,
+      teams: state.teams,
+      players: state.players,
+      games,
+      currentGameIndex: state.currentGameIndex,
+      current: gameModule(game.type).view(this.context(game), viewer),
+      match: matchStatus(state),
+    };
+  }
+
+  private nextRound(game: MatchGame, ctx: GameContext<unknown, MatchGame['play']>): void {
+    const mod = gameModule(game.type);
+    const rounds = mod.rounds(game.config);
+    const { play } = game;
+    if (play.results.length <= play.round) throw new ShowError('Finish this round first.');
+    if (rounds !== null && play.round + 1 >= rounds) throw new ShowError('That was the last round.');
+    this.resetRoundMemory();
+    play.round += 1;
+    play.phase = 'ready';
+    mod.resetRound(ctx.play);
+  }
+
+  private setResult(game: MatchGame, data: unknown): void {
+    const teamId = (data as { teamId?: unknown } | undefined)?.teamId ?? null;
+    if (teamId !== null) this.team(teamId);
+    setRoundResult(game.play, teamId as string | null);
+  }
+
+  private context(game: MatchGame): GameContext<any, any> {
+    return {
+      config: game.config,
+      play: game.play,
+      game,
+      match: this.state,
+      now: () => Date.now(),
+      teamOf: (playerId) => this.state.players.find((p) => p.id === playerId)?.teamId,
+      schedule: (ms, fn) => {
+        const timer = setTimeout(() => {
+          this.timers.delete(timer);
+          fn();
+          this.changed();
+        }, ms);
+        this.timers.add(timer);
+      },
+      scratch: this.scratch,
+    };
+  }
+
+  private resetRoundMemory(): void {
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
+    this.scratch = {};
+  }
+
+  private currentGame(): MatchGame {
+    return this.state.games[this.state.currentGameIndex];
   }
 
   private team(teamId: unknown) {

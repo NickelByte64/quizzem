@@ -37,14 +37,25 @@ The buzzer from 01 becomes one building block of them.
 - Screen shows "can still be won by …" / "match decided"
 
 ## Steps
-- [ ] Engine core: type registry, `game:command`, per-role views, timer block
-- [ ] Move 01's buzzer into **buzzer quiz** (with questions, judge, lockout)
-- [ ] Multiple choice, estimate, free text, physical
-- [ ] Frontend registry: views per type for host/screen/player
-- [ ] SdR scoring: early end, tiebreak
-- [ ] Update `data/show.json` with one game of each type
-- [ ] Tests per type + scoring
+- [x] Engine core: type registry, `game:command`, per-role views, timer block
+- [x] Move 01's buzzer into **buzzer quiz** (with questions, judge, lockout)
+- [x] Multiple choice, estimate, free text, physical
+- [x] Frontend registry: views per type for host/screen/player
+- [x] SdR scoring: early end, tiebreak
+- [x] Update `data/show.json` with one game of each type
+- [x] Tests per type + scoring
+
+## Code
+- Backend `src/games/`: `engine.ts` (module interface, rounds, win rules, press time), `buzzer.game.ts`, `answers.game.ts` (choice/estimate/text share one engine), `physical.game.ts`, `registry.ts`, `match-state.ts`
+- `ShowService` keeps the full `MatchState` (saved) and projects `ShowState` per role (`viewFor`)
+- Frontend `src/games/`: `common.tsx` (round info, countdown, answers, host round buttons), one file per type, `registry.ts`, `CurrentGame.tsx`
+- Open matches from step 02 (state v1) are ended on start and a new match begins
+
+## Decided while building
+- Team answers: every player answers, the team's **best** answer counts (earliest correct / closest)
+- Buzzer quiz without questions = host asks out loud, unlimited rounds, first to 3
+- Host awards the game; the button of the team that met the win rule pulses (no auto-award)
+- Wrong buzz locks out the whole team for that round
 
 ## Open
-- Team answers: every player answers (best counts) or one answer per team (first/captain)? Start: every player, best counts
 - Bets/jokers like on TV? Later

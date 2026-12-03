@@ -1,7 +1,8 @@
 import { QRCodeSVG } from "qrcode.react";
 import type { JSX } from "react";
-import { ConnectionBadge, GameHeader, Scoreboard } from "@/components/show-parts";
-import { buzzedPlayer } from "@/lib/show-helpers";
+import { ConnectionBadge, GameHeader, MatchBanner, Scoreboard } from "@/components/show-parts";
+import { CurrentGame } from "@/games/CurrentGame";
+import { gameProps } from "@/lib/game-props";
 import { useShow } from "@/lib/show-client";
 
 /** Where phones join. On localhost, swap in the LAN address Vite found. */
@@ -12,37 +13,23 @@ function joinUrl(): string {
 }
 
 export function ScreenView(): JSX.Element {
-  const { state, status } = useShow(() => ({ role: "screen" }));
-  const buzzed = state && buzzedPlayer(state);
+  const show = useShow(() => ({ role: "screen" }));
+  const { state, status } = show;
+  const props = gameProps(show);
   const url = joinUrl();
 
   return (
-    <main className="dark flex min-h-dvh flex-col items-center gap-10 bg-background p-10 text-foreground">
+    <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">
       <ConnectionBadge status={status} />
       {state && (
         <>
-          <h1 className="font-heading text-5xl font-bold">{state.title}</h1>
-          <GameHeader state={state} className="[&_h2]:text-6xl" />
-          <Scoreboard state={state} big />
-
-          <div className="flex h-40 items-center">
-            {buzzed ? (
-              <div
-                className="animate-in zoom-in rounded-2xl px-12 py-6 text-center text-white"
-                style={{ backgroundColor: buzzed.team.color }}
-              >
-                <p className="text-6xl font-black">{buzzed.player.name}</p>
-                <p className="text-xl">
-                  {buzzed.team.name}
-                  {state.buzzer.leadMs !== undefined && ` · ${state.buzzer.leadMs} ms ahead`}
-                </p>
-              </div>
-            ) : (
-              state.buzzer.status === "open" && (
-                <p className="animate-pulse text-4xl font-bold tracking-widest uppercase">Buzzer open</p>
-              )
-            )}
+          <div className="flex w-full items-start justify-between gap-6">
+            <h1 className="font-heading text-3xl font-bold">{state.title}</h1>
+            <Scoreboard state={state} />
           </div>
+          <GameHeader state={state} className="[&_h2]:text-6xl" />
+          <div className="flex w-full flex-1 flex-col items-center">{props && <CurrentGame slot="Screen" {...props} />}</div>
+          {(state.match.decided || state.match.tie) && <MatchBanner state={state} big />}
 
           <div className="mt-auto flex w-full items-end justify-between">
             <div className="flex gap-8">
