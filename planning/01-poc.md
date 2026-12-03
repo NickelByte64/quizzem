@@ -33,7 +33,7 @@ Server answers every change with `state { state, me }` (full state) or `error { 
 | `host:openBuzzer`, `host:resetBuzzer` | host |
 | `host:winGame` (game points, moves on winner change) | host |
 | `host:awardPoints` (± correction) | host |
-| `host:setGame`, `host:removePlayer`, `host:resetShow` | host |
+| `host:setGame`, `host:removePlayer`, `host:newMatch` (since 02) | host |
 
 ## Fair buzzing
 - Phone: `lib/clock-sync.ts` – 5 pings on connect, then every 15 s; offset from the fastest round trip
@@ -48,4 +48,4 @@ Server answers every change with `state { state, me }` (full state) or `error { 
 
 ## Open
 - Test with real phones on LAN
-- State is lost on backend restart (→ 02)
+- ~~State is lost on backend restart~~ → done in 02

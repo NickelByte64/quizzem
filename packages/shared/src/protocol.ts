@@ -22,7 +22,8 @@ export type ClientMessage =
   | Msg<'host:awardPoints', { teamId: string; points: number }>
   | Msg<'host:setGame', { index: number }>
   | Msg<'host:removePlayer', { playerId: string }>
-  | Msg<'host:resetShow', Record<string, never>>;
+  /** Ends the match (kept in the DB) and starts a fresh one of the same show. Players stay. */
+  | Msg<'host:newMatch', Record<string, never>>;
 
 /** Server → client. */
 export type ServerMessage =

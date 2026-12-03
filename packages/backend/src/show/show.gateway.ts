@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import type { ClientData, Me, ServerMessage, ShowState } from '@quizzem/shared';
 import type { Server, WebSocket } from 'ws';
+import { MatchService } from './match.service.js';
 import { ShowError, ShowService } from './show.service.js';
 
 interface Session {
@@ -26,7 +27,10 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private readonly hostPin = process.env.HOST_PIN ?? '1234';
   private heartbeat?: NodeJS.Timeout;
 
-  constructor(private readonly show: ShowService) {
+  constructor(
+    private readonly show: ShowService,
+    private readonly match: MatchService,
+  ) {
     show.onChange(() => this.broadcast());
   }
 
@@ -137,9 +141,17 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     });
   }
 
-  @SubscribeMessage('host:resetShow')
-  resetShow(@ConnectedSocket() client: WebSocket): void {
-    this.run(client, 'host', () => this.show.resetShow());
+  @SubscribeMessage('host:newMatch')
+  async newMatch(@ConnectedSocket() client: WebSocket): Promise<void> {
+    if (this.session(client).me?.role !== 'host') {
+      return this.send(client, { event: 'error', data: { message: 'Not allowed.' } });
+    }
+    try {
+      await this.match.newMatch();
+    } catch (err) {
+      this.logger.error('Starting a new match failed', err as Error);
+      this.send(client, { event: 'error', data: { message: 'Could not start a new match.' } });
+    }
   }
 
   /** Runs a command if the sender has the role; sends rule violations back to it. */

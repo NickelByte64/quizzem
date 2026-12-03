@@ -26,7 +26,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
   - [x] Frontend: `useShow()` hook, path switch, basic UI
   - [x] Fair buzzing: clock sync + earliest press wins (pulled in from 04)
   - [ ] Test with real phones on LAN
-- [ ] **02 Persistence** – SQLite, state survives restarts, matches → [02-persistence.md](02-persistence.md)
+- [x] **02 Persistence** – SQLite, state survives restarts, matches → [02-persistence.md](02-persistence.md)
 - [ ] **03 Game engine** – game types as modules (config, state, commands, scoring, 3 views): buzzer quiz, multiple choice, estimate, free text (host judges), physical game; SdR scoring + early end
 - [ ] **04 Content** – show editor, media uploads, export/import `.zip`
 - [ ] **05 Polish** – animations, sounds, robust reconnect, presenter remote

@@ -1,17 +1,25 @@
-import { BUZZ_WINDOW_MS, ShowError, ShowService } from './show.service.js';
+import type { ShowDefinition } from '../db/repositories.js';
+import { BUZZ_WINDOW_MS, ShowError, ShowService, initialState } from './show.service.js';
 
-const config = {
+const definition: ShowDefinition = {
+  id: 'show',
   title: 'Test',
   teams: [
     { id: 'a', name: 'A', color: '#f00' },
     { id: 'b', name: 'B', color: '#00f' },
   ],
-  games: [{ title: 'One' }, { title: 'Two' }],
+  games: [
+    { id: 'g1', title: 'One', type: 'buzzer' },
+    { id: 'g2', title: 'Two', type: 'buzzer' },
+  ],
 };
 
 describe('ShowService', () => {
   let show: ShowService;
-  beforeEach(() => (show = new ShowService(config)));
+  beforeEach(() => {
+    show = new ShowService();
+    show.load(initialState(definition));
+  });
 
   it('numbers game points 1..n', () => {
     expect(show.getState().games.map((g) => g.points)).toEqual([1, 2]);

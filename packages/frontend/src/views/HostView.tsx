@@ -176,9 +176,9 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
       <Button
         variant="destructive"
         className="self-start"
-        onClick={() => confirm("Reset all scores and games? Players stay.") && send("host:resetShow", {})}
+        onClick={() => confirm("Start a new match? Scores and games start over, players stay. The current match is kept in history.") && send("host:newMatch", {})}
       >
-        Reset show
+        New match
       </Button>
     </>
   );

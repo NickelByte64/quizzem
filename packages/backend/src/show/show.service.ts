@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Player, ShowState } from '@quizzem/shared';
-import { SHOW_CONFIG, type ShowConfig } from './show.config.js';
+import type { ShowDefinition } from '../db/repositories.js';
 
 /** A command was rejected; the message is shown to the sender. */
 export class ShowError extends Error {}
@@ -11,22 +11,46 @@ export const BUZZ_WINDOW_MS = 150;
 /** A press may claim at most this much network delay. Limits clock-sync errors and cheating. */
 export const MAX_CLAIMED_DELAY_MS = 500;
 
-/** Holds the show state in memory. Every change notifies the listeners. */
+/** Fresh state for a new match of `show`. Game n is worth n points. */
+export function initialState(show: ShowDefinition, players: Player[] = []): ShowState {
+  if (show.teams.length === 0 || show.games.length === 0) throw new Error(`Show "${show.title}" needs teams and games.`);
+  return {
+    title: show.title,
+    teams: show.teams.map((t) => ({ ...t, score: 0 })),
+    players,
+    games: show.games.map((g, i) => ({ id: g.id, title: g.title, description: g.description, points: i + 1 })),
+    currentGameIndex: 0,
+    buzzer: { status: 'closed' },
+  };
+}
+
+/**
+ * The rules of the running match, in memory. Every change notifies the listeners
+ * (gateway broadcasts, MatchService saves). Knows nothing about storage.
+ */
 @Injectable()
 export class ShowService {
-  private state: ShowState;
+  private loaded?: ShowState;
   private readonly listeners = new Set<() => void>();
   private buzzerOpenedAt = 0;
   /** playerId → press time (server clock) of buzzes in the current window. */
   private readonly pendingBuzzes = new Map<string, number>();
   private buzzTimer?: NodeJS.Timeout;
 
-  constructor(@Inject(SHOW_CONFIG) private readonly config: ShowConfig) {
-    this.state = this.initialState();
+  getState(): ShowState {
+    if (!this.loaded) throw new Error('No match loaded.');
+    return this.loaded;
   }
 
-  getState(): ShowState {
-    return this.state;
+  private get state(): ShowState {
+    return this.getState();
+  }
+
+  /** Replaces the whole state (new or restored match). */
+  load(state: ShowState): void {
+    this.cancelBuzzes();
+    this.loaded = state;
+    this.changed();
   }
 
   onChange(listener: () => void): () => void {
@@ -112,14 +136,6 @@ export class ShowService {
     this.changed();
   }
 
-  /** New scores and games; players stay. */
-  resetShow(): void {
-    this.cancelBuzzes();
-    const players = this.state.players;
-    this.state = { ...this.initialState(), players };
-    this.changed();
-  }
-
   private decideBuzz(): void {
     this.buzzTimer = undefined;
     // Ties keep arrival order (Map insertion order + stable sort).
@@ -140,17 +156,6 @@ export class ShowService {
     const team = this.state.teams.find((t) => t.id === teamId);
     if (!team) throw new ShowError('Unknown team.');
     return team;
-  }
-
-  private initialState(): ShowState {
-    return {
-      title: this.config.title,
-      teams: this.config.teams.map((t) => ({ ...t, score: 0 })),
-      players: [],
-      games: this.config.games.map((g, i) => ({ id: `g${i + 1}`, ...g, points: i + 1 })),
-      currentGameIndex: 0,
-      buzzer: { status: 'closed' },
-    };
   }
 
   private changed(): void {
