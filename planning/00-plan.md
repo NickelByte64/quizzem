@@ -13,16 +13,16 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
   - `/play` – join (name, team) + game controller
 - **Identity**: `playerId` in `localStorage` → reconnect as same player.
 - **Network**: Vite `--host`, proxies `/ws` to backend → one LAN URL.
-- **Transport**: socket.io (open: or keep raw `ws`).
+- **Transport**: raw `ws` (Nest `WsAdapter`), own reconnect + heartbeat.
 
 ## Steps
 
-- [ ] **01 PoC** – buzzer game, 2 teams, live scores
-  - `packages/shared` types
-  - Backend: `ShowGateway` + `ShowService`; commands `join`, `buzz`, `host:openBuzzer`, `host:resetBuzzer`, `host:awardPoints`, `host:nextGame`
-  - First buzz locks; games from JSON
-  - Frontend: `useShow()` hook, path switch, basic UI
-  - Test with phones on LAN
+- [ ] **01 PoC** – buzzer game, 2 teams, live scores → [01-poc.md](01-poc.md)
+  - [x] `packages/shared` types
+  - [x] Backend: `ShowGateway` + `ShowService`
+  - [x] First buzz locks; games from JSON
+  - [x] Frontend: `useShow()` hook, path switch, basic UI
+  - [ ] Test with real phones on LAN
 - [ ] **02 Game engine** – game types as modules (config, state, commands, scoring, 3 views): buzzer quiz, multiple choice, estimate, free text (host judges), physical game; SdR scoring + early end
 - [ ] **03 Content & persistence** – show editor, Postgres/TypeORM, media uploads, state snapshots
 - [ ] **04 Polish** – animations, sounds, buzzer clock sync, robust reconnect, presenter remote

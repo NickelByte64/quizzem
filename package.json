@@ -1,3 +1,9 @@
 {
-  "name": "quizzem"
+  "name": "quizzem",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter backend --filter frontend dev",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter backend test"
+  }
 }

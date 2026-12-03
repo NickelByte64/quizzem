@@ -1,0 +1,14 @@
+{
+  "title": "Quizzem Game Night",
+  "teams": [
+    { "id": "red", "name": "Team Red", "color": "#e11d48" },
+    { "id": "blue", "name": "Team Blue", "color": "#2563eb" }
+  ],
+  "games": [
+    { "title": "Warm-up Quiz", "description": "Buzz in and answer." },
+    { "title": "Guess the Song", "description": "First to name the song wins." },
+    { "title": "Estimate", "description": "Closest number wins." },
+    { "title": "Stack the Cups", "description": "Physical game – fastest tower wins." },
+    { "title": "Final Quiz", "description": "Everything goes." }
+  ]
+}
