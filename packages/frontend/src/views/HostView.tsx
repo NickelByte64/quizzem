@@ -123,6 +123,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
           {buzzed ? (
             <>
               <b style={{ color: buzzed.team.color }}>{buzzed.player.name}</b> ({buzzed.team.name}) buzzed first
+              {state.buzzer.leadMs !== undefined && `, ${state.buzzer.leadMs} ms ahead`}
             </>
           ) : state.buzzer.status === "open" ? (
             "Waiting for a buzz…"

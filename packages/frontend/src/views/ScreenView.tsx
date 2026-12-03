@@ -32,7 +32,10 @@ export function ScreenView(): JSX.Element {
                 style={{ backgroundColor: buzzed.team.color }}
               >
                 <p className="text-6xl font-black">{buzzed.player.name}</p>
-                <p className="text-xl">{buzzed.team.name}</p>
+                <p className="text-xl">
+                  {buzzed.team.name}
+                  {state.buzzer.leadMs !== undefined && ` · ${state.buzzer.leadMs} ms ahead`}
+                </p>
               </div>
             ) : (
               state.buzzer.status === "open" && (

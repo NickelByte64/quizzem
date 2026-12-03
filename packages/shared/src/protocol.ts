@@ -10,7 +10,10 @@ interface Msg<E extends string, D> {
 export type ClientMessage =
   | Msg<'hello', { role: Role; playerId?: string; pin?: string }>
   | Msg<'join', { name: string; teamId: string }>
-  | Msg<'buzz', Record<string, never>>
+  /** Clock sync: server answers `time:pong` right away. `t0` = client clock. */
+  | Msg<'time:ping', { t0: number }>
+  /** `pressedAt` = press time on the server clock (from clock sync); missing → arrival time. */
+  | Msg<'buzz', { pressedAt?: number }>
   | Msg<'host:openBuzzer', Record<string, never>>
   | Msg<'host:resetBuzzer', Record<string, never>>
   /** Current game's points go to this team (replaces an earlier winner). */
@@ -24,6 +27,7 @@ export type ClientMessage =
 /** Server → client. */
 export type ServerMessage =
   | Msg<'state', { state: ShowState; me: Me }>
+  | Msg<'time:pong', { t0: number; server: number }>
   | Msg<'error', { message: string }>;
 
 export type ClientEvent = ClientMessage['event'];

@@ -1,5 +1,5 @@
 import type { ShowState } from "@quizzem/shared";
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useState, type JSX, type PointerEvent } from "react";
 import { ConnectionBadge, ErrorToast, GameHeader } from "@/components/show-parts";
 import { buzzedPlayer } from "@/lib/show-helpers";
 import { storage, useShow } from "@/lib/show-client";
@@ -8,7 +8,7 @@ const PLAYER_KEY = "quizzem.playerId";
 
 export function PlayView(): JSX.Element {
   const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY) }));
-  const { state, me, send } = show;
+  const { state, me, send, client } = show;
 
   // Remember who we are, so a reload or reconnect keeps the player.
   useEffect(() => {
@@ -22,7 +22,12 @@ export function PlayView(): JSX.Element {
       {!state ? (
         <p className="m-auto opacity-70">Connecting…</p>
       ) : me?.playerId ? (
-        <Controller state={state} playerId={me.playerId} onBuzz={() => send("buzz", {})} />
+        <Controller
+          state={state}
+          playerId={me.playerId}
+          // Time of the touch itself, on the server clock: network delay doesn't count.
+          onBuzz={(timeStamp) => send("buzz", { pressedAt: client.clock.toServerTime(timeStamp) })}
+        />
       ) : (
         <JoinForm state={state} onJoin={(name, teamId) => send("join", { name, teamId })} />
       )}
@@ -59,16 +64,25 @@ function JoinForm(props: { state: ShowState; onJoin: (name: string, teamId: stri
   );
 }
 
-function Controller(props: { state: ShowState; playerId: string; onBuzz: () => void }) {
+function Controller(props: { state: ShowState; playerId: string; onBuzz: (timeStamp: number) => void }) {
   const { state, playerId } = props;
   const player = state.players.find((p) => p.id === playerId);
   const team = state.teams.find((t) => t.id === player?.teamId);
   const buzzed = buzzedPlayer(state);
   const open = state.buzzer.status === "open";
+  // Pressed while open; the server decides ~150 ms later.
+  const [pressed, setPressed] = useState(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setPressed(false);
+  }
 
-  function buzz() {
+  function buzz(e: PointerEvent) {
+    if (pressed) return;
+    setPressed(true);
     navigator.vibrate?.(80);
-    props.onBuzz();
+    props.onBuzz(e.timeStamp);
   }
 
   return (
@@ -97,8 +111,10 @@ function Controller(props: { state: ShowState; playerId: string; onBuzz: () => v
             ? buzzed.player.id === playerId
               ? "You were first!"
               : `${buzzed.player.name} was faster`
-            : open
-              ? "Buzzer is open!"
+            : pressed
+              ? "Buzzed!"
+              : open
+                ? "Buzzer is open!"
               : "Wait for the host…"}
         </p>
       </div>

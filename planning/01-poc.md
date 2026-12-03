@@ -28,17 +28,24 @@ Server answers every change with `state { state, me }` (full state) or `error { 
 
 | Command | Role |
 | --- | --- |
-| `join`, `buzz` | player |
+| `join`, `buzz { pressedAt? }` | player |
+| `time:ping` → `time:pong` | anyone |
 | `host:openBuzzer`, `host:resetBuzzer` | host |
 | `host:winGame` (game points, moves on winner change) | host |
 | `host:awardPoints` (± correction) | host |
 | `host:setGame`, `host:removePlayer`, `host:resetShow` | host |
 
+## Fair buzzing
+- Phone: `lib/clock-sync.ts` – 5 pings on connect, then every 15 s; offset from the fastest round trip
+- Buzz sends `pressedAt` = touch time (`event.timeStamp`) on the server clock
+- Server: first arrival starts a 150 ms window, earliest press wins; `buzzer.leadMs` = margin
+- Clamped to ≤ 500 ms before arrival and ≥ buzzer open time (limits sync errors/cheating)
+
 ## Verified
 - Service unit tests (`pnpm test`): points, buzz lock, winGame, validation
 - Browser: host + screen + player tab + scripted 2nd player → buzz order, scores, reload keeps player, offline dot
+- Scripted race: later arrival with earlier press wins, lead shown on screen
 
 ## Open
 - Test with real phones on LAN
-- State is lost on backend restart (→ 03)
-- Buzz fairness = server arrival order (→ 04 clock sync)
+- State is lost on backend restart (→ 02)

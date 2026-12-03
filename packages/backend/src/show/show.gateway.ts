@@ -88,10 +88,16 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     });
   }
 
+  @SubscribeMessage('time:ping')
+  timePing(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'time:ping'>): void {
+    if (typeof data?.t0 !== 'number') return;
+    this.send(client, { event: 'time:pong', data: { t0: data.t0, server: Date.now() } });
+  }
+
   @SubscribeMessage('buzz')
-  buzz(@ConnectedSocket() client: WebSocket): void {
+  buzz(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'buzz'>): void {
     this.run(client, 'player', (me) => {
-      if (me.playerId) this.show.buzz(me.playerId);
+      if (me.playerId) this.show.buzz(me.playerId, data?.pressedAt);
     });
   }
 

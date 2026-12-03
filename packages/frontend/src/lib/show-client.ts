@@ -1,5 +1,6 @@
 import type { ClientData, ClientEvent, Me, ServerMessage, ShowState } from "@quizzem/shared";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ClockSync } from "./clock-sync";
 
 export type ConnectionStatus = "connecting" | "open" | "closed";
 
@@ -24,6 +25,8 @@ export class ShowClient {
   private errorTimer?: number;
 
   private readonly getHello: Hello;
+  /** Server clock estimate, used to timestamp buzzes. */
+  readonly clock = new ClockSync((t0) => this.send("time:ping", { t0 }));
 
   constructor(getHello: Hello) {
     this.getHello = getHello;
@@ -36,6 +39,7 @@ export class ShowClient {
 
   stop(): void {
     this.stopped = true;
+    this.clock.stop();
     clearTimeout(this.retryTimer);
     this.ws?.close();
     this.ws = undefined;
@@ -67,10 +71,13 @@ export class ShowClient {
       this.retries = 0;
       this.update({ status: "open" });
       this.hello();
+      this.clock.start();
     };
     ws.onmessage = (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as ServerMessage;
-      if (msg.event === "state") {
+      if (msg.event === "time:pong") {
+        this.clock.onPong(msg.data.t0, msg.data.server);
+      } else if (msg.event === "state") {
         this.update({ state: msg.data.state, me: msg.data.me });
       } else {
         clearTimeout(this.errorTimer);
@@ -80,6 +87,7 @@ export class ShowClient {
     };
     ws.onclose = () => {
       if (this.ws !== ws || this.stopped) return;
+      this.clock.stop();
       this.update({ status: "closed" });
       const delay = Math.min(500 * 2 ** this.retries++, 5000);
       this.retryTimer = window.setTimeout(() => this.connect(), delay);

@@ -27,8 +27,10 @@ export type BuzzerStatus = 'closed' | 'open' | 'locked';
 
 export interface Buzzer {
   status: BuzzerStatus;
-  /** Player who buzzed first while open. */
+  /** Player who pressed first (decided after a short window, see ShowService.buzz). */
   playerId?: string;
+  /** How many ms the winner was ahead of the runner-up, if anyone else buzzed. */
+  leadMs?: number;
 }
 
 export interface ShowState {

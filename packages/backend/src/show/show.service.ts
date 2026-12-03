@@ -6,11 +6,20 @@ import { SHOW_CONFIG, type ShowConfig } from './show.config.js';
 /** A command was rejected; the message is shown to the sender. */
 export class ShowError extends Error {}
 
+/** After the first buzz arrives, wait this long for presses that were earlier but on a slower network. */
+export const BUZZ_WINDOW_MS = 150;
+/** A press may claim at most this much network delay. Limits clock-sync errors and cheating. */
+export const MAX_CLAIMED_DELAY_MS = 500;
+
 /** Holds the show state in memory. Every change notifies the listeners. */
 @Injectable()
 export class ShowService {
   private state: ShowState;
   private readonly listeners = new Set<() => void>();
+  private buzzerOpenedAt = 0;
+  /** playerId → press time (server clock) of buzzes in the current window. */
+  private readonly pendingBuzzes = new Map<string, number>();
+  private buzzTimer?: NodeJS.Timeout;
 
   constructor(@Inject(SHOW_CONFIG) private readonly config: ShowConfig) {
     this.state = this.initialState();
@@ -48,24 +57,34 @@ export class ShowService {
 
   removePlayer(playerId: unknown): void {
     this.state.players = this.state.players.filter((p) => p.id !== playerId);
+    this.pendingBuzzes.delete(playerId as string);
     if (this.state.buzzer.playerId === playerId) this.state.buzzer = { status: 'open' };
     this.changed();
   }
 
-  /** Returns true if this player was first. */
-  buzz(playerId: string): boolean {
-    if (this.state.buzzer.status !== 'open') return false;
-    this.state.buzzer = { status: 'locked', playerId };
-    this.changed();
-    return true;
+  /**
+   * Records a press. The first arrival starts a short window; when it ends, the earliest
+   * press wins. `pressedAt` (server clock, from the phone's clock sync) is clamped to
+   * [arrival - MAX_CLAIMED_DELAY_MS, arrival] and to no earlier than the buzzer opened.
+   */
+  buzz(playerId: string, pressedAt?: unknown): void {
+    if (this.state.buzzer.status !== 'open' || this.pendingBuzzes.has(playerId)) return;
+    const arrival = Date.now();
+    const claimed = typeof pressedAt === 'number' && Number.isFinite(pressedAt) ? pressedAt : arrival;
+    const at = Math.min(arrival, Math.max(claimed, arrival - MAX_CLAIMED_DELAY_MS, this.buzzerOpenedAt));
+    this.pendingBuzzes.set(playerId, at);
+    this.buzzTimer ??= setTimeout(() => this.decideBuzz(), BUZZ_WINDOW_MS);
   }
 
   openBuzzer(): void {
+    this.cancelBuzzes();
+    this.buzzerOpenedAt = Date.now();
     this.state.buzzer = { status: 'open' };
     this.changed();
   }
 
   resetBuzzer(): void {
+    this.cancelBuzzes();
     this.state.buzzer = { status: 'closed' };
     this.changed();
   }
@@ -87,6 +106,7 @@ export class ShowService {
 
   setGame(index: unknown): void {
     if (typeof index !== 'number' || !this.state.games[index]) throw new ShowError('Unknown game.');
+    this.cancelBuzzes();
     this.state.currentGameIndex = index;
     this.state.buzzer = { status: 'closed' };
     this.changed();
@@ -94,9 +114,26 @@ export class ShowService {
 
   /** New scores and games; players stay. */
   resetShow(): void {
+    this.cancelBuzzes();
     const players = this.state.players;
     this.state = { ...this.initialState(), players };
     this.changed();
+  }
+
+  private decideBuzz(): void {
+    this.buzzTimer = undefined;
+    // Ties keep arrival order (Map insertion order + stable sort).
+    const [first, second] = [...this.pendingBuzzes].sort((a, b) => a[1] - b[1]);
+    this.pendingBuzzes.clear();
+    if (!first || this.state.buzzer.status !== 'open') return;
+    this.state.buzzer = { status: 'locked', playerId: first[0], leadMs: second ? second[1] - first[1] : undefined };
+    this.changed();
+  }
+
+  private cancelBuzzes(): void {
+    clearTimeout(this.buzzTimer);
+    this.buzzTimer = undefined;
+    this.pendingBuzzes.clear();
   }
 
   private team(teamId: unknown) {
