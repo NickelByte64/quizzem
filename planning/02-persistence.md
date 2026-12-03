@@ -8,7 +8,7 @@ Game state survives restarts. Shows live in a database. Built so a later hosted 
 - **Hand-written SQL**, no query helper: 4 tables, no ORM needed; Postgres later = second repository implementation
 - **Running state** = one JSON column per match, saved ≤ 250 ms after a change + on shutdown
 - **Shows** = tables (shows, teams, games)
-- **Media** = files in `<dataDir>/media`, never in the DB (→ 04)
+- **Media** = files in `<dataDir>/media`, never in the DB (→ 05)
 - **Data dir**: `%APPDATA%\Quizzem`, `~/Library/Application Support/Quizzem`, `~/.local/share/quizzem`
   - `QUIZZEM_DATA_DIR` overrides; `QUIZZEM_DB` sets the DB file (`:memory:` for tests)
   - Dev: `pnpm dev` loads `backend/.env.development` → `backend/.data/` (gitignored)
@@ -48,7 +48,7 @@ schema_migrations (version, applied_at)
 - [x] Remove Postgres/TypeORM deps
 
 ## Later (not this step)
-- Show editor, export/import `.zip` (show.json + media) → 04
-- Pick show for a new match (only one show for now)
-- Results history across matches
-- Web app: rooms, accounts instead of PIN, Postgres → 06
+- Show editor + pick show for a new match → [04](04-show-editor.md)
+- Media + export/import `.zip` → [05](05-media-sharing.md)
+- Results history → [06](06-history.md)
+- Web app: rooms, accounts, Postgres → [09](09-web-app.md)
