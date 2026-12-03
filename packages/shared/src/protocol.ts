@@ -23,6 +23,8 @@ export type ClientMessage =
   /** Tie at the end: append a copy of this game as tiebreak. */
   | Msg<'host:addTiebreak', { gameId: string }>
   | Msg<'host:removePlayer', { playerId: string }>
+  /** Audio/video of the current question on the screen. */
+  | Msg<'host:media', { action: 'play' | 'pause' | 'restart' }>
   /**
    * Ends the match (kept in the DB) and starts a fresh one of `showId` (default: same show).
    * Players stay if their team exists in the new show.

@@ -2,7 +2,7 @@ import type { ShowDoc, ShowListItem } from "@quizzem/shared";
 import { useEffect, useState, type JSX } from "react";
 import { PinForm } from "@/components/pin-form";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, downloadFile, uploadFile } from "@/lib/api";
 import { setHostPin } from "@/lib/host-pin";
 
 /** `/host/shows`: the show library. */
@@ -64,6 +64,9 @@ export function ShowsView(): JSX.Element {
           <a className={buttonVariants({ size: "sm", variant: "outline" })} href={`/host/shows/${show.id}`}>
             Edit
           </a>
+          <Button size="sm" variant="outline" onClick={() => void run(() => downloadFile(`/shows/${show.id}/export`, "show.zip"))}>
+            Export
+          </Button>
           <Button size="sm" variant="outline" onClick={() => void run(() => api("POST", `/shows/${show.id}/duplicate`))}>
             Duplicate
           </Button>
@@ -78,17 +81,31 @@ export function ShowsView(): JSX.Element {
           </Button>
         </div>
       ))}
-      <Button
-        className="self-start"
-        onClick={() =>
-          void run(async () => {
-            const show = await api<ShowDoc>("POST", "/shows");
-            location.href = `/host/shows/${show.id}`;
-          })
-        }
-      >
-        New show
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          onClick={() =>
+            void run(async () => {
+              const show = await api<ShowDoc>("POST", "/shows");
+              location.href = `/host/shows/${show.id}`;
+            })
+          }
+        >
+          New show
+        </Button>
+        <label className={buttonVariants({ variant: "outline" })}>
+          Import .zip
+          <input
+            type="file"
+            accept=".zip,application/zip"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void run(() => uploadFile("/shows/import", file));
+            }}
+          />
+        </label>
+      </div>
       <p className="text-sm opacity-60">Changes apply to the next match. Start it from the host page with “New match…”.</p>
     </main>
   );

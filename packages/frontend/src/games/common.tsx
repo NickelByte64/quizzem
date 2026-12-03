@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { teamById, useTick } from "./helpers";
+import type { MediaAction } from "./helpers";
+import { QuestionMedia } from "./media";
 
 /** What every game component gets. */
 export interface GameProps<V extends GameView = GameView> {
@@ -15,6 +17,8 @@ export interface GameProps<V extends GameView = GameView> {
   serverNow: () => number;
   /** Server time of an event timestamp (e.g. a touch), for fair press times; undefined before sync. */
   serverTime: (perfTimestamp?: number) => number | undefined;
+  /** Host: play/pause the question's audio/video on the screen. */
+  media: (action: MediaAction) => void;
 }
 
 export function Countdown({ deadline, serverNow, big }: { deadline?: number; serverNow: () => number; big?: boolean }) {
@@ -58,12 +62,13 @@ export function RoundInfo({ state, view }: { state: ShowState; view: GameView })
   );
 }
 
-export function Question({ question, big }: { question?: QuestionView; big?: boolean }) {
+export function Question({ question, slot, props }: { question?: QuestionView; slot: "Host" | "Screen" | "Player"; props: GameProps }) {
   if (!question) return null;
+  const big = slot === "Screen";
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
-      <p className={cn("font-heading font-bold", big ? "text-5xl" : "text-xl")}>{question.prompt}</p>
-      {question.mediaId && <MediaSlot mediaId={question.mediaId} big={big} />}
+    <div className="flex flex-col items-center gap-3 text-center">
+      {question.prompt && <p className={cn("font-heading font-bold", big ? "text-5xl" : "text-xl")}>{question.prompt}</p>}
+      {question.media && <QuestionMedia media={question.media} slot={slot} playback={props.state.playback} onAction={props.media} />}
       {question.answer !== undefined && (
         <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>
           {question.answer}
@@ -73,10 +78,6 @@ export function Question({ question, big }: { question?: QuestionView; big?: boo
   );
 }
 
-/** Placeholder until media playback exists (step 05). */
-export function MediaSlot({ mediaId }: { mediaId: string; big?: boolean }) {
-  return <span className="text-xs opacity-60">[media {mediaId}]</span>;
-}
 
 /** Host buttons every round-based game shares: start, reveal, next, set winner by hand. */
 export function HostRoundControls(props: GameProps & { revealLabel?: string; children?: ReactNode }) {

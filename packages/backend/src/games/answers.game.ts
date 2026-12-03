@@ -132,7 +132,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
         ...roundsView(ctx, rounds(config)),
         question:
           q && shown
-            ? { prompt: q.prompt, mediaId: q.mediaId, answer: host || revealed ? kind.answerText(q) : undefined }
+            ? { prompt: q.prompt, media: q.media, answer: host || revealed ? kind.answerText(q) : undefined }
             : undefined,
         deadline: play.deadline,
         answeredCount: Object.keys(play.answers).length,

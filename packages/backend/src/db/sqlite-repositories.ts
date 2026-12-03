@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { Inject, Injectable } from '@nestjs/common';
 import type { GameType } from '@quizzem/shared';
 import type { MatchState } from '../games/match-state.js';
-import { type Match, MatchRepository, type NewShow, type ShowDefinition, ShowRepository } from './repositories.js';
+import { type Match, MatchRepository, type Media, MediaRepository, type NewShow, type ShowDefinition, ShowRepository } from './repositories.js';
 import { SQLITE } from './sqlite.js';
 import { transaction } from './transaction.js';
 
@@ -128,6 +128,41 @@ export class SqliteMatchRepository extends MatchRepository {
 
   async end(id: string): Promise<void> {
     this.db.prepare('UPDATE matches SET ended_at = ? WHERE id = ? AND ended_at IS NULL').run(Date.now(), id);
+  }
+}
+
+@Injectable()
+export class SqliteMediaRepository extends MediaRepository {
+  constructor(@Inject(SQLITE) private readonly db: DatabaseSync) {
+    super();
+  }
+
+  async create(media: Omit<Media, 'id'>): Promise<Media> {
+    const row: Media = { id: randomUUID(), ...media };
+    this.db
+      .prepare('INSERT INTO media (id, show_id, hash, file, mime, size, name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(row.id, row.showId ?? null, row.hash, row.file, row.mime, row.size, row.name ?? null, Date.now());
+    return row;
+  }
+
+  async get(id: string): Promise<Media | undefined> {
+    const r = this.db.prepare('SELECT * FROM media WHERE id = ?').get(id);
+    return (
+      r && {
+        id: r.id as string,
+        showId: (r.show_id as string | null) ?? undefined,
+        hash: r.hash as string,
+        file: r.file as string,
+        mime: r.mime as string,
+        size: r.size as number,
+        name: (r.name as string | null) ?? undefined,
+      }
+    );
+  }
+
+  async setShow(ids: string[], showId: string): Promise<void> {
+    const stmt = this.db.prepare('UPDATE media SET show_id = ? WHERE id = ?');
+    transaction(this.db, () => ids.forEach((id) => stmt.run(showId, id)));
   }
 }
 

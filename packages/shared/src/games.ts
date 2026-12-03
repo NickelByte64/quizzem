@@ -3,10 +3,20 @@
 /** How a game with rounds is won. `firstTo`: first team with N round wins. `mostAfterAll`: most round wins after all rounds. */
 export type WinRule = { kind: 'firstTo'; rounds: number } | { kind: 'mostAfterAll' };
 
-/** Base of every question. Media (step 05) attaches here. */
+export type MediaKind = 'image' | 'audio' | 'video';
+
+/** An uploaded file, served at `/media/:id`. */
+export interface MediaRef {
+  id: string;
+  kind: MediaKind;
+  /** Original file name, for the editor. */
+  name?: string;
+}
+
+/** Base of every question. */
 export interface QuestionBase {
   prompt: string;
-  mediaId?: string;
+  media?: MediaRef;
 }
 
 export interface BuzzerConfig {
@@ -86,7 +96,7 @@ export interface RoundsView {
 
 export interface QuestionView {
   prompt: string;
-  mediaId?: string;
+  media?: MediaRef;
   /** Host always; everyone else once revealed. Text answers for choice: the option text. */
   answer?: string;
 }

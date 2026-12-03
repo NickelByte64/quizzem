@@ -18,7 +18,7 @@ export function BuzzerHost(props: GameProps<BuzzerView>) {
   return (
     <div className="flex flex-col gap-3">
       <RoundInfo state={props.state} view={view} />
-      <Question question={view.question} />
+      <Question question={view.question} slot="Host" props={props} />
       {!view.question && view.rounds === null && <p className="text-center opacity-70">Ask your question out loud.</p>}
       <p className="text-center text-lg">
         Buzzer {view.buzzer.status}
@@ -61,7 +61,7 @@ export function BuzzerScreen(props: GameProps<BuzzerView>) {
   return (
     <div className="flex flex-col items-center gap-6">
       <RoundInfo state={props.state} view={view} />
-      <Question question={view.question} big />
+      <Question question={view.question} slot="Screen" props={props} />
       <div className="flex h-36 items-center">
         {who && view.buzzer.status === "locked" ? (
           <div className="animate-in zoom-in rounded-2xl px-12 py-5 text-center text-white" style={{ backgroundColor: who.team?.color }}>
@@ -102,7 +102,7 @@ export function BuzzerPlayer(props: GameProps<BuzzerView>) {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6">
-      <Question question={view.question} />
+      <Question question={view.question} slot="Player" props={props} />
       <button
         type="button"
         disabled={!open || lockedOut || pressed}

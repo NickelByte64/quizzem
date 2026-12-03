@@ -13,5 +13,6 @@ export function gameProps(show: ReturnType<typeof useShow>): GameProps | undefin
     game: (command, data) => show.send("game", { command, data } as GameCommand),
     serverNow: () => client.clock.toServerTime() ?? Date.now(),
     serverTime: (timeStamp) => client.clock.toServerTime(timeStamp),
+    media: (action) => show.send("host:media", { action }),
   };
 }

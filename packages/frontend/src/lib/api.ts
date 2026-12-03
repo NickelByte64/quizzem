@@ -9,20 +9,40 @@ export class ApiError extends Error {
   }
 }
 
-/** Host REST call (`/api/…`), sends the PIN. */
+/** Host REST call (`/api/…`) with a JSON body, sends the PIN. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await request(method, path, body !== undefined ? JSON.stringify(body) : undefined, body !== undefined ? "application/json" : undefined);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
+
+/** Sends a file as the raw request body (uploads, show import). */
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const res = await request("POST", path, file, file.type || "application/octet-stream");
+  return (await res.json()) as T;
+}
+
+/** Downloads a host-only file (needs the PIN header, so no plain link). */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const res = await request("GET", path);
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+async function request(method: string, path: string, body?: BodyInit, contentType?: string): Promise<Response> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: {
-      "x-host-pin": hostPin() ?? "",
-      ...(body !== undefined ? { "content-type": "application/json" } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: { "x-host-pin": hostPin() ?? "", ...(contentType ? { "content-type": contentType } : {}) },
+    body,
   });
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { message?: string | string[] };
     const message = Array.isArray(data.message) ? data.message.join(", ") : data.message;
     throw new ApiError(res.status, message ?? `Request failed (${res.status}).`);
   }
-  return (res.status === 204 ? undefined : await res.json()) as T;
+  return res;
 }

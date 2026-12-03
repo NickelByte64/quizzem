@@ -114,7 +114,7 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
       ...roundsView(ctx, rounds(config)),
       question:
         q && shown
-          ? { prompt: q.prompt, mediaId: q.mediaId, answer: host || play.phase === 'revealed' ? q.answer : undefined }
+          ? { prompt: q.prompt, media: q.media, answer: host || play.phase === 'revealed' ? q.answer : undefined }
           : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,

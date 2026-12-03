@@ -34,6 +34,23 @@ export abstract class ShowRepository {
   abstract delete(id: string): Promise<boolean>;
 }
 
+/** An uploaded file. `file` is the name in the MediaStore. */
+export interface Media {
+  id: string;
+  showId?: string;
+  hash: string;
+  file: string;
+  mime: string;
+  size: number;
+  name?: string;
+}
+
+export abstract class MediaRepository {
+  abstract create(media: Omit<Media, 'id'>): Promise<Media>;
+  abstract get(id: string): Promise<Media | undefined>;
+  abstract setShow(ids: string[], showId: string): Promise<void>;
+}
+
 /** One played game night of a show. */
 export interface Match {
   id: string;

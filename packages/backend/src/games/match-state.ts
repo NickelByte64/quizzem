@@ -1,4 +1,4 @@
-import type { GameConfigs, GameType, Phase, Player, Team } from '@quizzem/shared';
+import type { GameConfigs, GameType, Phase, Playback, Player, Team } from '@quizzem/shared';
 
 /** Bump when MatchState changes shape. Open matches of an older version are ended on start. */
 export const STATE_VERSION = 2;
@@ -32,4 +32,6 @@ export interface MatchState {
   players: Player[];
   games: MatchGame[];
   currentGameIndex: number;
+  /** Media playback on the screen; reset when the round or game changes. */
+  playback?: Playback;
 }

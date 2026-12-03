@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, ItemButtons, NumberInput, Select, TextArea, TextInput } from "./fields";
 import { move, remove, replace } from "./list-ops";
+import { MediaField } from "./media-field";
 
 /** Per-type settings of a game. The server checks them again on save. */
 export function ConfigForm({ def, onChange }: { def: GameDef; onChange: (def: GameDef) => void }) {
@@ -40,6 +41,7 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
         render={(q, set) => (
           <>
             <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
+            <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
             <TextInput value={q.answer} onChange={(answer) => set({ ...q, answer })} placeholder="Answer (shown to the host)" />
           </>
         )}
@@ -64,6 +66,7 @@ function ChoiceForm({ config, onChange }: { config: ChoiceConfig; onChange: (c: 
         render={(q, set) => (
           <>
             <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
+            <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
             {q.options.map((option, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input type="radio" title="Correct answer" checked={q.correct === i} onChange={() => set({ ...q, correct: i })} />
@@ -116,6 +119,7 @@ function EstimateForm({ config, onChange }: { config: EstimateConfig; onChange: 
         render={(q, set) => (
           <>
             <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
+            <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm opacity-70">Answer</span>
               <NumberInput value={q.answer} onChange={(answer) => set({ ...q, answer })} className="w-40" />
@@ -146,6 +150,7 @@ function TextForm({ config, onChange }: { config: TextConfig; onChange: (c: Text
         render={(q, set) => (
           <>
             <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
+            <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
             <TextInput
               value={q.answer ?? ""}
               onChange={(answer) => set({ ...q, answer })}

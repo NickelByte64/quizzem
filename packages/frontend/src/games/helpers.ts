@@ -1,4 +1,4 @@
-import type { Me, ShowState, Team } from "@quizzem/shared";
+import type { MediaRef, Me, ShowState, Team } from "@quizzem/shared";
 import { useEffect, useState } from "react";
 
 export function teamById(state: ShowState, teamId: string | null | undefined): Team | undefined {
@@ -22,3 +22,7 @@ export function useTick(ms = 200): void {
     return () => window.clearInterval(id);
   }, [ms]);
 }
+
+export type MediaAction = "play" | "pause" | "restart";
+
+export const mediaUrl = (ref: MediaRef) => `/media/${ref.id}`;

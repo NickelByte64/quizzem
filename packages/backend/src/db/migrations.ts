@@ -49,6 +49,22 @@ export const MIGRATIONS: { version: number; sql: string }[] = [
     version: 2,
     sql: `ALTER TABLE shows ADD COLUMN deleted_at INTEGER;`,
   },
+  {
+    // Uploaded files. The same file (hash) is stored once on disk but can have several rows.
+    version: 3,
+    sql: `
+      CREATE TABLE media (
+        id TEXT PRIMARY KEY,
+        show_id TEXT,
+        hash TEXT NOT NULL,
+        file TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        name TEXT,
+        created_at INTEGER NOT NULL
+      );
+    `,
+  },
 ];
 
 export function migrate(db: DatabaseSync): void {

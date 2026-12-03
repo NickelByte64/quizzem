@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { Global, Inject, Injectable, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { dataDir } from './data-dir.js';
-import { MatchRepository, ShowRepository } from './repositories.js';
-import { SqliteMatchRepository, SqliteShowRepository } from './sqlite-repositories.js';
+import { MatchRepository, MediaRepository, ShowRepository } from './repositories.js';
+import { SqliteMatchRepository, SqliteMediaRepository, SqliteShowRepository } from './sqlite-repositories.js';
 import { SQLITE, openDatabase } from './sqlite.js';
 
 /** Closes the database last (savers flush in `beforeApplicationShutdown`). */
@@ -30,7 +30,8 @@ class DatabaseCloser implements OnApplicationShutdown {
     DatabaseCloser,
     { provide: ShowRepository, useClass: SqliteShowRepository },
     { provide: MatchRepository, useClass: SqliteMatchRepository },
+    { provide: MediaRepository, useClass: SqliteMediaRepository },
   ],
-  exports: [ShowRepository, MatchRepository],
+  exports: [ShowRepository, MatchRepository, MediaRepository],
 })
 export class DbModule {}

@@ -126,6 +126,11 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.run(client, 'host', () => this.show.addTiebreak(data?.gameId));
   }
 
+  @SubscribeMessage('host:media')
+  media(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:media'>): void {
+    this.run(client, 'host', () => this.show.media(data?.action));
+  }
+
   @SubscribeMessage('host:removePlayer')
   removePlayer(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:removePlayer'>): void {
     this.run(client, 'host', () => {

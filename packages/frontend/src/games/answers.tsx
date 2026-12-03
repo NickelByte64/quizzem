@@ -27,7 +27,7 @@ export function AnswersHost(props: GameProps<AnswersView>) {
   return (
     <div className="flex flex-col gap-3">
       <RoundInfo state={state} view={view} />
-      <Question question={view.question} />
+      <Question question={view.question} slot="Host" props={props} />
       {view.type === "choice" && view.options && <Options view={view} />}
       <p className="text-center">
         {view.answeredCount} of {state.players.length} answered · <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
@@ -54,7 +54,7 @@ export function AnswersScreen(props: GameProps<AnswersView>) {
   return (
     <div className="flex w-full flex-col items-center gap-6">
       <RoundInfo state={state} view={view} />
-      <Question question={view.question} big />
+      <Question question={view.question} slot="Screen" props={props} />
       {view.type === "choice" && view.options && <Options view={view} big />}
       {view.phase === "asking" && (
         <div className="flex items-center gap-6 text-2xl">
@@ -109,7 +109,7 @@ export function AnswersPlayer(props: GameProps<AnswersView>) {
 
   return (
     <div className="flex flex-1 flex-col items-center gap-5">
-      <Question question={view.question} />
+      <Question question={view.question} slot="Player" props={props} />
       {view.phase === "asking" && <Countdown deadline={view.deadline} serverNow={props.serverNow} />}
 
       {view.type === "choice" ? (

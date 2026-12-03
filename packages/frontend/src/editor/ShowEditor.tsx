@@ -10,6 +10,7 @@ import { ConfigForm } from "./config-forms";
 import { defaultConfig, TEAM_COLORS } from "./defaults";
 import { Field, ItemButtons, Select, TextInput } from "./fields";
 import { move, newKey, remove, replace } from "./list-ops";
+import { ShowIdContext } from "./context";
 
 const SAVE_DELAY_MS = 800;
 const MAX_TEAMS = 8;
@@ -60,7 +61,11 @@ export function ShowEditorView({ id }: { id: string }): JSX.Element {
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 p-4">
       {error && <p className="text-destructive">{error.message}</p>}
       {!show && !error && <p className="opacity-60">Loading…</p>}
-      {show && <ShowEditor show={show} />}
+      {show && (
+        <ShowIdContext value={show.id}>
+          <ShowEditor show={show} />
+        </ShowIdContext>
+      )}
     </main>
   );
 }

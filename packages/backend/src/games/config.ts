@@ -1,4 +1,4 @@
-import type { QuestionBase, WinRule } from '@quizzem/shared';
+import type { MediaKind, MediaRef, QuestionBase, WinRule } from '@quizzem/shared';
 import { ShowError } from '../show/show-error.js';
 
 /** Small readers for untrusted config JSON (from the DB, editor or an imported file). */
@@ -28,8 +28,18 @@ export function int(v: unknown, fallback: number, min: number, max: number): num
 
 export function questionBase(raw: Raw, where: string): QuestionBase {
   const prompt = text(raw.prompt, 1000);
-  if (!prompt && !raw.mediaId) throw new ShowError(`${where}: question needs a text.`);
-  return { prompt, ...(typeof raw.mediaId === 'string' && raw.mediaId ? { mediaId: raw.mediaId } : {}) };
+  const media = mediaRef(raw.media);
+  if (!prompt && !media) throw new ShowError(`${where}: question needs a text or media.`);
+  return { prompt, ...(media ? { media } : {}) };
+}
+
+const MEDIA_KINDS: MediaKind[] = ['image', 'audio', 'video'];
+
+export function mediaRef(v: unknown): MediaRef | undefined {
+  const r = obj(v);
+  const id = text(r.id, 64);
+  if (!id || !MEDIA_KINDS.includes(r.kind as MediaKind)) return undefined;
+  return { id, kind: r.kind as MediaKind, ...(optionalText(r.name, 200) ? { name: optionalText(r.name, 200) } : {}) };
 }
 
 /** Default: first to a majority of the rounds (best of N), or first to 3 when unlimited. */

@@ -42,6 +42,13 @@ export interface MatchStatus {
   tie: boolean;
 }
 
+/** Audio/video of the current question on the screen, controlled by the host. */
+export interface Playback {
+  playing: boolean;
+  /** Bumped on "restart": the screen jumps back to the start. */
+  rev: number;
+}
+
 /** What a client sees: a per-role view of the match (no answers before they are revealed). */
 export interface ShowState {
   title: string;
@@ -51,6 +58,7 @@ export interface ShowState {
   currentGameIndex: number;
   current: GameView;
   match: MatchStatus;
+  playback: Playback;
 }
 
 /** Who the receiving connection is. */

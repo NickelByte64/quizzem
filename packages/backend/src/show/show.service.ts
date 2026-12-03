@@ -124,6 +124,17 @@ export class ShowService {
     if (typeof index !== 'number' || !this.state.games[index]) throw new ShowError('Unknown game.');
     this.resetRoundMemory();
     this.state.currentGameIndex = index;
+    this.state.playback = undefined;
+    this.changed();
+  }
+
+  /** Play/pause/restart the current question's audio or video on the screen. */
+  media(action: unknown): void {
+    const playback = this.state.playback ?? { playing: false, rev: 0 };
+    if (action === 'play') this.state.playback = { ...playback, playing: true };
+    else if (action === 'pause') this.state.playback = { ...playback, playing: false };
+    else if (action === 'restart') this.state.playback = { playing: true, rev: playback.rev + 1 };
+    else throw new ShowError('Unknown media action.');
     this.changed();
   }
 
@@ -191,6 +202,7 @@ export class ShowService {
       currentGameIndex: state.currentGameIndex,
       current: gameModule(game.type).view(this.context(game), viewer),
       match: matchStatus(state),
+      playback: state.playback ?? { playing: false, rev: 0 },
     };
   }
 
@@ -203,6 +215,7 @@ export class ShowService {
     this.resetRoundMemory();
     play.round += 1;
     play.phase = 'ready';
+    this.state.playback = undefined;
     mod.resetRound(ctx.play);
   }
 

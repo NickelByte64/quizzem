@@ -8,14 +8,19 @@ import {
   NotFoundException,
   Param,
   Post,
+  PayloadTooLargeException,
   Put,
+  Req,
+  Res,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import type { ShowDoc, ShowListItem } from '@quizzem/shared';
 import { type ShowDefinition, ShowRepository } from '../db/repositories.js';
 import { MatchService } from '../show/match.service.js';
+import type { Request, Response } from 'express';
 import { HostPinGuard } from './host-pin.guard.js';
+import { MAX_ARCHIVE_BYTES, ShowArchiveService } from './show-archive.js';
 import { ShowErrorFilter } from './show-error.filter.js';
 import { blankShow, normalizeShow } from './show-input.js';
 
@@ -27,6 +32,7 @@ export class ShowsController {
   constructor(
     private readonly shows: ShowRepository,
     private readonly match: MatchService,
+    private readonly archive: ShowArchiveService,
   ) {}
 
   @Get()
@@ -38,6 +44,18 @@ export class ShowsController {
   @Post()
   async create(): Promise<ShowDoc> {
     return toDoc(await this.shows.create(blankShow()));
+  }
+
+  /** Raw `.zip` body; always creates a new show. */
+  @Post('import')
+  async import(@Req() req: Request): Promise<ShowDoc> {
+    return toDoc(await this.archive.import(await readBody(req, MAX_ARCHIVE_BYTES)));
+  }
+
+  @Get(':id/export')
+  async export(@Param('id') id: string, @Res() res: Response): Promise<void> {
+    const { filename, data } = await this.archive.export(id);
+    res.attachment(filename).type('application/zip').send(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
   }
 
   @Get(':id')
@@ -70,6 +88,17 @@ export class ShowsController {
     if (!show) throw new NotFoundException('Show not found.');
     return show;
   }
+}
+
+async function readBody(req: Request, max: number): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > max) throw new PayloadTooLargeException('The file is too big.');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 function toDoc(show: ShowDefinition): ShowDoc {
