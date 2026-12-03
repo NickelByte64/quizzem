@@ -59,6 +59,27 @@ describe('SQLite repositories', () => {
     expect(await shows.update('nope', newShow)).toBeUndefined();
   });
 
+  it('ended matches: summary from the state, listed newest first, deletable', async () => {
+    const show = await shows.create(newShow);
+    const teams = [
+      { id: 'red', name: 'Red', color: '#f00', score: 3 },
+      { id: 'blue', name: 'Blue', color: '#00f', score: 3 },
+    ];
+    const tie = await matches.create(show.id, { title: 'Night', teams } as never);
+    const open = await matches.create(show.id, { title: 'Night', teams } as never);
+    await matches.end(tie.id);
+
+    const [item] = await matches.listEnded();
+    expect(item).toMatchObject({ id: tie.id, summary: { title: 'Night', teams } });
+    expect(item.summary.winnerTeamId).toBeUndefined();
+    expect((await matches.getEnded(tie.id))?.state).toMatchObject({ title: 'Night' });
+    expect(await matches.getEnded(open.id)).toBeUndefined();
+
+    expect(await matches.delete(open.id)).toBe(false);
+    expect(await matches.delete(tie.id)).toBe(true);
+    expect(await matches.listEnded()).toEqual([]);
+  });
+
   it('deleting hides a show but keeps its matches', async () => {
     const show = await shows.create(newShow);
     await matches.create(show.id, {} as never);

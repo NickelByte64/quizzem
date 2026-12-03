@@ -82,4 +82,28 @@ describe('MatchService', () => {
     expect(show.getState().players.map((p) => p.id)).toEqual([ann.id]);
     await expect(match.newMatch('nope')).rejects.toThrow('Show not found.');
   });
+
+  it('end match: final scores kept in history, nothing changes anymore, next start uses the same show', async () => {
+    const { show, match } = await boot(db);
+    show.winGame('red');
+    await match.endMatch();
+
+    expect(show.viewFor({ role: 'screen' }).ended).toBe(true);
+    expect(() => show.winGame('blue')).toThrow('The match has ended');
+    await expect(match.endMatch()).rejects.toThrow('already ended');
+
+    const repo = new SqliteMatchRepository(db);
+    const [ended] = await repo.listEnded();
+    expect(ended.summary).toMatchObject({ title: 'Quizzem Game Night', winnerTeamId: 'red' });
+    expect(ended.summary.teams.find((t) => t.id === 'red')?.score).toBe(1);
+
+    // After a restart a new match of the same show begins.
+    const next = await boot(db);
+    expect(next.show.getState().ended).toBeUndefined();
+    expect(next.match.currentShowId).toBe(ended.showId);
+
+    // A new match after ending doesn't end anything else.
+    await match.newMatch();
+    expect(show.getState().ended).toBeUndefined();
+  });
 });

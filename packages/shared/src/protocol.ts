@@ -29,7 +29,9 @@ export type ClientMessage =
    * Ends the match (kept in the DB) and starts a fresh one of `showId` (default: same show).
    * Players stay if their team exists in the new show.
    */
-  | Msg<'host:newMatch', { showId?: string }>;
+  | Msg<'host:newMatch', { showId?: string }>
+  /** Ends the match without starting a new one (final scores on the screen). */
+  | Msg<'host:endMatch', Record<string, never>>;
 
 /** Server → client. */
 export type ServerMessage =

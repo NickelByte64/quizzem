@@ -161,6 +161,19 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.broadcast();
   }
 
+  @SubscribeMessage('host:endMatch')
+  async endMatch(@ConnectedSocket() client: WebSocket): Promise<void> {
+    if (this.session(client).me?.role !== 'host') {
+      return this.send(client, { event: 'error', data: { message: 'Not allowed.' } });
+    }
+    try {
+      await this.match.endMatch();
+    } catch (err) {
+      if (!(err instanceof ShowError)) throw err;
+      this.send(client, { event: 'error', data: { message: err.message } });
+    }
+  }
+
   /** Runs a command if the sender has the role; sends rule violations back to it. */
   private run(client: WebSocket, role: Me['role'], fn: (me: Me) => void): void {
     const me = this.session(client).me;

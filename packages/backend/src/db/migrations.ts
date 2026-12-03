@@ -65,6 +65,14 @@ export const MIGRATIONS: { version: number; sql: string }[] = [
       );
     `,
   },
+  {
+    // Filled when a match ends, so the history list doesn't parse every state.
+    version: 4,
+    sql: `
+      ALTER TABLE matches ADD COLUMN winner_team_id TEXT;
+      ALTER TABLE matches ADD COLUMN summary_json TEXT;
+    `,
+  },
 ];
 
 export function migrate(db: DatabaseSync): void {

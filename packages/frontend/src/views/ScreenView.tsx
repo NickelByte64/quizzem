@@ -1,6 +1,6 @@
 import { QRCodeSVG } from "qrcode.react";
 import type { JSX } from "react";
-import { ConnectionBadge, GameHeader, MatchBanner, Scoreboard } from "@/components/show-parts";
+import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } from "@/components/show-parts";
 import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
 import { useShow } from "@/lib/show-client";
@@ -27,9 +27,17 @@ export function ScreenView(): JSX.Element {
             <h1 className="font-heading text-3xl font-bold">{state.title}</h1>
             <Scoreboard state={state} />
           </div>
-          <GameHeader state={state} className="[&_h2]:text-6xl" />
-          <div className="flex w-full flex-1 flex-col items-center">{props && <CurrentGame slot="Screen" {...props} />}</div>
-          {(state.match.decided || state.match.tie) && <MatchBanner state={state} big />}
+          {state.ended ? (
+            <div className="flex flex-1 items-center">
+              <FinalScores state={state} big />
+            </div>
+          ) : (
+            <>
+              <GameHeader state={state} className="[&_h2]:text-6xl" />
+              <div className="flex w-full flex-1 flex-col items-center">{props && <CurrentGame slot="Screen" {...props} />}</div>
+              {(state.match.decided || state.match.tie) && <MatchBanner state={state} big />}
+            </>
+          )}
 
           <div className="mt-auto flex w-full items-end justify-between">
             <div className="flex gap-8">

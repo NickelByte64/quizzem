@@ -1,4 +1,4 @@
-import type { GameType } from '@quizzem/shared';
+import type { FinalTeam, GameType } from '@quizzem/shared';
 import type { MatchState } from '../games/match-state.js';
 
 /**
@@ -61,10 +61,25 @@ export interface Match {
   endedAt?: number;
 }
 
+/** Final result of a match, stored when it ends. */
+export interface MatchSummary {
+  title: string;
+  teams: FinalTeam[];
+  winnerTeamId?: string;
+}
+
+export type EndedMatch = Match & { endedAt: number; summary: MatchSummary };
+
 export abstract class MatchRepository {
   abstract create(showId: string, state: MatchState): Promise<Match>;
   /** Most recently updated match that has not ended. */
   abstract findOpen(): Promise<Match | undefined>;
   abstract saveState(id: string, state: MatchState): Promise<void>;
-  abstract end(id: string): Promise<void>;
+  /** `summary` defaults to one computed from the saved state. */
+  abstract end(id: string, summary?: MatchSummary): Promise<void>;
+  /** Newest first. Without the full state. */
+  abstract listEnded(): Promise<Omit<EndedMatch, 'state'>[]>;
+  abstract getEnded(id: string): Promise<EndedMatch | undefined>;
+  /** Only ended matches can be deleted. */
+  abstract delete(id: string): Promise<boolean>;
 }

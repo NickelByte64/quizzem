@@ -1,4 +1,4 @@
-import type { GameConfigs, GameType, Phase, Playback, Player, Team } from '@quizzem/shared';
+import type { FinalTeam, GameConfigs, GameType, Phase, Playback, Player, Team } from '@quizzem/shared';
 
 /** Bump when MatchState changes shape. Open matches of an older version are ended on start. */
 export const STATE_VERSION = 2;
@@ -34,4 +34,14 @@ export interface MatchState {
   currentGameIndex: number;
   /** Media playback on the screen; reset when the round or game changes. */
   playback?: Playback;
+  /** Ended by the host; read-only from then on. */
+  ended?: boolean;
+}
+
+/** Final scores and the winner (none on a tie). Tolerates states of older versions. */
+export function summarize(state: Pick<MatchState, 'title' | 'teams'>): { title: string; teams: FinalTeam[]; winnerTeamId?: string } {
+  const teams = (state.teams ?? []).map(({ id, name, color, score }) => ({ id, name, color, score }));
+  const [top, second] = [...teams].sort((a, b) => b.score - a.score);
+  const winnerTeamId = top && (!second || top.score > second.score) ? top.id : undefined;
+  return { title: state.title ?? '', teams, ...(winnerTeamId ? { winnerTeamId } : {}) };
 }

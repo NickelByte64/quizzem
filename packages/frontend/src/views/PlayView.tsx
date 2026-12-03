@@ -1,6 +1,6 @@
 import type { ShowState } from "@quizzem/shared";
 import { useEffect, useState, type JSX } from "react";
-import { ConnectionBadge, ErrorToast, GameHeader } from "@/components/show-parts";
+import { ConnectionBadge, ErrorToast, FinalScores, GameHeader } from "@/components/show-parts";
 import { type GameProps } from "@/games/common";
 import { myTeam } from "@/games/helpers";
 import { CurrentGame } from "@/games/CurrentGame";
@@ -82,8 +82,16 @@ function Controller(props: GameProps) {
           </span>
         )}
       </div>
-      <GameHeader state={state} />
-      <CurrentGame slot="Player" {...props} />
+      {state.ended ? (
+        <div className="m-auto">
+          <FinalScores state={state} />
+        </div>
+      ) : (
+        <>
+          <GameHeader state={state} />
+          <CurrentGame slot="Player" {...props} />
+        </>
+      )}
     </div>
   );
 }

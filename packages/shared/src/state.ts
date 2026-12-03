@@ -59,6 +59,8 @@ export interface ShowState {
   current: GameView;
   match: MatchStatus;
   playback: Playback;
+  /** The host ended the match: final scores, nothing can change anymore. */
+  ended: boolean;
 }
 
 /** Who the receiving connection is. */

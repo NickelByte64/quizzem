@@ -84,3 +84,23 @@ export function MatchBanner({ state, big }: { state: ShowState; big?: boolean })
     </p>
   );
 }
+
+/** End of the match: winner and final scores, best first. */
+export function FinalScores({ state, big }: { state: ShowState; big?: boolean }) {
+  const ranked = [...state.teams].sort((a, b) => b.score - a.score);
+  const winner = state.teams.find((t) => t.id === state.match.leaderTeamId);
+  return (
+    <div className="flex flex-col items-center gap-6 text-center">
+      <p className={cn("font-heading font-black", big ? "text-7xl" : "text-3xl")} style={{ color: winner?.color }}>
+        {winner ? `🏆 ${winner.name} wins!` : "It's a tie!"}
+      </p>
+      <div className="flex flex-wrap items-end justify-center gap-4">
+        {ranked.map((team, i) => (
+          <div key={team.id} className={cn(i === 0 && winner && "scale-110")}>
+            <TeamScore team={team} big={big} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

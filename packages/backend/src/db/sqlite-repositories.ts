@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Inject, Injectable } from '@nestjs/common';
 import type { GameType } from '@quizzem/shared';
-import type { MatchState } from '../games/match-state.js';
-import { type Match, MatchRepository, type Media, MediaRepository, type NewShow, type ShowDefinition, ShowRepository } from './repositories.js';
+import { type MatchState, summarize } from '../games/match-state.js';
+import { type EndedMatch, type Match, MatchRepository, type MatchSummary, type Media, MediaRepository, type NewShow, type ShowDefinition, ShowRepository } from './repositories.js';
 import { SQLITE } from './sqlite.js';
 import { transaction } from './transaction.js';
 
@@ -126,8 +126,36 @@ export class SqliteMatchRepository extends MatchRepository {
       .run(JSON.stringify(state), Date.now(), id);
   }
 
-  async end(id: string): Promise<void> {
-    this.db.prepare('UPDATE matches SET ended_at = ? WHERE id = ? AND ended_at IS NULL').run(Date.now(), id);
+  async end(id: string, summary?: MatchSummary): Promise<void> {
+    const row = this.db.prepare('SELECT state_json FROM matches WHERE id = ? AND ended_at IS NULL').get(id);
+    if (!row) return;
+    summary ??= summarize(JSON.parse(row.state_json as string) as MatchState);
+    this.db
+      .prepare('UPDATE matches SET ended_at = ?, winner_team_id = ?, summary_json = ? WHERE id = ?')
+      .run(Date.now(), summary.winnerTeamId ?? null, JSON.stringify(summary), id);
+  }
+
+  async listEnded(): Promise<Omit<EndedMatch, 'state'>[]> {
+    return this.db
+      .prepare(
+        `SELECT id, show_id, started_at, updated_at, ended_at, summary_json,
+           CASE WHEN summary_json IS NULL THEN state_json END AS state_json
+         FROM matches WHERE ended_at IS NOT NULL ORDER BY ended_at DESC`,
+      )
+      .all()
+      .map((row) => {
+        const { state: _state, ...match } = toEnded(row);
+        return match;
+      });
+  }
+
+  async getEnded(id: string): Promise<EndedMatch | undefined> {
+    const row = this.db.prepare('SELECT * FROM matches WHERE id = ? AND ended_at IS NOT NULL').get(id);
+    return row && toEnded(row);
+  }
+
+  async delete(id: string): Promise<boolean> {
+    return this.db.prepare('DELETE FROM matches WHERE id = ? AND ended_at IS NOT NULL').run(id).changes > 0;
   }
 }
 
@@ -164,6 +192,21 @@ export class SqliteMediaRepository extends MediaRepository {
     const stmt = this.db.prepare('UPDATE media SET show_id = ? WHERE id = ?');
     transaction(this.db, () => ids.forEach((id) => stmt.run(showId, id)));
   }
+}
+
+/** Matches ended before summaries existed (step 06) get one from their state. */
+function toEnded(row: Row): EndedMatch {
+  const state = row.state_json ? (JSON.parse(row.state_json as string) as MatchState) : undefined;
+  const summary = row.summary_json ? (JSON.parse(row.summary_json as string) as MatchSummary) : summarize(state!);
+  return {
+    id: row.id as string,
+    showId: row.show_id as string,
+    state: state!,
+    startedAt: row.started_at as number,
+    updatedAt: row.updated_at as number,
+    endedAt: row.ended_at as number,
+    summary,
+  };
 }
 
 function toMatch(row: Row): Match {

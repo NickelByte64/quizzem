@@ -1,0 +1,137 @@
+import type { FinalTeam, MatchDetail, MatchListItem } from "@quizzem/shared";
+import { useEffect, useState, type JSX } from "react";
+import { PinForm } from "@/components/pin-form";
+import { Button } from "@/components/ui/button";
+import { GAME_UI } from "@/games/registry";
+import { api, ApiError } from "@/lib/api";
+import { setHostPin } from "@/lib/host-pin";
+
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** `/host/history`: ended matches, newest first. */
+export function HistoryView(): JSX.Element {
+  const [matches, setMatches] = useState<MatchListItem[]>();
+  const [error, setError] = useState<ApiError>();
+  const [reload, setReload] = useState(0);
+  const [open, setOpen] = useState<string>();
+
+  useEffect(() => {
+    api<MatchListItem[]>("GET", "/matches").then(
+      (list) => {
+        setMatches(list);
+        setError(undefined);
+      },
+      (err: ApiError) => setError(err),
+    );
+  }, [reload]);
+
+  if (error?.status === 401) {
+    return (
+      <main className="flex min-h-dvh p-4">
+        <PinForm
+          onSubmit={(pin) => {
+            setHostPin(pin);
+            setReload((n) => n + 1);
+          }}
+        />
+      </main>
+    );
+  }
+
+  async function remove(id: string) {
+    try {
+      await api("DELETE", `/matches/${id}`);
+      setReload((n) => n + 1);
+    } catch (err) {
+      setError(err as ApiError);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 p-4">
+      <header className="flex items-center justify-between">
+        <h1 className="font-heading text-2xl font-bold">History</h1>
+        <a className="text-sm underline" href="/host">
+          ‹ Back to the match
+        </a>
+      </header>
+      {error && <p className="text-destructive">{error.message}</p>}
+      {matches?.length === 0 && <p className="opacity-60">No finished matches yet.</p>}
+      {matches?.map((m) => (
+        <div key={m.id} className="flex flex-col gap-3 rounded-lg border p-3">
+          <button type="button" className="flex flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === m.id ? undefined : m.id)}>
+            <span className="flex flex-1 flex-col">
+              <span className="font-semibold">{m.title}</span>
+              <span className="text-sm opacity-60">{date.format(m.endedAt)}</span>
+            </span>
+            <Scores teams={m.teams} winnerTeamId={m.winnerTeamId} />
+          </button>
+          {open === m.id && <Detail id={m.id} onDelete={() => confirm("Delete this match from the history?") && void remove(m.id)} />}
+        </div>
+      ))}
+    </main>
+  );
+}
+
+function Scores({ teams, winnerTeamId }: { teams: FinalTeam[]; winnerTeamId?: string }) {
+  return (
+    <span className="flex flex-wrap gap-2">
+      {teams.map((t) => (
+        <span key={t.id} className="rounded px-2 py-1 text-sm font-semibold text-white" style={{ backgroundColor: t.color }}>
+          {t.id === winnerTeamId && "🏆 "}
+          {t.name} {t.score}
+        </span>
+      ))}
+      {!winnerTeamId && <span className="text-sm opacity-60">tie</span>}
+    </span>
+  );
+}
+
+function Detail({ id, onDelete }: { id: string; onDelete: () => void }) {
+  const [detail, setDetail] = useState<MatchDetail>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    api<MatchDetail>("GET", `/matches/${id}`).then(setDetail, (err: Error) => setError(err.message));
+  }, [id]);
+
+  if (error) return <p className="text-destructive">{error}</p>;
+  if (!detail) return <p className="opacity-60">Loading…</p>;
+  const team = (teamId?: string) => detail.teams.find((t) => t.id === teamId);
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3 text-sm">
+      <table className="w-full">
+        <tbody>
+          {detail.games.map((g, i) => (
+            <tr key={i} className="border-b last:border-0">
+              <td className="py-1 pr-2 opacity-60">{g.tiebreak ? "TB" : i + 1}</td>
+              <td className="py-1">{g.title}</td>
+              <td className="py-1 opacity-60">{GAME_UI[g.type]?.label ?? g.type}</td>
+              <td className="py-1 text-right">{g.points} pts</td>
+              <td className="py-1 pl-3 font-semibold" style={{ color: team(g.winnerTeamId)?.color }}>
+                {team(g.winnerTeamId)?.name ?? "–"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="flex flex-wrap gap-6">
+        {detail.teams.map((t) => (
+          <div key={t.id}>
+            <p className="font-semibold" style={{ color: t.color }}>
+              {t.name}
+            </p>
+            <p className="opacity-80">
+              {detail.players
+                .filter((p) => p.teamId === t.id)
+                .map((p) => p.name)
+                .join(", ") || "–"}
+            </p>
+          </div>
+        ))}
+      </div>
+      <Button size="sm" variant="destructive" className="self-start" onClick={onDelete}>
+        Delete
+      </Button>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { ShowEditorView } from "@/editor/ShowEditor";
+import { HistoryView } from "@/views/HistoryView";
 import { HostView } from "@/views/HostView";
 import { PlayView } from "@/views/PlayView";
 import { ScreenView } from "@/views/ScreenView";
@@ -12,6 +13,8 @@ export function App(): JSX.Element {
   switch (location.pathname) {
     case "/host/shows":
       return <ShowsView />;
+    case "/host/history":
+      return <HistoryView />;
     case "/host":
       return <HostView />;
     case "/screen":

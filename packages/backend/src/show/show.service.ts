@@ -105,7 +105,16 @@ export class ShowService {
 
   // ---- match ----
 
+  /** Final: nothing can change anymore (the host starts a new match instead). */
+  end(): void {
+    this.resetRoundMemory();
+    this.state.ended = true;
+    this.state.playback = undefined;
+    this.changed();
+  }
+
   winGame(teamId: unknown): void {
+    this.assertRunning();
     const team = this.team(teamId);
     const game = this.currentGame();
     if (game.winnerTeamId) this.team(game.winnerTeamId).score -= game.points;
@@ -115,12 +124,14 @@ export class ShowService {
   }
 
   awardPoints(teamId: unknown, points: unknown): void {
+    this.assertRunning();
     if (typeof points !== 'number' || !Number.isInteger(points)) throw new ShowError('Points must be a whole number.');
     this.team(teamId).score += points;
     this.changed();
   }
 
   setGame(index: unknown): void {
+    this.assertRunning();
     if (typeof index !== 'number' || !this.state.games[index]) throw new ShowError('Unknown game.');
     this.resetRoundMemory();
     this.state.currentGameIndex = index;
@@ -130,6 +141,7 @@ export class ShowService {
 
   /** Play/pause/restart the current question's audio or video on the screen. */
   media(action: unknown): void {
+    this.assertRunning();
     const playback = this.state.playback ?? { playing: false, rev: 0 };
     if (action === 'play') this.state.playback = { ...playback, playing: true };
     else if (action === 'pause') this.state.playback = { ...playback, playing: false };
@@ -140,6 +152,7 @@ export class ShowService {
 
   /** Tie after the last game: play a copy of `gameId` again; its winner breaks the tie. */
   addTiebreak(gameId: unknown): void {
+    this.assertRunning();
     if (!matchStatus(this.state).tie) throw new ShowError('Only needed when the match ends in a tie.');
     const source = this.state.games.find((g) => g.id === gameId);
     if (!source) throw new ShowError('Unknown game.');
@@ -155,6 +168,7 @@ export class ShowService {
 
   /** A command for the current game from a host or player (see GameCommands). */
   command(viewer: Viewer, message: unknown): void {
+    this.assertRunning();
     const { command, data } = (message ?? {}) as { command?: unknown; data?: unknown };
     const game = this.currentGame();
     const mod = gameModule(game.type);
@@ -203,6 +217,7 @@ export class ShowService {
       current: gameModule(game.type).view(this.context(game), viewer),
       match: matchStatus(state),
       playback: state.playback ?? { playing: false, rev: 0 },
+      ended: !!state.ended,
     };
   }
 
@@ -243,6 +258,10 @@ export class ShowService {
       },
       scratch: this.scratch,
     };
+  }
+
+  private assertRunning(): void {
+    if (this.state.ended) throw new ShowError('The match has ended. Start a new one.');
   }
 
   private resetRoundMemory(): void {

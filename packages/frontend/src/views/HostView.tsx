@@ -2,7 +2,7 @@ import type { ShowListItem, ShowState } from "@quizzem/shared";
 import { api } from "@/lib/api";
 import { useState, type JSX, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { ConnectionBadge, ErrorToast, GameHeader, MatchBanner } from "@/components/show-parts";
+import { ConnectionBadge, ErrorToast, FinalScores, GameHeader, MatchBanner } from "@/components/show-parts";
 import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
 import { currentGame } from "@/lib/show-helpers";
@@ -46,6 +46,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         <h1 className="font-heading text-2xl font-bold">{state.title}</h1>
         <nav className="flex gap-3 text-sm underline">
           <a href="/host/shows">Shows</a>
+          <a href="/host/history">History</a>
           <a href="/screen" target="_blank">
             Screen
           </a>
@@ -55,66 +56,77 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         </nav>
       </header>
 
-      <Section title="Game">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            disabled={state.currentGameIndex === 0}
-            onClick={() => send("host:setGame", { index: state.currentGameIndex - 1 })}
-          >
-            ‹ Prev
-          </Button>
-          <GameHeader state={state} className="flex-1" />
-          <Button
-            variant="outline"
-            disabled={state.currentGameIndex === last}
-            onClick={() => send("host:setGame", { index: state.currentGameIndex + 1 })}
-          >
-            Next ›
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {state.teams.map((team) => (
-            <button
-              key={team.id}
-              type="button"
-              className={cn(
-                "rounded px-4 py-2 font-semibold text-white",
-                // The game's win rule says this team won: nudge the host to award it.
-                suggested === team.id && !game.winnerTeamId && "animate-pulse",
-              )}
-              style={{
-                backgroundColor: team.color,
-                outline: game.winnerTeamId === team.id ? "3px solid currentColor" : undefined,
-              }}
-              onClick={() => send("host:winGame", { teamId: team.id })}
-            >
-              {team.name} wins the game (+{game.points}){game.winnerTeamId === team.id && " ✓"}
-            </button>
-          ))}
-        </div>
-      </Section>
+      {state.ended && (
+        <Section title="Match ended">
+          <FinalScores state={state} />
+          <p className="text-center text-sm opacity-70">Saved in the history. Start a new match below.</p>
+        </Section>
+      )}
 
-      <Section title="Current game">{props && <CurrentGame slot="Host" {...props} />}</Section>
+      {!state.ended && (
+        <>
+          <Section title="Game">
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                disabled={state.currentGameIndex === 0}
+                onClick={() => send("host:setGame", { index: state.currentGameIndex - 1 })}
+              >
+                ‹ Prev
+              </Button>
+              <GameHeader state={state} className="flex-1" />
+              <Button
+                variant="outline"
+                disabled={state.currentGameIndex === last}
+                onClick={() => send("host:setGame", { index: state.currentGameIndex + 1 })}
+              >
+                Next ›
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {state.teams.map((team) => (
+                <button
+                  key={team.id}
+                  type="button"
+                  className={cn(
+                    "rounded px-4 py-2 font-semibold text-white",
+                    // The game's win rule says this team won: nudge the host to award it.
+                    suggested === team.id && !game.winnerTeamId && "animate-pulse",
+                  )}
+                  style={{
+                    backgroundColor: team.color,
+                    outline: game.winnerTeamId === team.id ? "3px solid currentColor" : undefined,
+                  }}
+                  onClick={() => send("host:winGame", { teamId: team.id })}
+                >
+                  {team.name} wins the game (+{game.points}){game.winnerTeamId === team.id && " ✓"}
+                </button>
+              ))}
+            </div>
+          </Section>
 
-      <MatchSection state={state} show={show} />
+          <Section title="Current game">{props && <CurrentGame slot="Host" {...props} />}</Section>
 
-      <Section title="Scores">
-        {state.teams.map((team) => (
-          <div key={team.id} className="flex items-center gap-3">
-            <span className="w-32 font-semibold" style={{ color: team.color }}>
-              {team.name}
-            </span>
-            <span className="w-12 text-right text-2xl font-bold tabular-nums">{team.score}</span>
-            <Button size="sm" variant="outline" onClick={() => send("host:awardPoints", { teamId: team.id, points: -1 })}>
-              −1
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => send("host:awardPoints", { teamId: team.id, points: 1 })}>
-              +1
-            </Button>
-          </div>
-        ))}
-      </Section>
+          <MatchSection state={state} show={show} />
+
+          <Section title="Scores">
+            {state.teams.map((team) => (
+              <div key={team.id} className="flex items-center gap-3">
+                <span className="w-32 font-semibold" style={{ color: team.color }}>
+                  {team.name}
+                </span>
+                <span className="w-12 text-right text-2xl font-bold tabular-nums">{team.score}</span>
+                <Button size="sm" variant="outline" onClick={() => send("host:awardPoints", { teamId: team.id, points: -1 })}>
+                  −1
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => send("host:awardPoints", { teamId: team.id, points: 1 })}>
+                  +1
+                </Button>
+              </div>
+            ))}
+          </Section>
+        </>
+      )}
 
       <Section title={`Players (${state.players.length})`}>
         {state.players.length === 0 && <p className="opacity-60">Nobody joined yet.</p>}
@@ -133,7 +145,19 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         })}
       </Section>
 
-      <NewMatch show={show} />
+      <div className="flex flex-wrap gap-3">
+        <NewMatch show={show} />
+        {!state.ended && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              confirm("End the match? Final scores go on the screen and into the history.") && show.send("host:endMatch", {})
+            }
+          >
+            End match
+          </Button>
+        )}
+      </div>
     </>
   );
 }

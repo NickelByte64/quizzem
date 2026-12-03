@@ -4,7 +4,7 @@ import {
   Logger,
   type OnModuleInit,
 } from '@nestjs/common';
-import { type MatchState, STATE_VERSION } from '../games/match-state.js';
+import { type MatchState, STATE_VERSION, summarize } from '../games/match-state.js';
 import { MatchRepository, ShowRepository } from '../db/repositories.js';
 import { ShowError } from './show-error.js';
 import { readShowFile } from './show-file.js';
@@ -71,13 +71,27 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     return this.starting;
   }
 
+  /** Ends the match without starting the next one: final scores stay on the screen. */
+  endMatch(): Promise<void> {
+    this.starting ??= this.finishMatch().finally(() => (this.starting = undefined));
+    return this.starting;
+  }
+
+  private async finishMatch(): Promise<void> {
+    if (!this.matchId) throw new ShowError('The match has already ended.');
+    this.show.end();
+    await this.flush();
+    await this.matches.end(this.matchId, summarize(this.show.getState()));
+    this.matchId = undefined;
+  }
+
   private async replaceMatch(showId?: string): Promise<void> {
     const show = await this.shows.get(showId ?? this.showId ?? (await this.defaultShowId()));
     if (!show) throw new ShowError('Show not found.');
     const teams = new Set(show.teams.map((t) => t.id));
     const players = this.show.getState().players.filter((p) => teams.has(p.teamId));
     await this.flush();
-    if (this.matchId) await this.matches.end(this.matchId);
+    if (this.matchId) await this.matches.end(this.matchId, summarize(this.show.getState()));
     await this.startMatch(show.id, players);
   }
 
@@ -101,8 +115,10 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     this.logger.log(`Started match ${match.id} ("${show.title}")`);
   }
 
-  /** First show in the DB; imports `data/show.json` into an empty DB. */
+  /** Show of the last match if it still exists, else the first show; imports `data/show.json` into an empty DB. */
   private async defaultShowId(): Promise<string> {
+    const [last] = await this.matches.listEnded();
+    if (last && (await this.shows.get(last.showId))) return last.showId;
     const [first] = await this.shows.list();
     if (first) return first.id;
     const show = await this.shows.create(readShowFile());
