@@ -35,7 +35,6 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   afterInit(_server: Server): void {
-    if (!process.env.HOST_PIN) this.logger.warn('HOST_PIN not set, using 1234');
     // Phones drop off Wi-Fi without closing the socket: ping and drop silent ones.
     this.heartbeat = setInterval(() => {
       for (const [client, session] of this.sessions) {

@@ -32,7 +32,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **05 Media & sharing** – uploads, media in games, export/import `.zip` → [05-media-sharing.md](05-media-sharing.md)
 - [x] **06 History** – past matches and winners → [06-history.md](06-history.md)
 - [x] **07 Polish** – animations, sounds, robust reconnect, presenter remote → [07-polish.md](07-polish.md)
-- [ ] **08 Ship** – backend serves frontend, one-file app per OS
+- [x] **08 Ship** – backend serves frontend, one-file app per OS → [08-ship.md](08-ship.md)
 - [ ] **09 Web app** (optional) – rooms, accounts, Postgres, S3 → [09-web-app.md](09-web-app.md)
 
 Order: 03 → 04 → 05 (each needs the one before). 06 fits anywhere after 02.

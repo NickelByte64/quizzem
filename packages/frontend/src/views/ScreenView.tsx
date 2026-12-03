@@ -1,5 +1,5 @@
 import { QRCodeSVG } from "qrcode.react";
-import type { JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } from "@/components/show-parts";
 import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
@@ -8,11 +8,22 @@ import { useScreenSounds } from "@/lib/use-screen-sounds";
 import { useWakeLock } from "@/lib/wake-lock";
 import { SoundButton } from "@/components/effects";
 
-/** Where phones join. On localhost, swap in the LAN address Vite found. */
-function joinUrl(): string {
+/** Where phones join. On localhost, swap in this PC's LAN address (from the backend). */
+function joinUrl(lanIp: string | undefined): string {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  const host = local && __LAN_IP__ ? `${__LAN_IP__}${location.port ? `:${location.port}` : ""}` : location.host;
+  const host = local && lanIp ? `${lanIp}${location.port ? `:${location.port}` : ""}` : location.host;
   return `${location.protocol}//${host}/play`;
+}
+
+function useLanIp(): string | undefined {
+  const [ip, setIp] = useState<string>();
+  useEffect(() => {
+    fetch("/api/info")
+      .then((res) => res.json() as Promise<{ lanIps: string[] }>)
+      .then((info) => setIp(info.lanIps[0]))
+      .catch(() => undefined);
+  }, []);
+  return ip;
 }
 
 export function ScreenView(): JSX.Element {
@@ -21,7 +32,7 @@ export function ScreenView(): JSX.Element {
   useWakeLock();
   useScreenSounds(state, show.client);
   const props = gameProps(show);
-  const url = joinUrl();
+  const url = joinUrl(useLanIp());
 
   return (
     <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">

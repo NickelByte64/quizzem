@@ -1,16 +1,87 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
+import { serveFrontend } from './app/frontend.js';
+import { lanIps } from './app/lan.js';
+import { isProduction, isSea } from './app/runtime.js';
 import { AppModule } from './app.module.js';
+import { hostPin } from './show/host-pin.js';
+
+const logger = new Logger('Quizzem');
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // The packaged app prints its own welcome; Nest's startup log would bury it.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: isSea() ? ['error', 'warn'] : undefined,
+  });
   // Shows with many questions are bigger than the 100 kB default.
   app.useBodyParser('json', { limit: '5mb' });
   app.useWebSocketAdapter(new WsAdapter(app));
   // Ctrl+C / SIGTERM run the shutdown hooks: the match is saved, the DB closed.
   app.enableShutdownHooks();
+  if (isProduction()) {
+    const from = serveFrontend(app);
+    if (from) logger.log(`Serving the app (${from})`);
+    else logger.warn('No built frontend found: run "pnpm build" first');
+  }
+
   // Not PORT: tools that start the whole dev setup set PORT for the frontend.
-  await app.listen(process.env.BACKEND_PORT ?? 3000);
+  const wanted = Number(process.env.BACKEND_PORT ?? 3000);
+  // In development a busy port is an error (Vite proxies to it); the packaged app takes the next free one.
+  const port = isProduction() ? await freePort(wanted) : wanted;
+  await app.listen(port);
+  if (isProduction()) welcome(port);
 }
-await bootstrap();
+
+async function freePort(port: number): Promise<number> {
+  for (let p = port; p < port + 10; p++) {
+    const free = await new Promise<boolean>((resolve) => {
+      const probe = createServer()
+        .once('error', () => resolve(false))
+        .listen(p, () => probe.close(() => resolve(true)));
+    });
+    if (free) return p;
+  }
+  return port; // let listen() report the error
+}
+
+function welcome(port: number): void {
+  const pin = hostPin();
+  const host = `http://localhost:${port}/host`;
+  const join = lanIps().map((ip) => `http://${ip}:${port}/play`);
+  console.log(
+    [
+      '',
+      '  Quizzem is running.',
+      '',
+      `  Host:    ${host}   (PIN ${pin})`,
+      `  Screen:  http://localhost:${port}/screen`,
+      `  Players: ${join[0] ?? '(no network found)'}`,
+      ...join.slice(1).map((url) => `           ${url}`),
+      '',
+      isSea() ? '  Close this window to stop Quizzem.' : '  Press Ctrl+C to stop.',
+      '',
+    ].join('\n'),
+  );
+  // QUIZZEM_OPEN=0/1 overrides: the packaged app opens the browser by default.
+  if (process.env.QUIZZEM_OPEN ? process.env.QUIZZEM_OPEN === '1' : isSea()) openBrowser(`${host}?pin=${encodeURIComponent(pin)}`);
+}
+
+function openBrowser(url: string): void {
+  // explorer.exe opens http URLs in the default browser (no cmd quoting pitfalls).
+  const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+  try {
+    spawn(cmd, [url], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => undefined).unref();
+  } catch {
+    // No browser: the URL is printed above.
+  }
+}
+
+// Not top-level await: the one-file app bundles this as CommonJS.
+bootstrap().catch((err: unknown) => {
+  logger.error(err);
+  process.exit(1);
+});
