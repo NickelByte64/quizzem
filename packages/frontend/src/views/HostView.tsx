@@ -1,4 +1,5 @@
-import type { ShowState } from "@quizzem/shared";
+import type { ShowListItem, ShowState } from "@quizzem/shared";
+import { api } from "@/lib/api";
 import { useState, type JSX, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ConnectionBadge, ErrorToast, GameHeader, MatchBanner } from "@/components/show-parts";
@@ -6,19 +7,9 @@ import { CurrentGame } from "@/games/CurrentGame";
 import { gameProps } from "@/lib/game-props";
 import { currentGame } from "@/lib/show-helpers";
 import { cn } from "@/lib/utils";
-import { storage, useShow } from "@/lib/show-client";
-
-const PIN_KEY = "quizzem.hostPin";
-
-/** `/host?pin=…` stores the PIN and removes it from the address bar. */
-function hostPin(): string | undefined {
-  const fromUrl = new URLSearchParams(location.search).get("pin");
-  if (fromUrl) {
-    storage.set(PIN_KEY, fromUrl);
-    history.replaceState(null, "", location.pathname);
-  }
-  return storage.get(PIN_KEY);
-}
+import { hostPin, setHostPin } from "@/lib/host-pin";
+import { useShow } from "@/lib/show-client";
+import { PinForm } from "@/components/pin-form";
 
 export function HostView(): JSX.Element {
   const show = useShow(() => ({ role: "host", pin: hostPin() }));
@@ -33,35 +24,12 @@ export function HostView(): JSX.Element {
       ) : (
         <PinForm
           onSubmit={(pin) => {
-            storage.set(PIN_KEY, pin);
+            setHostPin(pin);
             client.hello();
           }}
         />
       )}
     </main>
-  );
-}
-
-function PinForm({ onSubmit }: { onSubmit: (pin: string) => void }) {
-  const [pin, setPin] = useState("");
-  return (
-    <form
-      className="m-auto flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit(pin);
-      }}
-    >
-      <h1 className="font-heading text-2xl font-bold">Host login</h1>
-      <input
-        className="h-10 rounded border border-input px-3"
-        type="password"
-        placeholder="PIN"
-        value={pin}
-        onChange={(e) => setPin(e.target.value)}
-      />
-      <Button type="submit">Enter</Button>
-    </form>
   );
 }
 
@@ -77,6 +45,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
       <header className="flex items-center justify-between">
         <h1 className="font-heading text-2xl font-bold">{state.title}</h1>
         <nav className="flex gap-3 text-sm underline">
+          <a href="/host/shows">Shows</a>
           <a href="/screen" target="_blank">
             Screen
           </a>
@@ -164,13 +133,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         })}
       </Section>
 
-      <Button
-        variant="destructive"
-        className="self-start"
-        onClick={() => confirm("Start a new match? Scores and games start over, players stay. The current match is kept in history.") && send("host:newMatch", {})}
-      >
-        New match
-      </Button>
+      <NewMatch show={show} />
     </>
   );
 }
@@ -196,6 +159,64 @@ function MatchSection({ state, show }: { state: ShowState; show: ReturnType<type
           <Button onClick={() => show.send("host:addTiebreak", { gameId: tiebreak })}>Add tiebreak</Button>
         </div>
       )}
+    </Section>
+  );
+}
+
+/** Ends the match and starts a new one, of this or another show. */
+function NewMatch({ show }: { show: ReturnType<typeof useShow> }) {
+  const [shows, setShows] = useState<ShowListItem[]>();
+  const [showId, setShowId] = useState("");
+  const [error, setError] = useState<string>();
+
+  async function open() {
+    try {
+      const list = await api<ShowListItem[]>("GET", "/shows");
+      setShows(list);
+      setShowId(list.find((s) => s.inUse)?.id ?? list[0]?.id ?? "");
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  if (!shows) {
+    return (
+      <div className="flex items-center gap-3">
+        <Button variant="destructive" onClick={() => void open()}>
+          New match…
+        </Button>
+        {error && <span className="text-sm text-destructive">{error}</span>}
+      </div>
+    );
+  }
+  return (
+    <Section title="New match">
+      <p className="text-sm opacity-70">
+        Scores and games start over; the current match is kept in history. Players stay if their team exists in the
+        chosen show.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="h-10 flex-1 rounded border px-2" value={showId} onChange={(e) => setShowId(e.target.value)}>
+          {shows.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title} ({s.games} games){s.inUse ? " · current" : ""}
+            </option>
+          ))}
+        </select>
+        <Button
+          variant="destructive"
+          disabled={!showId}
+          onClick={() => {
+            show.send("host:newMatch", { showId });
+            setShows(undefined);
+          }}
+        >
+          Start
+        </Button>
+        <Button variant="outline" onClick={() => setShows(undefined)}>
+          Cancel
+        </Button>
+      </div>
     </Section>
   );
 }

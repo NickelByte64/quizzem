@@ -8,6 +8,8 @@ import { gameProps } from "@/lib/game-props";
 import { storage, useShow } from "@/lib/show-client";
 
 const PLAYER_KEY = "quizzem.playerId";
+/** Prefills the join form, e.g. after the host switched to a show without your team. */
+const NAME_KEY = "quizzem.name";
 
 export function PlayView(): JSX.Element {
   const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY) }));
@@ -28,14 +30,17 @@ export function PlayView(): JSX.Element {
       ) : me?.playerId && props ? (
         <Controller {...props} />
       ) : (
-        <JoinForm state={state} onJoin={(name, teamId) => send("join", { name, teamId })} />
+        <JoinForm state={state} onJoin={(name, teamId) => {
+            storage.set(NAME_KEY, name.trim());
+            send("join", { name, teamId });
+          }} />
       )}
     </main>
   );
 }
 
 function JoinForm(props: { state: ShowState; onJoin: (name: string, teamId: string) => void }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => storage.get(NAME_KEY) ?? "");
   return (
     <form className="m-auto flex w-full max-w-sm flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
       <h1 className="font-heading text-center text-3xl font-bold">{props.state.title}</h1>

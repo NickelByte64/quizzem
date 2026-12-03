@@ -23,8 +23,11 @@ export type ClientMessage =
   /** Tie at the end: append a copy of this game as tiebreak. */
   | Msg<'host:addTiebreak', { gameId: string }>
   | Msg<'host:removePlayer', { playerId: string }>
-  /** Ends the match (kept in the DB) and starts a fresh one of the same show. Players stay. */
-  | Msg<'host:newMatch', Record<string, never>>;
+  /**
+   * Ends the match (kept in the DB) and starts a fresh one of `showId` (default: same show).
+   * Players stay if their team exists in the new show.
+   */
+  | Msg<'host:newMatch', { showId?: string }>;
 
 /** Server → client. */
 export type ServerMessage =

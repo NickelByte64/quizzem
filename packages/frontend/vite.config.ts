@@ -31,10 +31,11 @@ export default defineConfig({
     __LAN_IP__: JSON.stringify(lanIp()),
   },
   server: {
-    // Reachable from phones on the LAN; /ws goes to the backend.
+    // Reachable from phones on the LAN; /ws and /api go to the backend.
     host: true,
     proxy: {
       "/ws": { target: backend, ws: true },
+      "/api": backend,
     },
   },
 });

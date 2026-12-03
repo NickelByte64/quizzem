@@ -28,7 +28,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
   - [ ] Test with real phones on LAN
 - [x] **02 Persistence** – SQLite, state survives restarts, matches → [02-persistence.md](02-persistence.md)
 - [x] **03 Game engine** – game types as modules, SdR scoring + early end → [03-game-engine.md](03-game-engine.md)
-- [ ] **04 Show library & editor** – create/edit shows, pick show for a match → [04-show-editor.md](04-show-editor.md)
+- [x] **04 Show library & editor** – create/edit shows, pick show for a match → [04-show-editor.md](04-show-editor.md)
 - [ ] **05 Media & sharing** – uploads, media in games, export/import `.zip` → [05-media-sharing.md](05-media-sharing.md)
 - [ ] **06 History** – past matches and winners → [06-history.md](06-history.md)
 - [ ] **07 Polish** – animations, sounds, robust reconnect, presenter remote

@@ -1,0 +1,259 @@
+import type { GameDef, GameType, ShowDoc, ShowInput, ShowTeam } from "@quizzem/shared";
+import { useEffect, useRef, useState, type JSX } from "react";
+import { PinForm } from "@/components/pin-form";
+import { Button } from "@/components/ui/button";
+import { GAME_UI } from "@/games/registry";
+import { api, ApiError } from "@/lib/api";
+import { setHostPin } from "@/lib/host-pin";
+import { cn } from "@/lib/utils";
+import { ConfigForm } from "./config-forms";
+import { defaultConfig, TEAM_COLORS } from "./defaults";
+import { Field, ItemButtons, Select, TextInput } from "./fields";
+import { move, newKey, remove, replace } from "./list-ops";
+
+const SAVE_DELAY_MS = 800;
+const MAX_TEAMS = 8;
+
+/** Editor state: games get a client key so React keeps their open/closed state while reordering. */
+interface Draft {
+  title: string;
+  teams: ShowTeam[];
+  games: { key: string; def: GameDef }[];
+}
+
+const toDraft = (show: ShowDoc): Draft => ({
+  title: show.title,
+  teams: show.teams,
+  games: show.games.map((def) => ({ key: newKey(), def })),
+});
+const toInput = (draft: Draft): ShowInput => ({ ...draft, games: draft.games.map((g) => g.def) });
+
+/** `/host/shows/:id` */
+export function ShowEditorView({ id }: { id: string }): JSX.Element {
+  const [show, setShow] = useState<ShowDoc>();
+  const [error, setError] = useState<ApiError>();
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    api<ShowDoc>("GET", `/shows/${id}`).then(
+      (doc) => {
+        setShow(doc);
+        setError(undefined);
+      },
+      (err: ApiError) => setError(err),
+    );
+  }, [id, reload]);
+
+  if (error?.status === 401) {
+    return (
+      <main className="flex min-h-dvh p-4">
+        <PinForm
+          onSubmit={(pin) => {
+            setHostPin(pin);
+            setReload((n) => n + 1);
+          }}
+        />
+      </main>
+    );
+  }
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 p-4">
+      {error && <p className="text-destructive">{error.message}</p>}
+      {!show && !error && <p className="opacity-60">Loading…</p>}
+      {show && <ShowEditor show={show} />}
+    </main>
+  );
+}
+
+function ShowEditor({ show }: { show: ShowDoc }) {
+  const [draft, setDraft] = useState(() => toDraft(show));
+  // Every edit bumps `version`; a save records the version it wrote.
+  const [version, setVersion] = useState(0);
+  const [saved, setSaved] = useState<{ version: number; error?: string }>({ version: 0 });
+  const queue = useRef(Promise.resolve());
+
+  function update(fn: (d: Draft) => Draft) {
+    setDraft(fn);
+    setVersion((v) => v + 1);
+  }
+
+  // Autosave shortly after the last edit; saves run one after another.
+  useEffect(() => {
+    if (version === 0) return;
+    const timer = setTimeout(() => {
+      queue.current = queue.current.then(() =>
+        api("PUT", `/shows/${show.id}`, toInput(draft)).then(
+          () => setSaved((s) => (s.version > version ? s : { version })),
+          (err: Error) => setSaved((s) => (s.version > version ? s : { version, error: err.message })),
+        ),
+      );
+    }, SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [draft, version, show.id]);
+
+  const pending = saved.version !== version;
+  useEffect(() => {
+    if (!pending && !saved.error) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener("beforeunload", warn);
+    return () => removeEventListener("beforeunload", warn);
+  }, [pending, saved.error]);
+
+  const n = draft.games.length;
+  return (
+    <>
+      <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background py-2">
+        <a className="text-sm underline" href="/host/shows">
+          ‹ Shows
+        </a>
+        <span className="flex-1" />
+        <SaveStatus pending={pending} error={saved.error} />
+      </header>
+
+      <Field label="Show title">
+        <TextInput
+          className="font-heading h-12 text-2xl font-bold"
+          value={draft.title}
+          maxLength={100}
+          onChange={(title) => update((d) => ({ ...d, title }))}
+        />
+      </Field>
+
+      <section className="flex flex-col gap-2 rounded-lg border p-4">
+        <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">Teams</h2>
+        {draft.teams.map((team, i) => (
+          <div key={team.id} className="flex items-center gap-2">
+            <input
+              type="color"
+              title="Team color"
+              className="size-9 shrink-0 cursor-pointer rounded border"
+              value={team.color}
+              onChange={(e) => update((d) => ({ ...d, teams: replace(d.teams, i, { ...team, color: e.target.value }) }))}
+            />
+            <TextInput
+              value={team.name}
+              maxLength={40}
+              placeholder="Team name"
+              onChange={(name) => update((d) => ({ ...d, teams: replace(d.teams, i, { ...team, name }) }))}
+            />
+            <ItemButtons
+              index={i}
+              count={draft.teams.length}
+              onMove={(to) => update((d) => ({ ...d, teams: move(d.teams, i, to) }))}
+              onRemove={draft.teams.length > 1 ? () => update((d) => ({ ...d, teams: remove(d.teams, i) })) : undefined}
+            />
+          </div>
+        ))}
+        {draft.teams.length < MAX_TEAMS && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={() =>
+              update((d) => ({
+                ...d,
+                teams: [
+                  ...d.teams,
+                  { id: newKey(), name: `Team ${d.teams.length + 1}`, color: TEAM_COLORS[d.teams.length % TEAM_COLORS.length] },
+                ],
+              }))
+            }
+          >
+            + Team
+          </Button>
+        )}
+        <p className="text-xs opacity-60">Players keep their team in the next match if it is still here.</p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">
+          Games · game n is worth n points · {(n * (n + 1)) / 2} points in total
+        </h2>
+        {draft.games.map((g, i) => (
+          <GameCard
+            key={g.key}
+            def={g.def}
+            index={i}
+            count={n}
+            onChange={(def) => update((d) => ({ ...d, games: replace(d.games, i, { ...g, def }) }))}
+            onMove={(to) => update((d) => ({ ...d, games: move(d.games, i, to) }))}
+            onRemove={n > 1 ? () => update((d) => ({ ...d, games: remove(d.games, i) })) : undefined}
+          />
+        ))}
+        <Button
+          variant="outline"
+          className="self-start"
+          onClick={() =>
+            update((d) => ({
+              ...d,
+              games: [...d.games, { key: newKey(), def: { title: `Game ${d.games.length + 1}`, type: "buzzer", config: defaultConfig("buzzer") } }],
+            }))
+          }
+        >
+          + Game
+        </Button>
+      </section>
+    </>
+  );
+}
+
+function SaveStatus({ pending, error }: { pending: boolean; error?: string }) {
+  if (pending) return <span className="text-sm opacity-60">Saving…</span>;
+  if (error) return <span className="text-sm text-destructive">Not saved: {error}</span>;
+  return <span className="text-sm text-green-700">Saved ✓</span>;
+}
+
+const TYPES = Object.entries(GAME_UI).map(([type, ui]) => [type, ui.label]) as [GameType, string][];
+
+function GameCard(props: {
+  def: GameDef;
+  index: number;
+  count: number;
+  onChange: (def: GameDef) => void;
+  onMove: (to: number) => void;
+  onRemove?: () => void;
+}) {
+  const { def, index, onChange } = props;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border p-4">
+      <div className="flex items-center gap-3">
+        <button type="button" className="flex flex-1 items-center gap-3 text-left" onClick={() => setOpen(!open)}>
+          <span className={cn("text-sm transition-transform", open && "rotate-90")}>▶</span>
+          <span className="font-heading w-8 text-2xl font-bold opacity-60">{index + 1}</span>
+          <span className="flex flex-col">
+            <span className="font-semibold">{def.title || "Untitled game"}</span>
+            <span className="text-xs opacity-60">
+              {GAME_UI[def.type].label} · {index + 1} {index === 0 ? "point" : "points"}
+            </span>
+          </span>
+        </button>
+        <ItemButtons index={index} count={props.count} onMove={props.onMove} onRemove={props.onRemove} />
+      </div>
+      {open && (
+        <div className="flex flex-col gap-3 border-t pt-3">
+          <div className="flex flex-wrap gap-3">
+            <Field label="Title" className="flex-1">
+              <TextInput value={def.title} maxLength={100} onChange={(title) => onChange({ ...def, title })} />
+            </Field>
+            <Field label="Type">
+              <Select
+                value={def.type}
+                options={TYPES}
+                onChange={(type) =>
+                  type !== def.type &&
+                  confirm("Switch the game type? Its questions and settings are replaced.") &&
+                  onChange({ ...def, type, config: defaultConfig(type) } as GameDef)
+                }
+              />
+            </Field>
+          </div>
+          <Field label="Description (optional)">
+            <TextInput value={def.description ?? ""} maxLength={1000} onChange={(description) => onChange({ ...def, description })} />
+          </Field>
+          <ConfigForm def={def} onChange={onChange} />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -44,6 +44,11 @@ export const MIGRATIONS: { version: number; sql: string }[] = [
       CREATE INDEX matches_open ON matches (ended_at, updated_at);
     `,
   },
+  {
+    // Deleted shows are only hidden: ended matches still reference them.
+    version: 2,
+    sql: `ALTER TABLE shows ADD COLUMN deleted_at INTEGER;`,
+  },
 ];
 
 export function migrate(db: DatabaseSync): void {

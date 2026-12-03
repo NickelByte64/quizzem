@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { type MatchState, STATE_VERSION } from '../games/match-state.js';
 import { MatchRepository, ShowRepository } from '../db/repositories.js';
+import { ShowError } from './show-error.js';
 import { readShowFile } from './show-file.js';
 import { ShowService, initialState } from './show.service.js';
 
@@ -55,17 +56,29 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     await this.flush();
   }
 
-  /** Ends the current match and starts a fresh one of the same show. Players stay. */
-  newMatch(): Promise<void> {
+  /** Show of the running match. */
+  get currentShowId(): string | undefined {
+    return this.showId;
+  }
+
+  /**
+   * Ends the current match and starts a fresh one of `showId` (default: the same show).
+   * Players stay if their team exists in the new show.
+   */
+  newMatch(showId?: string): Promise<void> {
     // A double click must not start two matches.
-    this.starting ??= this.replaceMatch().finally(() => (this.starting = undefined));
+    this.starting ??= this.replaceMatch(showId).finally(() => (this.starting = undefined));
     return this.starting;
   }
 
-  private async replaceMatch(): Promise<void> {
+  private async replaceMatch(showId?: string): Promise<void> {
+    const show = await this.shows.get(showId ?? this.showId ?? (await this.defaultShowId()));
+    if (!show) throw new ShowError('Show not found.');
+    const teams = new Set(show.teams.map((t) => t.id));
+    const players = this.show.getState().players.filter((p) => teams.has(p.teamId));
     await this.flush();
     if (this.matchId) await this.matches.end(this.matchId);
-    await this.startMatch(this.showId ?? (await this.defaultShowId()), this.show.getState().players);
+    await this.startMatch(show.id, players);
   }
 
   /** Writes pending changes now. */

@@ -5,5 +5,6 @@ import { ShowService } from './show.service.js';
 
 @Module({
   providers: [ShowService, MatchService, ShowGateway],
+  exports: [MatchService],
 })
 export class ShowModule {}

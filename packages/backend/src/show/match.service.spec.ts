@@ -64,4 +64,22 @@ describe('MatchService', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get()).toEqual({ n: 2 });
     expect(db.prepare('SELECT COUNT(*) AS n FROM matches WHERE ended_at IS NULL').get()).toEqual({ n: 1 });
   });
+
+  it('new match with another show: players of missing teams are removed', async () => {
+    const { show, match } = await boot(db);
+    const repo = new SqliteShowRepository(db);
+    const ann = show.join('Ann', 'red');
+    show.join('Bob', 'blue');
+    const other = await repo.create({
+      title: 'Other',
+      teams: [{ id: 'red', name: 'Reds', color: '#f00' }],
+      games: [{ title: 'Only' }],
+    });
+    await match.newMatch(other.id);
+
+    expect(match.currentShowId).toBe(other.id);
+    expect(show.getState().title).toBe('Other');
+    expect(show.getState().players.map((p) => p.id)).toEqual([ann.id]);
+    await expect(match.newMatch('nope')).rejects.toThrow('Show not found.');
+  });
 });

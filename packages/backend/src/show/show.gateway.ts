@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import type { ClientData, Me, ServerMessage } from '@quizzem/shared';
 import type { Server, WebSocket } from 'ws';
+import { hostPin } from './host-pin.js';
 import { MatchService } from './match.service.js';
 import { ShowError, ShowService } from './show.service.js';
 
@@ -24,7 +25,6 @@ const HEARTBEAT_MS = 10_000;
 export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly logger = new Logger(ShowGateway.name);
   private readonly sessions = new Map<WebSocket, Session>();
-  private readonly hostPin = process.env.HOST_PIN ?? '1234';
   private heartbeat?: NodeJS.Timeout;
 
   constructor(
@@ -68,7 +68,7 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('hello')
   hello(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'hello'>): void {
     const session = this.session(client);
-    if (data?.role === 'host' && data.pin !== this.hostPin) {
+    if (data?.role === 'host' && data.pin !== hostPin()) {
       session.me = undefined;
       return this.send(client, { event: 'error', data: { message: 'Wrong PIN.' } });
     }
@@ -138,16 +138,22 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   @SubscribeMessage('host:newMatch')
-  async newMatch(@ConnectedSocket() client: WebSocket): Promise<void> {
+  async newMatch(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:newMatch'>): Promise<void> {
     if (this.session(client).me?.role !== 'host') {
       return this.send(client, { event: 'error', data: { message: 'Not allowed.' } });
     }
     try {
-      await this.match.newMatch();
+      await this.match.newMatch(typeof data?.showId === 'string' ? data.showId : undefined);
     } catch (err) {
+      if (err instanceof ShowError) return this.send(client, { event: 'error', data: { message: err.message } });
       this.logger.error('Starting a new match failed', err as Error);
-      this.send(client, { event: 'error', data: { message: 'Could not start a new match.' } });
+      return this.send(client, { event: 'error', data: { message: 'Could not start a new match.' } });
     }
+    // Players whose team is not in the new show are gone: their phones go back to the join form.
+    for (const session of this.sessions.values()) {
+      if (session.me?.playerId && !this.show.hasPlayer(session.me.playerId)) session.me.playerId = undefined;
+    }
+    this.broadcast();
   }
 
   /** Runs a command if the sender has the role; sends rule violations back to it. */

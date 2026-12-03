@@ -11,12 +11,14 @@ export interface NewShow {
   /** Team ids are chosen by the show author (e.g. "red") and unique per show. */
   teams: { id: string; name: string; color: string }[];
   /** `type` defaults to buzzer; `config` is checked by the game type. */
-  games: { title: string; description?: string; type?: GameType; config?: unknown }[];
+  /** `id` keeps a game's id on update (if it belongs to the show). */
+  games: { id?: string; title: string; description?: string; type?: GameType; config?: unknown }[];
 }
 
 export interface ShowDefinition {
   id: string;
   title: string;
+  updatedAt?: number;
   teams: { id: string; name: string; color: string }[];
   games: { id: string; title: string; description?: string; type: GameType; config: unknown }[];
 }
@@ -24,7 +26,12 @@ export interface ShowDefinition {
 export abstract class ShowRepository {
   abstract create(show: NewShow): Promise<ShowDefinition>;
   abstract get(id: string): Promise<ShowDefinition | undefined>;
-  abstract list(): Promise<{ id: string; title: string }[]>;
+  /** Oldest first; without deleted shows. */
+  abstract list(): Promise<{ id: string; title: string; games: number; updatedAt: number }[]>;
+  /** Replaces title, teams and games. undefined if the show doesn't exist. */
+  abstract update(id: string, show: NewShow): Promise<ShowDefinition | undefined>;
+  /** Hides the show; matches played with it stay in history. */
+  abstract delete(id: string): Promise<boolean>;
 }
 
 /** One played game night of a show. */

@@ -39,8 +39,34 @@ describe('SQLite repositories', () => {
         { title: 'Two', description: undefined, type: 'buzzer' },
       ],
     });
-    expect(await shows.list()).toEqual([{ id: created.id, title: 'Night' }]);
+    expect(await shows.list()).toEqual([{ id: created.id, title: 'Night', games: 2, updatedAt: expect.any(Number) }]);
     expect(await shows.get('nope')).toBeUndefined();
+  });
+
+  it('updates a show and keeps its own game ids', async () => {
+    const show = await shows.create(newShow);
+    const [one] = show.games;
+    const updated = await shows.update(show.id, {
+      title: 'Renamed',
+      teams: [{ id: 'blue', name: 'Blue', color: '#00f' }],
+      games: [{ title: 'New' }, { ...one, title: 'One again' }, { id: 'foreign', title: 'X' }],
+    });
+    expect(updated?.title).toBe('Renamed');
+    expect(updated?.teams.map((t) => t.id)).toEqual(['blue']);
+    expect(updated?.games.map((g) => g.title)).toEqual(['New', 'One again', 'X']);
+    expect(updated?.games[1].id).toBe(one.id);
+    expect(updated?.games[2].id).not.toBe('foreign');
+    expect(await shows.update('nope', newShow)).toBeUndefined();
+  });
+
+  it('deleting hides a show but keeps its matches', async () => {
+    const show = await shows.create(newShow);
+    await matches.create(show.id, {} as never);
+    expect(await shows.delete(show.id)).toBe(true);
+    expect(await shows.delete(show.id)).toBe(false);
+    expect(await shows.get(show.id)).toBeUndefined();
+    expect(await shows.list()).toEqual([]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get()).toEqual({ n: 1 });
   });
 
   it('finds the latest open match and saves its state', async () => {

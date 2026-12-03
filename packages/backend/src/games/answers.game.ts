@@ -173,7 +173,8 @@ export const choiceGame = answersGame<ChoiceConfig>({
 export const estimateGame = answersGame<EstimateConfig>({
   type: 'estimate',
   question(r, where) {
-    const answer = typeof r.answer === 'number' ? r.answer : Number(r.answer);
+    // Not Number(null) = 0: an empty field must not become the answer 0.
+    const answer = typeof r.answer === 'number' ? r.answer : typeof r.answer === 'string' && r.answer.trim() ? Number(r.answer) : NaN;
     if (!Number.isFinite(answer)) throw new ShowError(`${where}: the answer must be a number.`);
     return { ...questionBase(r, where), answer, unit: optionalText(r.unit, 20) };
   },

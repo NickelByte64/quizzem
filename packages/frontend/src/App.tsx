@@ -1,11 +1,17 @@
 import type { JSX } from "react";
+import { ShowEditorView } from "@/editor/ShowEditor";
 import { HostView } from "@/views/HostView";
 import { PlayView } from "@/views/PlayView";
 import { ScreenView } from "@/views/ScreenView";
+import { ShowsView } from "@/views/ShowsView";
 
 /** Tiny path switch; a router can come once there are more pages. */
 export function App(): JSX.Element {
+  const editing = /^\/host\/shows\/([\w-]+)$/.exec(location.pathname);
+  if (editing) return <ShowEditorView id={editing[1]} />;
   switch (location.pathname) {
+    case "/host/shows":
+      return <ShowsView />;
     case "/host":
       return <HostView />;
     case "/screen":
