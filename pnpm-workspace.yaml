@@ -1,6 +1,2 @@
 packages:
   - packages/*
-
-catalog:
-  typescript: ^18.3.1
-  "@types/node": ^5.0.1
