@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { MediaRef } from '@quizzem/shared';
 import type { Request, Response } from 'express';
 import { HostPinGuard } from '../../core/auth/host-pin.guard.js';
@@ -22,6 +22,20 @@ export class MediaController {
     return toRef(await this.media.upload(req, req.header('content-type') ?? '', name || undefined, showId));
   }
 
+  /** Pictures uploaded before they were shrunk in the browser: the editor shrinks them one by one. */
+  @Get('api/media/large-images')
+  @UseGuards(HostPinGuard)
+  async largeImages(): Promise<{ id: string; mime: string; size: number; name?: string }[]> {
+    return (await this.media.largeImages()).map(({ id, mime, size, name }) => ({ id, mime, size, ...(name ? { name } : {}) }));
+  }
+
+  /** Raw body: a smaller copy of picture `id` (same id afterwards). */
+  @Put('api/media/:id')
+  @UseGuards(HostPinGuard)
+  async replace(@Param('id') id: string, @Query('name') name: string | undefined, @Req() req: Request): Promise<MediaRef> {
+    return toRef(await this.media.replaceImage(id, req, req.header('content-type') ?? '', name || undefined));
+  }
+
   /** Public: screen and phones load media. Ids are random UUIDs. Supports range requests (video seeking). */
   @Get('media/:id')
   async serve(@Param('id') id: string, @Res() res: Response): Promise<void> {
@@ -32,7 +46,7 @@ export class MediaController {
       headers: { 'Content-Type': media.mime, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff' },
       // The dev data dir is `.data`: without this, express refuses the dot-folder path with a 404.
       dotfiles: 'allow',
-      // Content never changes under the same id.
+      // Content never changes under the same id (except for a smaller copy of the same picture, see replaceImage).
       maxAge: '1y',
       immutable: true,
     });

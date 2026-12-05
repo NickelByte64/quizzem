@@ -180,6 +180,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Files under 400 KB, GIFs and SVGs, and anything that wouldn't get smaller stay unchanged.
   - Tried in the browser: a 10 MB 4000×3000 noise JPEG (the worst case) became a 1.1 MB 1920×1440 WebP. Real photos get much smaller.
   - **Not done:** pictures uploaded earlier stay as they are (upload them again to shrink them), and the screen doesn't preload the next question's media.
+  - **Earlier uploads (added later):** the show library lists pictures still above 400 kB (`GET /api/media/large-images`) and offers "Make them smaller": the browser shrinks each one the same way and sends it back with `PUT /api/media/:id`, which keeps the id (so questions, shows and a running match keep working) and only accepts a smaller picture. The old file stays on disk (files are shared by content hash). (`shrink-old-pictures.tsx`, `MediaService.replaceImage`.)
   - **Preloading (added later):** the screen's state carries `preload`, the ids of every picture in the current and the next game (`imageIds` in `show.service.ts`; never sent to phones). `ScreenView` loads them in the background, three at a time; media are cached for a year, so a new question's picture shows at once. Audio and video are not preloaded (already `preload="auto"` when shown).
 
 ### B5. Answers leak through media (game integrity) – S/M ✅

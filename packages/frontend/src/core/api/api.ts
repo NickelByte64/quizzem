@@ -21,9 +21,9 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-/** Sends a file as the raw request body (uploads, show import). */
-export async function uploadFile<T>(path: string, file: File): Promise<T> {
-  const res = await request("POST", path, file, file.type || "application/octet-stream");
+/** Sends a file as the raw request body (uploads, show import; PUT replaces a picture). */
+export async function uploadFile<T>(path: string, file: File, method: "POST" | "PUT" = "POST"): Promise<T> {
+  const res = await request(method, path, file, file.type || "application/octet-stream");
   return (await res.json()) as T;
 }
 

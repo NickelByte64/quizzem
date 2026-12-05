@@ -5,6 +5,7 @@ import { PinForm } from "@/core/ui/pin-form";
 import { Button, buttonVariants } from "@/core/ui/button";
 import { api, ApiError, downloadFile, uploadFile, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
+import { ShrinkOldPictures } from "@/features/media/shrink-old-pictures";
 
 /** `/host/shows`: the show library. */
 export function ShowsView(): JSX.Element {
@@ -106,6 +107,7 @@ export function ShowsView(): JSX.Element {
           />
         </label>
       </div>
+      {shows && <ShrinkOldPictures />}
       <p className="text-sm opacity-60">Changes apply to the next match. Start it from the host page with “New match…”.</p>
     </main>
   );
