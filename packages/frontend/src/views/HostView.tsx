@@ -6,7 +6,7 @@ import { ConnectionBadge, ErrorToast, FinalScores, GameHeader, MatchBanner } fro
 import { JokerHost } from "@/features/games/joker";
 import { CurrentGame } from "@/features/games/CurrentGame";
 import { gameProps } from "@/features/games/game-props";
-import { currentGame, gamePointsFor } from "@/features/games/show-helpers";
+import { currentGame, gamePointsFor, offlineClass } from "@/features/games/show-helpers";
 import { cn } from "@/core/ui/utils";
 import { hostPin, setHostPin } from "@/core/api/host-pin";
 import { useShow } from "@/core/live/show-client";
@@ -17,20 +17,22 @@ export function HostView(): JSX.Element {
   const { state, me, status, error, client } = show;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 p-4">
-      <ConnectionBadge status={status} />
+    <>
+      <ConnectionBadge status={status} controls />
       <ErrorToast error={error} />
-      {state && me?.role === "host" ? (
-        <HostControls state={state} show={show} />
-      ) : (
-        <PinForm
-          onSubmit={(pin) => {
-            setHostPin(pin);
-            client.hello();
-          }}
-        />
-      )}
-    </main>
+      <main className={cn("mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 p-4", offlineClass(status))}>
+        {state && me?.role === "host" ? (
+          <HostControls state={state} show={show} />
+        ) : (
+          <PinForm
+            onSubmit={(pin) => {
+              setHostPin(pin);
+              client.hello();
+            }}
+          />
+        )}
+      </main>
+    </>
   );
 }
 

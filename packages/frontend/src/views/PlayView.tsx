@@ -1,6 +1,8 @@
 import type { ShowState } from "@quizzem/shared";
 import { useEffect, useState, type JSX } from "react";
 import { ConnectionBadge, ErrorToast, FinalScores, GameHeader } from "@/features/games/show-parts";
+import { cn } from "@/core/ui/utils";
+import { offlineClass } from "@/features/games/show-helpers";
 import { type GameProps } from "@/features/games/common";
 import { myTeam } from "@/features/games/helpers";
 import { CurrentGame } from "@/features/games/CurrentGame";
@@ -26,20 +28,22 @@ export function PlayView(): JSX.Element {
   }, [me?.playerId]);
 
   return (
-    <main className="flex min-h-dvh flex-col p-4 select-none">
-      <ConnectionBadge status={show.status} />
+    <>
+      <ConnectionBadge status={show.status} controls />
       <ErrorToast error={show.error} />
-      {!state ? (
-        <p className="m-auto opacity-70">Connecting…</p>
-      ) : me?.playerId && props ? (
-        <Controller {...props} send={send} />
-      ) : (
-        <JoinForm state={state} onJoin={(name, teamId) => {
-            storage.set(NAME_KEY, name.trim());
-            send("join", { name, teamId });
-          }} />
-      )}
-    </main>
+      <main className={cn("flex min-h-dvh flex-col p-4 select-none", offlineClass(show.status))}>
+        {!state ? (
+          <p className="m-auto opacity-70">Connecting…</p>
+        ) : me?.playerId && props ? (
+          <Controller {...props} send={send} />
+        ) : (
+          <JoinForm state={state} onJoin={(name, teamId) => {
+              storage.set(NAME_KEY, name.trim());
+              send("join", { name, teamId });
+            }} />
+        )}
+      </main>
+    </>
   );
 }
 

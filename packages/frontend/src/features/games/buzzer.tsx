@@ -1,5 +1,5 @@
 import type { BoardView, BuzzerView } from "@quizzem/shared";
-import { useState, type PointerEvent } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
@@ -182,11 +182,19 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
     setPressed(false);
   }
 
+  // The server decides ~150 ms after the first buzz. Still open without a winner well after that:
+  // the buzz got lost (connection dropped), so the button comes back.
+  useEffect(() => {
+    if (!pressed || !open) return;
+    const timer = window.setTimeout(() => setPressed(false), 2500);
+    return () => clearTimeout(timer);
+  }, [pressed, open]);
+
   function buzz(e: PointerEvent) {
     if (pressed) return;
+    if (!props.game("buzz", { pressedAt: props.serverTime(e.timeStamp) })) return;
     setPressed(true);
     navigator.vibrate?.(80);
-    props.game("buzz", { pressedAt: props.serverTime(e.timeStamp) });
   }
 
   return (

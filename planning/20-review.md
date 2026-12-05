@@ -25,7 +25,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 
 ## A. Before the game night
 
-### A1. Phones and host must notice when they're offline (stability, UX) – S/M
+### A1. Phones and host must notice when they're offline (stability, UX) – S/M ✅
 - **Where:**
   - `frontend/src/core/live/show-client.ts:60`: `send` does nothing unless the socket is open.
   - `frontend/src/features/games/buzzer.tsx:185`: the phone shows "Buzzed!" before anything is sent.
@@ -37,6 +37,13 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Buzzer, answer and host buttons are disabled while not connected.
   - The badge goes to `z-50`.
   - In the 15 s ping, reconnect if no message came for about 20 s.
+- **As built:**
+  - `ShowClient.send` returns false when offline and shows "Not connected: that didn't go through".
+  - After every user action the server must answer within 3 s (it always sends a state or an error). If not, the socket was dead: it is replaced and the user is told their last tap may not have arrived.
+  - A watchdog every 4 s probes a socket silent for 12 s with a ping and replaces it after 20 s.
+  - The phone sets "Buzzed!" only when the buzz was sent. If the buzzer is still open with no winner 2.5 s later, the buzz got lost and the button comes back.
+  - While offline, the offline bar spans the top at `z-50` (above the host's sticky header), and the phone and host pages are dimmed and can't be tapped (`offlineClass`). Inputs keep what was typed.
+  - Tried in the browser by dropping the page's sends and by pointing new sockets at a dead port.
 
 ### A2. Phone screens going dark (UX) – S
 - **Where:** `frontend/src/core/ui/wake-lock.ts:9`. `navigator.wakeLock` only exists on https or localhost, and phones open `http://<LAN-IP>`.

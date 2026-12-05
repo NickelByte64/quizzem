@@ -73,11 +73,13 @@ export function Scoreboard({ state, big }: { state: ShowState; big?: boolean }) 
   );
 }
 
-export function ConnectionBadge({ status }: { status: string }) {
+/** A bar across the top while not connected; above everything (also the host's sticky header). */
+export function ConnectionBadge({ status, controls }: { status: string; controls?: boolean }) {
   if (status === "open") return null;
   return (
-    <div className="fixed top-2 right-2 rounded bg-amber-500 px-2 py-1 text-xs font-semibold text-black">
-      {status === "connecting" ? "Connecting…" : "Offline – reconnecting"}
+    <div role="status" className="fixed inset-x-0 top-0 z-50 animate-pulse bg-amber-500 px-2 py-1.5 text-center text-sm font-semibold text-black">
+      {status === "connecting" ? "Connecting…" : "Offline – reconnecting…"}
+      {controls && " Taps don't count right now."}
     </div>
   );
 }
@@ -85,7 +87,7 @@ export function ConnectionBadge({ status }: { status: string }) {
 export function ErrorToast({ error }: { error?: string }) {
   if (!error) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded bg-destructive px-4 py-2 text-sm text-white">
+    <div role="alert" className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded bg-destructive px-4 py-2 text-center text-sm text-white">
       {error}
     </div>
   );

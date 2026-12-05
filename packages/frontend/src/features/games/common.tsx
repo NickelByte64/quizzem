@@ -14,7 +14,8 @@ export interface GameProps<V extends GameView = GameView> {
   view: V;
   me: Me;
   /** Sends a command for the current game. */
-  game: <K extends keyof GameCommands>(command: K, data: GameCommands[K]) => void;
+  /** False if not sent (offline; the user is told). */
+  game: <K extends keyof GameCommands>(command: K, data: GameCommands[K]) => boolean;
   /** Now on the server clock (falls back to the local clock before the first sync). */
   serverNow: () => number;
   /** Server time of an event timestamp (e.g. a touch), for fair press times; undefined before sync. */
