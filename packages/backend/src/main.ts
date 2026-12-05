@@ -10,6 +10,8 @@ import { isProduction, isSea } from './core/app/runtime.js';
 import { AppModule } from './app.module.js';
 import { hostPin } from './core/auth/host-pin.js';
 import { FileLogger, logFile } from './core/app/file-logger.js';
+import { claimInstance, isAlive, quizzemAnswers } from './core/app/single-instance.js';
+import { dataDir } from './core/db/data-dir.js';
 
 const fileLogger = new FileLogger();
 // The packaged app prints its own welcome; Nest's startup log would bury it.
@@ -29,6 +31,21 @@ process.on('unhandledRejection', (reason) =>
 );
 
 async function bootstrap() {
+  // Before Nest starts: a second instance must not restore (and then overwrite) the running match.
+  let setPort: ((port: number) => void) | undefined;
+  if (isProduction()) {
+    const claim = await claimInstance({
+      dir: dataDir(),
+      pid: process.pid,
+      isAlive,
+      answers: quizzemAnswers,
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    });
+    if (claim.kind === 'running') return alreadyRunning(claim.port);
+    setPort = claim.setPort;
+    process.on('exit', claim.release);
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: fileLogger });
   // Shows with many questions are bigger than the 100 kB default.
   app.useBodyParser('json', { limit: '5mb' });
@@ -46,7 +63,18 @@ async function bootstrap() {
   // In development a busy port is an error (Vite proxies to it); the packaged app takes the next free one.
   const port = isProduction() ? await freePort(wanted) : wanted;
   await app.listen(port);
+  setPort?.(port);
   if (isProduction()) welcome(port);
+}
+
+/** Double-clicked again: show the running one instead of starting a second. */
+function alreadyRunning(port: number): void {
+  const host = `http://localhost:${port}/host`;
+  const open = process.env.QUIZZEM_OPEN ? process.env.QUIZZEM_OPEN === '1' : isSea();
+  console.log(`\n  Quizzem is already running: ${host}${open ? '\n  Opening it in the browser.' : ''}\n`);
+  if (open) openBrowser(`${host}?pin=${encodeURIComponent(hostPin())}`);
+  // Leave the message readable for a moment before the window closes.
+  setTimeout(() => process.exit(0), isSea() ? 3000 : 0);
 }
 
 async function freePort(port: number): Promise<number> {

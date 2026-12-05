@@ -105,10 +105,18 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - 4 tests. 132 backend tests pass. Tried against the running backend over REST, WebSocket and the host pages.
   - Not done: "change PIN" and logout (optional, see C6).
 
-### A6. Second app instance on the same data (stability) – S
+### A6. Second app instance on the same data (stability) – S ✅
 - **Where:** `backend/src/main.ts:34,39-49`. If port 3000 is busy, the app quietly takes 3001. Both instances restore the same match and overwrite each other's saves.
 - **Scenario:** the host double-clicks the exe twice. Their browser opens on :3001 while the phones are on :3000.
 - **Fix:** a lock file in the data dir. If Quizzem already answers on the port, open the browser there and quit.
+- **As built:**
+  - `core/app/single-instance.ts`: in production (the packaged app and `pnpm start`), before Nest starts, the app creates `<dataDir>/quizzem.lock` exclusively with its pid, and adds its port once listening.
+  - A second start that finds a live process whose `/api/info` answers `app: "quizzem"` (new field) opens the running host page and exits. It never touches the database.
+  - An instance that is still starting is waited for (up to 15 s).
+  - A lock of a dead process, of a live one that never answers (pid reused after a crash), or an unreadable one is taken over.
+  - The lock is removed on a normal exit. When the app is stopped by a signal it can stay behind; the next start sees the dead pid and takes over.
+  - Development (fixed port, watcher restarts) is unchanged.
+  - 5 tests. 137 backend tests pass. Tried with two real production starts (a separate port and data folder): the second found the first and exited, and after killing the first, a new start took over.
 
 ### A7. Readable from the sofa (UX) – S
 - **Where:**
