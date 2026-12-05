@@ -16,11 +16,8 @@ Source: on the TV show the answer time is 5 seconds, a right answer scores, and 
 ## Round points (foundation, reused by 15 and 16)
 Today a round has exactly one winner (`results: (teamId | null)[]`). Steal with 3+ teams, "earlier buzz is worth more" (16) and "how many in the right place" (15) need **points per team per round**.
 - `RoundsPlay.points?: Record<teamId, number>[]`: one entry per finished round. Missing = 1 point for the round winner (old saved matches keep working)
-- New win rules next to `firstTo` and `mostAfterAll`:
-  - `{ kind: 'firstToPoints', points: n }`
-  - `{ kind: 'mostPoints' }` (after all rounds)
-- `gameLeader()` counts points instead of round wins for these rules. The board's "can nobody catch up" check moves to `engine.ts` so every points game can use it
-- Views: `RoundsView.roundPoints` (totals per team); `RoundInfo` shows them instead of round wins when the rule is points-based
+- Win rules count points: `firstTo n` = first to n points, `mostAfterAll` = most points (a won round is 1 point, so nothing changes for existing games)
+- Views: `RoundsView.points` (totals per team); `RoundInfo` shows them next to the round chips when they differ from the round wins
 
 ## UI
 - Host: the countdown next to the judge buttons; "Time's up" sounds on the screen
@@ -33,9 +30,18 @@ Today a round has exactly one winner (`results: (teamId | null)[]`). Steal with 
 - 3+ teams: all other teams get 1 point each (not just the next fastest)
 - No answer timer by default; turning on steal sets 5 seconds
 
+## As built
+- No new win rule kinds: `gameLeader()` sums `RoundsPlay.points` (missing = 1 for the winner), so `firstTo`/`mostAfterAll` simply count points
+- `buzzerRules()` in `buzzer.game.ts` reads `answerSec` + `wrong` for the buzzer quiz and the board; turning on steal defaults to 5 seconds
+- The timer allows `ANSWER_GRACE_MS` (300 ms) after the deadline before it counts as wrong; judging, closing or reopening cancels it
+- Steal with 2 teams: the other team wins the round (a normal result). With 3+: `results` = null, `points` = 1 per other team (the board multiplies by the cell's points)
+- The host's "Round winner" buttons still override (they clear the round's own points)
+- The board's "can nobody catch up" check stayed in `board.game.ts` (nothing else needs it yet)
+- Screen: countdown next to the buzzing player, "Point to …!" after a steal; countdown ticks and "time's up" sounds; buzz sounds on the board too
+
 ## Steps
-- [ ] Round points + points win rules in the engine (tests for old saved matches)
-- [ ] `answerSec` timer (`ctx.schedule`), timeout = wrong
-- [ ] `wrong: 'steal'` in the buzzer game and the board
-- [ ] Views, editor fields, sounds
-- [ ] Tests: steal with 2 and 3 teams, timeout, host override
+- [x] Round points + points win rules in the engine (tests for old saved matches)
+- [x] `answerSec` timer (`ctx.schedule`), timeout = wrong
+- [x] `wrong: 'steal'` in the buzzer game and the board
+- [x] Views, editor fields, sounds
+- [x] Tests: steal with 2 and 3 teams, timeout, host override

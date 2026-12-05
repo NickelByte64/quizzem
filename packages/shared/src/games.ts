@@ -11,7 +11,17 @@ export type WinRule = { kind: 'firstTo'; rounds: number } | { kind: 'mostAfterAl
 /** Base of every question. */
 export type QuestionBase = Pick<BuzzerQuestion, 'id' | 'prompt' | 'media'>;
 
-export interface BuzzerConfig {
+/** What a wrong buzzer answer does. `lockout`: the team can't buzz again this round. `steal`: the other team(s) get the point ("Blamieren oder Kassieren"). */
+export type WrongRule = 'lockout' | 'steal';
+
+/** Answer rules every buzzer game shares (buzzer quiz, category board). */
+export interface BuzzerRules {
+  /** Seconds to answer after buzzing; 0 = no limit. Running out counts as a wrong answer. */
+  answerSec: number;
+  wrong: WrongRule;
+}
+
+export interface BuzzerConfig extends BuzzerRules {
   /** Empty: the host asks verbally, rounds are unlimited. */
   questions: BuzzerQuestion[];
   winRule: WinRule;
@@ -48,7 +58,7 @@ export interface PhysicalConfig {
  * Category board: one column per category, one cell per level (harder = more points).
  * A cell's question is the board question with that category and level. Played as a buzzer round.
  */
-export interface BoardConfig {
+export interface BoardConfig extends BuzzerRules {
   /** Columns, left to right (a copy, so names stay as they were when the match started). */
   categories: Category[];
   /** Points per level; index 0 = level 1. */
@@ -80,6 +90,8 @@ export interface Buzzer {
   playerId?: string;
   /** How many ms the winner was ahead of the runner-up, if anyone else buzzed. */
   leadMs?: number;
+  /** Server time when the buzzing player's answer time runs out (answer timer on). */
+  deadline?: number;
 }
 
 export interface RoundsView {
@@ -88,8 +100,10 @@ export interface RoundsView {
   /** null = unlimited. */
   rounds: number | null;
   phase: Phase;
-  /** Winning team per finished round (null = nobody). */
+  /** Winning team per finished round (null = nobody, or several teams scored: see `points`). */
   results: (string | null)[];
+  /** Points per team id in this game: 1 per round won, unless a round gave points to several teams (steal with 3+ teams). */
+  points: Record<string, number>;
   /** Team that has won the game by its win rule, if any (host then awards it). */
   gameLeaderTeamId?: string;
   winRule: WinRule;
@@ -111,7 +125,7 @@ export interface AnswerView {
   diff?: number;
 }
 
-export interface BuzzerView extends RoundsView {
+export interface BuzzerView extends RoundsView, BuzzerRules {
   type: 'buzzer';
   /** Hidden from non-hosts until the round starts. */
   question?: QuestionView;
@@ -164,7 +178,7 @@ export interface BoardCell {
 }
 
 /** Rounds = filled cells, in the order the host picks them. */
-export interface BoardView extends RoundsView {
+export interface BoardView extends RoundsView, BuzzerRules {
   type: 'board';
   categories: Pick<Category, 'name' | 'color' | 'emoji'>[];
   /** `cells[category][level - 1]` */

@@ -1,6 +1,6 @@
-import type { AnswerView, BoardView, ChoiceView, GameType, GameView } from '@quizzem/shared';
+import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView } from '@quizzem/shared';
 import { AppError, ShowService, initialState } from '../matches/show.service.js';
-import { BUZZ_WINDOW_MS } from './buzzer.game.js';
+import { ANSWER_GRACE_MS, BUZZ_WINDOW_MS } from './buzzer.game.js';
 import { gameLeader } from './engine.js';
 
 const teams = [
@@ -34,6 +34,10 @@ describe('win rules', () => {
     expect(gameLeader({ kind: 'mostAfterAll' }, ['a', 'a'], 3)).toBeUndefined();
     expect(gameLeader({ kind: 'mostAfterAll' }, ['a', 'a', 'b'], 3)).toBe('a');
     expect(gameLeader({ kind: 'mostAfterAll' }, ['a', null, 'b'], 3)).toBeUndefined();
+  });
+  it('rounds with own points count those instead of 1 for the winner', () => {
+    expect(gameLeader({ kind: 'firstTo', rounds: 3 }, [null, 'a'], 5, [{ a: 2, b: 1 }, null])).toBe('a');
+    expect(gameLeader({ kind: 'firstTo', rounds: 3 }, [null, 'b'], 5, [{ a: 2, b: 2 }])).toBe('b');
   });
 });
 
@@ -104,6 +108,81 @@ describe('buzzer quiz', () => {
       if (i < 2) host('next');
     }
     expect(view()).toMatchObject({ rounds: null, gameLeaderTeamId: 'a' });
+  });
+});
+
+describe('buzzer: steal rule and answer timer', () => {
+  const questions = [{ prompt: 'Q1', answer: 'A1' }, { prompt: 'Q2', answer: 'A2' }, { prompt: 'Q3', answer: 'A3' }];
+
+  function buzz(s: ReturnType<typeof setup>, playerId: string) {
+    s.player(playerId, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+  }
+
+  it('steal defaults to 5 seconds; a wrong answer gives the round to the other team', () => {
+    const s = setup('buzzer', { questions, wrong: 'steal' });
+    expect(s.view<BuzzerView>()).toMatchObject({ wrong: 'steal', answerSec: 5 });
+    s.host('start');
+    buzz(s, s.ann);
+    expect(s.view<BuzzerView>().buzzer.deadline).toBe(Date.now() + 5000);
+    s.host('judge', { correct: false });
+    expect(s.view<BuzzerView>()).toMatchObject({ results: ['b'], phase: 'revealed', points: { a: 0, b: 1 }, lockedTeams: [] });
+  });
+
+  it("time's up counts as a wrong answer", () => {
+    const s = setup('buzzer', { questions, wrong: 'steal', answerSec: 3 });
+    s.host('start');
+    buzz(s, s.bob);
+    vi.advanceTimersByTime(3000);
+    expect(s.view<BuzzerView>().phase).toBe('asking'); // grace for the host
+    vi.advanceTimersByTime(ANSWER_GRACE_MS);
+    expect(s.view<BuzzerView>().results).toEqual(['a']);
+  });
+
+  it('judging in time cancels the timer', () => {
+    const s = setup('buzzer', { questions, wrong: 'steal' });
+    s.host('start');
+    buzz(s, s.ann);
+    s.host('judge', { correct: true });
+    vi.advanceTimersByTime(10_000);
+    expect(s.view<BuzzerView>().results).toEqual(['a']);
+  });
+
+  it('lockout with a timer: time is up, the team is locked out and the buzzer reopens', () => {
+    const s = setup('buzzer', { questions, answerSec: 2 });
+    s.host('start');
+    buzz(s, s.ann);
+    vi.advanceTimersByTime(2000 + ANSWER_GRACE_MS);
+    expect(s.view<BuzzerView>()).toMatchObject({ lockedTeams: ['a'], buzzer: { status: 'open' } });
+  });
+
+  it('steal with 3 teams: every other team gets a point', () => {
+    const show = new ShowService();
+    const three = [...teams, { id: 'c', name: 'C', color: '#0f0' }];
+    show.load(initialState({ title: 'T', teams: three, games: [{ id: 'g', title: 'G', type: 'buzzer', config: { questions, wrong: 'steal', winRule: { kind: 'firstTo', rounds: 2 } } }] }));
+    const ann = show.join('Ann', 'a').id;
+    const host = (command: string, data: object = {}) => show.command({ role: 'host' }, { command, data });
+    const view = () => show.viewFor({ role: 'host' }).current as BuzzerView;
+    for (let round = 0; round < 2; round++) {
+      if (round) host('next');
+      host('start');
+      show.command({ role: 'player', playerId: ann }, { command: 'buzz', data: {} });
+      vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+      host('judge', { correct: false });
+    }
+    expect(view()).toMatchObject({ results: [null, null], points: { a: 0, b: 2, c: 2 } });
+    expect(view().gameLeaderTeamId).toBeUndefined(); // b and c tied
+    host('setResult', { teamId: 'b' }); // host override: b alone wins round 2
+    expect(view()).toMatchObject({ points: { a: 0, b: 2, c: 1 }, gameLeaderTeamId: 'b' });
+  });
+
+  it('board steal: the other team gets the cell points', () => {
+    const sci = { id: 'cat-science', name: 'Science', color: '#2563eb' };
+    const s = setup('board', { categories: [sci], points: [10, 20, 30], wrong: 'steal', questions: [{ prompt: 'P', answer: 'A', categoryId: sci.id, level: 2 }] });
+    s.host('pick', { category: 0, level: 2 });
+    buzz(s, s.ann);
+    s.host('judge', { correct: false });
+    expect(s.view<BoardView>()).toMatchObject({ boardPoints: { a: 0, b: 20 }, points: { a: 0, b: 20 } });
   });
 });
 

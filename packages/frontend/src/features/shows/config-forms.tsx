@@ -1,6 +1,7 @@
 import {
   type BoardConfig,
   type BuzzerConfig,
+  type BuzzerRules,
   type BuzzerQuestion,
   type Category,
   type GameConfigs,
@@ -73,6 +74,7 @@ function BoardForm({ config, onChange }: { config: BoardConfig; onChange: (c: Bo
         ))}
       </div>
       <p className="text-xs opacity-60">A correct answer earns the cell's points. The team with the most points wins this game.</p>
+      <BuzzerRulesFields rules={config} onChange={(rules) => onChange({ ...config, ...rules })} />
       {config.categories.map((category, c) => (
         <div key={category.id} className="flex flex-col gap-2 rounded border p-2" style={{ borderColor: category.color }}>
           <div className="flex items-center gap-2">
@@ -178,6 +180,7 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
         onChange={(questions) => onChange({ ...config, questions })}
         empty="No questions: the host asks out loud, rounds are unlimited."
       />
+      <BuzzerRulesFields rules={config} onChange={(rules) => onChange({ ...config, ...rules })} />
       <WinRuleField
         rule={config.winRule}
         rounds={config.questions.length || null}
@@ -218,6 +221,27 @@ function PhysicalForm({ config, onChange }: { config: PhysicalConfig; onChange: 
       </Field>
       <WinRuleField rule={config.winRule} rounds={config.rounds} onChange={(winRule) => onChange({ ...config, winRule })} />
     </>
+  );
+}
+
+/** Answer timer and what a wrong answer does ("Blamieren oder Kassieren": steal, 5 seconds). */
+function BuzzerRulesFields({ rules, onChange }: { rules: BuzzerRules; onChange: (r: BuzzerRules) => void }) {
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <Field label="Wrong answer">
+        <Select
+          value={rules.wrong}
+          onChange={(wrong) => onChange({ wrong, answerSec: wrong === "steal" && !rules.answerSec ? 5 : rules.answerSec })}
+          options={[
+            ["lockout", "Team is locked out, buzzer reopens"],
+            ["steal", "Point goes to the other team(s)"],
+          ]}
+        />
+      </Field>
+      <Field label="Answer time in seconds (0 = none)">
+        <NumberInput value={rules.answerSec} min={0} max={60} step={1} onChange={(answerSec) => onChange({ ...rules, answerSec })} />
+      </Field>
+    </div>
   );
 }
 

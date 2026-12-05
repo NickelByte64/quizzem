@@ -10,6 +10,9 @@ function countdownEnd(state: ShowState): number | undefined {
   if ((view.type === "choice" || view.type === "estimate" || view.type === "text") && view.phase === "asking") {
     return view.deadline;
   }
+  if ((view.type === "buzzer" || view.type === "board") && view.phase === "asking" && view.buzzer.status === "locked") {
+    return view.buzzer.deadline;
+  }
   if (view.type === "physical" && view.timer.mode === "countdown" && view.timer.running && view.timer.startedAt) {
     return view.timer.startedAt + view.timer.seconds * 1000 - view.timer.elapsedMs;
   }
@@ -31,12 +34,14 @@ export function useScreenSounds(state: ShowState | undefined, client: ShowClient
 
     const now = state.current;
     const old = before.current;
-    if (now.type === "buzzer" && old.type === "buzzer") {
+    if ((now.type === "buzzer" || now.type === "board") && (old.type === "buzzer" || old.type === "board")) {
       if (now.buzzer.status === "locked" && old.buzzer.status !== "locked") return sounds.buzz();
       if (now.lockedTeams.length > old.lockedTeams.length) return sounds.wrong();
     }
     const winner = now.results[now.round];
-    if (now.round === old.round && winner && winner !== old.results[old.round]) sounds.round();
+    if (now.round === old.round && winner && winner !== old.results[old.round]) return sounds.round();
+    // A round that scored for several teams (steal with 3+ teams) has no single winner.
+    if (now.round === old.round && now.results.length > old.results.length && JSON.stringify(now.points) !== JSON.stringify(old.points)) sounds.round();
   }, [state]);
 
   const deadline = state && countdownEnd(state);

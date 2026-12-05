@@ -32,7 +32,14 @@ export function Countdown({ deadline, serverNow, big }: { deadline?: number; ser
   );
 }
 
-/** "Round 2 of 3" plus one chip per finished round in the winner's color. */
+/** True when points differ from round wins (a round scored for several teams): then show the points. */
+function ownPoints(view: GameView): boolean {
+  const wins: Record<string, number> = {};
+  for (const id of view.results) if (id) wins[id] = (wins[id] ?? 0) + 1;
+  return Object.entries(view.points ?? {}).some(([id, n]) => n !== (wins[id] ?? 0));
+}
+
+/** "Round 2 of 3" plus one chip per finished round in the winner's color (and points when they differ). */
 export function RoundInfo({ state, view }: { state: ShowState; view: GameView }) {
   const leader = teamById(state, view.gameLeaderTeamId);
   const rule = view.winRule.kind === "firstTo" ? `first to ${view.winRule.rounds}` : "most rounds wins";
@@ -53,6 +60,12 @@ export function RoundInfo({ state, view }: { state: ShowState; view: GameView })
           />
         );
       })}
+      {ownPoints(view) &&
+        state.teams.map((team) => (
+          <span key={team.id} className="rounded px-2 py-0.5 font-semibold text-white tabular-nums" style={{ backgroundColor: team.color }}>
+            {view.points[team.id] ?? 0}
+          </span>
+        ))}
       {leader && (
         <span className="rounded px-2 py-0.5 font-semibold text-white" style={{ backgroundColor: leader.color }}>
           {leader.name} wins the game

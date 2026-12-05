@@ -9,6 +9,11 @@ export interface RoundsPlay {
   phase: Phase;
   /** Winning team per finished round; null = nobody. */
   results: (string | null)[];
+  /**
+   * Points per team for a finished round, when it is not simply 1 for the winner (same index as `results`).
+   * Missing or null: the winner gets 1. Old saved matches have none.
+   */
+  points?: (Record<string, number> | null)[];
 }
 
 export interface MatchGame<T extends GameType = GameType> {

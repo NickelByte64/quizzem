@@ -1,6 +1,6 @@
 import { type BoardCell, type BoardConfig, type BoardView, type BuzzerConfig, DEFAULT_LEVEL_POINTS, LEVELS, categorySchema } from '@quizzem/shared';
 import { AppError, parseOrThrow } from '../../core/errors/app-error.js';
-import { type BuzzerPlay, buzzerGame } from './buzzer.game.js';
+import { type BuzzerPlay, buzzerGame, buzzerRules } from './buzzer.game.js';
 import { int, list, obj, questions as readQuestions } from './config.js';
 import type { GameContext, GameModule } from './engine.js';
 
@@ -31,12 +31,16 @@ function filledCells(config: BoardConfig): Pick[] {
 const pointsOf = (config: BoardConfig, level: number) => config.points[level - 1] ?? 0;
 const same = (a: Pick | undefined, b: Pick) => !!a && a.category === b.category && a.level === b.level;
 
-/** Board points per team from the finished rounds. */
+/** Board points per team from the finished rounds. A steal with 3+ teams gives the cell's points to every other team. */
 function boardPoints(ctx: Ctx): Record<string, number> {
   const points: Record<string, number> = Object.fromEntries(ctx.match.teams.map((t) => [t.id, 0]));
   ctx.play.results.forEach((teamId, round) => {
     const pick = ctx.play.picks[round];
-    if (teamId && pick && teamId in points) points[teamId] += pointsOf(ctx.config, pick.level);
+    if (!pick) return;
+    const cell = pointsOf(ctx.config, pick.level);
+    const own = ctx.play.points?.[round];
+    if (own) for (const [id, n] of Object.entries(own)) points[id] = (points[id] ?? 0) + n * cell;
+    else if (teamId && teamId in points) points[teamId] += cell;
   });
   return points;
 }
@@ -68,7 +72,7 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       .filter((v, i, all) => all.findIndex((o) => o.id === v.id) === i);
     if (categories.length > MAX_BOARD_CATEGORIES) throw new AppError(`At most ${MAX_BOARD_CATEGORIES} categories.`);
     const points = LEVELS.map((level, i) => int(list(c.points)[i], DEFAULT_LEVEL_POINTS[i] ?? level, 0, 10_000));
-    return { categories, points, questions: readQuestions('buzzer', c.questions) };
+    return { categories, points, ...buzzerRules(c), questions: readQuestions('buzzer', c.questions) };
   },
   rounds: (config) => filledCells(config).length,
   initialPlay: () => ({ ...(buzzerGame.initialPlay({} as BuzzerConfig) as BuzzerPlay), picks: [] }),
@@ -127,6 +131,7 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       rounds: filledCells(config).length,
       phase: play.phase,
       results: play.results,
+      points,
       winRule: { kind: 'mostAfterAll' },
       gameLeaderTeamId: leader(ctx, points),
       categories: config.categories.map(({ name, color, emoji }) => ({ name, color, ...(emoji ? { emoji } : {}) })),
@@ -136,6 +141,8 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       question: q ? { prompt: q.prompt, media: q.media, answer: host || play.phase === 'revealed' ? q.answer : undefined } : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,
+      answerSec: config.answerSec,
+      wrong: config.wrong,
     };
   },
 };

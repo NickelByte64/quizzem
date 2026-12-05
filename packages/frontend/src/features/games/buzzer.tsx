@@ -1,7 +1,7 @@
 import type { BoardView, BuzzerView } from "@quizzem/shared";
 import { useState, type PointerEvent } from "react";
 import { Button } from "@/core/ui/button";
-import { type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
+import { Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
 import { myTeam, playerName, teamById } from "@/features/games/helpers";
 
 /** Buzzer games: the buzzer quiz and the category board (same buzzer fields). */
@@ -13,6 +13,25 @@ function buzzed(props: GameProps<BuzzView>) {
   if (!id) return undefined;
   const player = state.players.find((p) => p.id === id);
   return { id, name: playerName(state, id), team: teamById(state, player?.teamId) };
+}
+
+/** Steal rule: after a wrong answer (or time's up), who got the point. Undefined otherwise. */
+function stolenBy(props: GameProps<BuzzView>): string | undefined {
+  const { state, view } = props;
+  const who = buzzed(props);
+  if (view.wrong !== "steal" || view.phase !== "revealed" || !who || view.results.length <= view.round) return undefined;
+  const winner = view.results[view.round];
+  if (winner === who.team?.id) return undefined;
+  if (winner) return teamById(state, winner)?.name;
+  const others = state.teams.filter((t) => t.id !== who.team?.id);
+  return others.length > 1 ? "the other teams" : undefined;
+}
+
+/** The buzzing player's answer time, while they answer. */
+function AnswerCountdown({ props, big }: { props: GameProps<BuzzView>; big?: boolean }) {
+  const { view } = props;
+  if (view.buzzer.status !== "locked" || view.phase !== "asking") return null;
+  return <Countdown deadline={view.buzzer.deadline} serverNow={props.serverNow} big={big} />;
 }
 
 export function BuzzerHost(props: GameProps<BuzzerView>) {
@@ -43,7 +62,12 @@ export function BuzzerHostControls(props: GameProps<BuzzView> & { pickMode?: boo
           </>
         )}
         {view.lockedTeams.length > 0 && ` · locked out: ${view.lockedTeams.map((t) => teamById(props.state, t)?.name).join(", ")}`}
+        {view.wrong === "steal" && " · wrong answer: point to the others"}
       </p>
+      <div className="flex justify-center">
+        <AnswerCountdown props={props} />
+      </div>
+      {stolenBy(props) && <p className="text-center font-semibold">Point to {stolenBy(props)}!</p>}
       <HostRoundControls {...props} pickMode={props.pickMode}>
         {view.buzzer.status === "locked" && view.phase === "asking" && (
           <>
@@ -81,18 +105,24 @@ export function BuzzerScreen(props: GameProps<BuzzerView>) {
 export function BuzzerStage(props: GameProps<BuzzView>) {
   const { view } = props;
   const who = buzzed(props);
+  const stolen = stolenBy(props);
   return (
     <>
       <Question question={view.question} slot="Screen" props={props} />
-      <div className="flex h-36 items-center">
-        {who && view.buzzer.status === "locked" ? (
-          <div className="animate-in zoom-in rounded-2xl px-12 py-5 text-center text-white" style={{ backgroundColor: who.team?.color }}>
-            <p className="text-6xl font-black">{who.name}</p>
-            <p className="text-xl">
-              {who.team?.name}
-              {view.buzzer.leadMs !== undefined && ` · ${view.buzzer.leadMs} ms ahead`}
-            </p>
-          </div>
+      <div className="flex min-h-36 items-center gap-8">
+        {stolen ? (
+          <p className="animate-in zoom-in text-5xl font-black">Point to {stolen}!</p>
+        ) : who && view.buzzer.status === "locked" ? (
+          <>
+            <div className="animate-in zoom-in rounded-2xl px-12 py-5 text-center text-white" style={{ backgroundColor: who.team?.color }}>
+              <p className="text-6xl font-black">{who.name}</p>
+              <p className="text-xl">
+                {who.team?.name}
+                {view.buzzer.leadMs !== undefined && ` · ${view.buzzer.leadMs} ms ahead`}
+              </p>
+            </div>
+            <AnswerCountdown props={props} big />
+          </>
         ) : (
           view.buzzer.status === "open" && view.phase === "asking" && <p className="animate-pulse text-4xl font-bold tracking-widest uppercase">Buzzer open</p>
         )}
@@ -135,6 +165,7 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
       >
         Buzz
       </button>
+      {who?.id === me.playerId && <AnswerCountdown props={props} />}
       <p className="h-8 text-center text-xl font-semibold">
         {who && view.buzzer.status === "locked"
           ? who.id === me.playerId

@@ -43,26 +43,49 @@ export function roundsView(ctx: GameContext<{ winRule: WinRule }, RoundsPlay>, r
     rounds,
     phase: play.phase,
     results: play.results,
+    points: { ...Object.fromEntries(ctx.match.teams.map((t) => [t.id, 0])), ...roundTotals(play.results, play.points) },
     winRule: config.winRule,
-    gameLeaderTeamId: gameLeader(config.winRule, play.results, rounds),
+    gameLeaderTeamId: gameLeader(config.winRule, play.results, rounds, play.points),
   };
 }
 
-/** The team that has won the game by its win rule, if any. */
-export function gameLeader(rule: WinRule, results: (string | null)[], rounds: number | null): string | undefined {
-  const wins = new Map<string, number>();
-  for (const teamId of results) if (teamId) wins.set(teamId, (wins.get(teamId) ?? 0) + 1);
-  const sorted = [...wins].sort((a, b) => b[1] - a[1]);
+/** Points per team over the finished rounds: 1 per round won, or the round's own points (see `RoundsPlay.points`). */
+export function roundTotals(results: (string | null)[], points: RoundsPlay['points'] = []): Record<string, number> {
+  const totals: Record<string, number> = {};
+  results.forEach((winner, round) => {
+    const own = points[round];
+    if (own) for (const [teamId, n] of Object.entries(own)) totals[teamId] = (totals[teamId] ?? 0) + n;
+    else if (winner) totals[winner] = (totals[winner] ?? 0) + 1;
+  });
+  return totals;
+}
+
+/** The team that has won the game by its win rule, if any. Win rules count points (a won round = 1 point). */
+export function gameLeader(
+  rule: WinRule,
+  results: (string | null)[],
+  rounds: number | null,
+  points?: RoundsPlay['points'],
+): string | undefined {
+  const sorted = Object.entries(roundTotals(results, points)).sort((a, b) => b[1] - a[1]);
   const [top, second] = sorted;
-  if (!top || (second && second[1] === top[1])) return undefined;
+  if (!top || top[1] === 0 || (second && second[1] === top[1])) return undefined;
   if (rule.kind === 'firstTo') return top[1] >= rule.rounds ? top[0] : undefined;
   return rounds !== null && results.length >= rounds ? top[0] : undefined;
 }
 
-/** Records the current round's winner (replaces it if already set). */
-export function setRoundResult(play: RoundsPlay, teamId: string | null): void {
+/**
+ * Records the current round's result (replaces it if already set).
+ * `points`: when the round gives points to several teams; `teamId` is then usually null.
+ */
+export function setRoundResult(play: RoundsPlay, teamId: string | null, points?: Record<string, number>): void {
   play.results = play.results.slice(0, play.round);
   play.results[play.round] = teamId;
+  if (points || play.points) {
+    play.points = (play.points ?? []).slice(0, play.round);
+    while (play.points.length < play.round) play.points.push(null);
+    play.points[play.round] = points ?? null;
+  }
   play.phase = 'revealed';
 }
 
