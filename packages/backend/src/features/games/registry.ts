@@ -1,6 +1,6 @@
 import type { GameType } from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
-import { choiceGame, estimateGame, textGame } from './answers.game.js';
+import { choiceGame, estimateGame, mapGame, textGame } from './answers.game.js';
 import { boardGame } from './board.game.js';
 import { buzzerGame } from './buzzer.game.js';
 import type { GameModule } from './engine.js';
@@ -11,6 +11,7 @@ const MODULES: Record<GameType, GameModule> = {
   choice: choiceGame,
   estimate: estimateGame,
   text: textGame,
+  map: mapGame,
   physical: physicalGame,
   board: boardGame,
 };

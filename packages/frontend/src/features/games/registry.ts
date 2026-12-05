@@ -4,6 +4,7 @@ import { AnswersHost, AnswersPlayer, AnswersScreen } from "@/features/games/answ
 import { BoardHost, BoardPlayer, BoardScreen } from "@/features/games/board";
 import { BuzzerHost, BuzzerPlayer, BuzzerScreen } from "@/features/games/buzzer";
 import type { GameProps } from "@/features/games/common";
+import { MapHost, MapPlayer, MapScreen } from "@/features/games/map";
 import { PhysicalHost, PhysicalPlayer, PhysicalScreen } from "@/features/games/physical";
 
 interface GameUi {
@@ -20,6 +21,7 @@ export const GAME_UI: Record<GameType, GameUi> = {
   choice: { label: "Multiple choice", ...answers },
   estimate: { label: "Estimate", ...answers },
   text: { label: "Free text", ...answers },
+  map: { label: "Map guess", Host: MapHost, Screen: MapScreen, Player: MapPlayer },
   physical: { label: "Physical game", Host: PhysicalHost, Screen: PhysicalScreen, Player: PhysicalPlayer },
   board: { label: "Category board", Host: BoardHost, Screen: BoardScreen, Player: BoardPlayer },
 };

@@ -1,8 +1,10 @@
 import type {
+  AnswerValue,
   AnswerView,
   ChoiceConfig,
   EstimateConfig,
   GameView,
+  MapConfig,
   QuestionBase,
   TextConfig,
   WinRule,
@@ -16,7 +18,7 @@ import type { RoundsPlay } from './match-state.js';
 const DEADLINE_GRACE_MS = 500;
 
 interface Answer {
-  value: string | number;
+  value: AnswerValue;
   /** Press time on the server clock. */
   at: number;
   /** Free text: set by the host. */
@@ -35,11 +37,13 @@ interface AnswersConfig {
   winRule: WinRule;
 }
 
-/** What differs between multiple choice, estimate and free text. */
+/** What differs between multiple choice, estimate, free text and map guess. */
 interface Kind<C extends AnswersConfig> {
-  type: 'choice' | 'estimate' | 'text';
+  type: 'choice' | 'estimate' | 'text' | 'map';
+  /** Closest answer wins (estimate, map) instead of the earliest correct one. */
+  closest?: boolean;
   /** Validates a player's answer. */
-  value(raw: unknown, q: C['questions'][number]): string | number;
+  value(raw: unknown, q: C['questions'][number]): AnswerValue;
   /** Correct / distance, for ranking and display. */
   judge(a: Answer, q: C['questions'][number]): { correct?: boolean; diff?: number };
   /** Best first. */
@@ -100,7 +104,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       reveal(ctx) {
         if (ctx.play.phase === 'ready') throw new AppError('Start the round first.');
         const [best] = ranked(ctx);
-        const won = best && (kind.type === 'estimate' || best.correct);
+        const won = best && (kind.closest || best.correct);
         setRoundResult(ctx.play, won ? (ctx.teamOf(best.playerId) ?? null) : null);
       },
     },
@@ -146,6 +150,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
 type ChoiceQ = ChoiceConfig['questions'][number];
 type EstimateQ = EstimateConfig['questions'][number];
 type TextQ = TextConfig['questions'][number];
+type MapQ = MapConfig['questions'][number];
 
 /** Everyone picks an option in time; the earliest correct answer wins the round for its team. */
 export const choiceGame = answersGame<ChoiceConfig>({
@@ -165,6 +170,7 @@ export const choiceGame = answersGame<ChoiceConfig>({
 /** Everyone types a number; closest wins (earliest on a tie). */
 export const estimateGame = answersGame<EstimateConfig>({
   type: 'estimate',
+  closest: true,
   value(raw) {
     const s = typeof raw === 'string' ? raw.trim().replace(',', '.') : '';
     const n = typeof raw === 'number' ? raw : s ? Number(s) : NaN;
@@ -189,4 +195,32 @@ export const textGame = answersGame<TextConfig>({
   compare: correctFirst,
   answerText: (q: TextQ) => q.answer,
   extraView: () => ({}),
+});
+
+/** Distance between two spots in % of the map width (y is scaled by the image's aspect ratio). */
+export function mapDistance(a: { x: number; y: number }, b: { x: number; y: number }, aspect: number): number {
+  return Math.round(Math.hypot(a.x - b.x, (a.y - b.y) / aspect) * 1000) / 10;
+}
+
+/** Everyone taps a spot on the map; closest wins (earliest on a tie). */
+export const mapGame = answersGame<MapConfig>({
+  type: 'map',
+  closest: true,
+  value(raw) {
+    const [x, y] = Array.isArray(raw) ? raw : [];
+    const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
+    if (!ok(x) || !ok(y)) throw new AppError('Tap a spot on the map.');
+    return [x, y];
+  },
+  judge: (a, q: MapQ) => {
+    const [x, y] = a.value as number[];
+    return { diff: mapDistance({ x, y }, q.answer, q.aspect) };
+  },
+  compare: (a, b) => (a.diff ?? 0) - (b.diff ?? 0) || byTime(a, b),
+  answerText: (q: MapQ) => q.label ?? 'See the map',
+  extraView: (q: MapQ | undefined, showAnswer) => ({
+    map: q?.media,
+    aspect: q?.aspect ?? 1,
+    ...(showAnswer && q ? { target: q.answer, ...(q.label ? { label: q.label } : {}) } : {}),
+  }),
 });

@@ -6,7 +6,7 @@ import { clampedInt, idSchema, mediaRefSchema, optionalText, text } from './core
  * Inside a game config a question has no `type` (the game's type is its type).
  */
 
-export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text'] as const;
+export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 const base = {
@@ -31,6 +31,13 @@ const numberLike = z
   .transform((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v.trim().replace(',', '.')) : NaN))
   .pipe(z.number({ error: 'the answer must be a number.' }));
 
+/** A spot on an image, 0–1 from the left/top edge (so it works at any size). */
+export const pointSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+});
+export type Point = z.infer<typeof pointSchema>;
+
 /** Per-type question content, as stored in game configs. */
 export const questionBodySchemas = {
   buzzer: z.object({ ...base, answer: text(500) }).superRefine(needsPrompt),
@@ -48,6 +55,20 @@ export const questionBodySchemas = {
     .superRefine(needsPrompt),
   estimate: z.object({ ...base, answer: numberLike, unit: optionalText(20) }).superRefine(needsPrompt),
   text: z.object({ ...base, answer: optionalText(500) }).superRefine(needsPrompt),
+  /** Map guess: `media` is the map image, `answer` the right spot on it. */
+  map: z
+    .object({
+      ...base,
+      answer: z.custom<Point>((v) => pointSchema.safeParse(v).success, { error: 'place the answer on the map.' }),
+      /** Shown at reveal, e.g. "Timbuktu, Mali". */
+      label: optionalText(100),
+      /** Map image width / height, so distances are fair in both directions. Set by the editor. */
+      aspect: z.number().min(0.1).max(10).catch(1),
+    })
+    .superRefine((q, ctx) => {
+      if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question.' });
+      if (q.media?.kind !== 'image') ctx.addIssue({ code: 'custom', message: 'needs a map image.' });
+    }),
 } satisfies Record<QuestionType, z.ZodType>;
 
 export type QuestionBody<T extends QuestionType = QuestionType> = z.output<(typeof questionBodySchemas)[T]>;
@@ -55,6 +76,7 @@ export type BuzzerQuestion = QuestionBody<'buzzer'>;
 export type ChoiceQuestion = QuestionBody<'choice'>;
 export type EstimateQuestion = QuestionBody<'estimate'>;
 export type TextQuestion = QuestionBody<'text'>;
+export type MapQuestion = QuestionBody<'map'>;
 
 /** A bank question: body + its type. */
 export type Question = { [T in QuestionType]: QuestionBody<T> & { id: string; type: T } }[QuestionType];

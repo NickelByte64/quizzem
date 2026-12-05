@@ -2,6 +2,7 @@ import type {
   BuzzerQuestion,
   ChoiceQuestion,
   EstimateQuestion,
+  MapQuestion,
   QuestionBody,
   QuestionType,
   TextQuestion,
@@ -11,6 +12,7 @@ import { Button } from "@/core/ui/button";
 import { NumberInput, Select, TextInput } from "@/core/ui/fields";
 import { remove, replace } from "@/core/ui/list-ops";
 import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
+import { MapImage } from "@/features/games/map-image";
 import { MediaField } from "@/features/media/media-field";
 
 /**
@@ -40,6 +42,8 @@ function ContentFields({ type, value, set }: { type: QuestionType; value: Questi
       return <ChoiceFields q={value as ChoiceQuestion} set={set} />;
     case "estimate":
       return <EstimateFields q={value as EstimateQuestion} set={set} />;
+    case "map":
+      return <MapFields q={value as MapQuestion} set={set} />;
     default:
       return <TextFields q={value as TextQuestion} set={set} />;
   }
@@ -65,6 +69,32 @@ function Prompt<Q extends QuestionBody>({ q, set }: { q: Q; set: (q: Q) => void 
     <>
       <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
       <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
+    </>
+  );
+}
+
+/** Map guess: the map image, click it to place the right spot, optional label for the reveal. */
+function MapFields({ q, set }: { q: MapQuestion; set: (q: MapQuestion) => void }) {
+  const placed = q.answer.x >= 0 && q.answer.y >= 0;
+  return (
+    <>
+      <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question, e.g. Where is Timbuktu?" maxLength={1000} />
+      <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
+      {q.media?.kind === "image" ? (
+        <>
+          <p className="text-xs opacity-60">{placed ? "Click the map to move the right spot." : "Click the map where the right answer is."}</p>
+          <MapImage
+            media={q.media}
+            pins={placed ? [{ ...q.answer, color: "#facc15", target: true }] : []}
+            onTap={(answer) => set({ ...q, answer })}
+            onAspect={(aspect) => Math.abs(aspect - q.aspect) > 0.001 && set({ ...q, aspect })}
+            className="max-w-md"
+          />
+        </>
+      ) : (
+        <p className="text-xs opacity-60">Upload a map image (world map, country, city plan, …).</p>
+      )}
+      <TextInput value={q.label ?? ""} onChange={(label) => set({ ...q, label: label || undefined })} placeholder="Label at the reveal (optional), e.g. Timbuktu, Mali" maxLength={100} />
     </>
   );
 }

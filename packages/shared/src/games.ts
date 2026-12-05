@@ -1,4 +1,4 @@
-import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, TextQuestion } from './questions.js';
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, MapQuestion, Point, TextQuestion } from './questions.js';
 import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
@@ -47,6 +47,12 @@ export interface TextConfig {
   winRule: WinRule;
 }
 
+export interface MapConfig {
+  questions: MapQuestion[];
+  timeLimitSec: number;
+  winRule: WinRule;
+}
+
 export interface PhysicalConfig {
   /** From the task library; `id` missing = new task. */
   task: TaskInput;
@@ -71,6 +77,7 @@ export interface GameConfigs {
   choice: ChoiceConfig;
   estimate: EstimateConfig;
   text: TextConfig;
+  map: MapConfig;
   physical: PhysicalConfig;
   board: BoardConfig;
 }
@@ -116,12 +123,15 @@ export interface QuestionView {
   answer?: string;
 }
 
+/** A player's answer: an option index or number, a text, or a list of numbers (map: [x, y]). */
+export type AnswerValue = string | number | number[];
+
 export interface AnswerView {
   playerId: string;
-  /** choice: option index; estimate: number; text: string. */
-  value: string | number;
+  /** choice: option index; estimate: number; text: string; map: [x, y]. */
+  value: AnswerValue;
   correct?: boolean;
-  /** estimate: distance to the answer. */
+  /** estimate: distance to the answer; map: distance in % of the map width. */
   diff?: number;
 }
 
@@ -140,7 +150,7 @@ export interface AnswersViewBase extends RoundsView {
   deadline?: number;
   answeredCount: number;
   /** The viewing player's own answer. */
-  myAnswer?: string | number;
+  myAnswer?: AnswerValue;
   /** Host: always. Others: after reveal. */
   answers?: AnswerView[];
 }
@@ -159,6 +169,18 @@ export interface EstimateView extends AnswersViewBase {
 
 export interface TextView extends AnswersViewBase {
   type: 'text';
+}
+
+export interface MapView extends AnswersViewBase {
+  type: 'map';
+  /** The map image (the question's media, not shown as question media). */
+  map?: MediaRef;
+  /** Width / height of the map image. */
+  aspect: number;
+  /** The right spot (host, or after reveal). */
+  target?: Point;
+  /** Shown with the right spot. */
+  label?: string;
 }
 
 export interface PhysicalView extends RoundsView {
@@ -192,7 +214,7 @@ export interface BoardView extends RoundsView, BuzzerRules {
   lockedTeams: string[];
 }
 
-export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | PhysicalView | BoardView;
+export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | MapView | PhysicalView | BoardView;
 
 // ---- Commands for the current game ----
 
@@ -220,7 +242,7 @@ export interface GameCommands {
   // player
   /** `pressedAt` = press time on the server clock (clock sync). */
   buzz: { pressedAt?: number };
-  answer: { value: string | number; pressedAt?: number };
+  answer: { value: AnswerValue; pressedAt?: number };
 }
 
 export type GameCommand = { [K in keyof GameCommands]: { command: K; data: GameCommands[K] } }[keyof GameCommands];

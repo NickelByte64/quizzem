@@ -1,4 +1,4 @@
-import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView } from '@quizzem/shared';
+import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView, MapView } from '@quizzem/shared';
 import { AppError, ShowService, initialState } from '../matches/show.service.js';
 import { ANSWER_GRACE_MS, BUZZ_WINDOW_MS } from './buzzer.game.js';
 import { gameLeader } from './engine.js';
@@ -248,6 +248,31 @@ describe('estimate', () => {
     const { ann, host, player } = setup('estimate', { questions: [{ prompt: 'Q', answer: 1 }] });
     host('start');
     expect(() => player(ann, 'answer', { value: '' })).toThrow(AppError);
+  });
+});
+
+describe('map guess', () => {
+  const map = { id: 'm1', kind: 'image' as const };
+  const config = { questions: [{ prompt: 'Where is X?', media: map, answer: { x: 0.5, y: 0.5 }, label: 'X', aspect: 2 }] };
+
+  it('needs a map image and an answer spot', () => {
+    expect(() => setup('map', { questions: [{ prompt: 'Where?', answer: { x: 0.5, y: 0.5 } }] })).toThrow('map image');
+    expect(() => setup('map', { questions: [{ prompt: 'Where?', media: map }] })).toThrow('place the answer');
+  });
+
+  it('closest tap wins; y distances are scaled by the aspect ratio', () => {
+    const { ann, bob, host, player, view } = setup('map', config);
+    host('start');
+    expect(view<MapView>('player', ann)).toMatchObject({ map, aspect: 2 });
+    expect(view<MapView>('player', ann).target).toBeUndefined();
+    expect(() => player(ann, 'answer', { value: [2, 0] })).toThrow('Tap a spot');
+    player(ann, 'answer', { value: [0.5, 0.8] }); // 0.3 down = 15 % of the width
+    player(bob, 'answer', { value: [0.7, 0.5] }); // 20 % of the width
+    host('reveal');
+    const v = view<MapView>('screen');
+    expect(v.results).toEqual(['a']);
+    expect(v.target).toEqual({ x: 0.5, y: 0.5 });
+    expect(v.answers?.map((a) => a.diff)).toEqual([15, 20]);
   });
 });
 

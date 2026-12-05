@@ -32,6 +32,8 @@ export function ConfigForm({ def, onChange }: { def: GameDef; onChange: (def: Ga
       return <AnswersForm type="estimate" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "text":
       return <AnswersForm type="text" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
+    case "map":
+      return <AnswersForm type="map" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "physical":
       return <PhysicalForm config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "board":
@@ -190,8 +192,8 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
   );
 }
 
-/** Choice, estimate and free text: time limit, questions, win rule. */
-function AnswersForm<T extends "choice" | "estimate" | "text">(props: {
+/** Choice, estimate, free text and map guess: time limit, questions, win rule. */
+function AnswersForm<T extends "choice" | "estimate" | "text" | "map">(props: {
   type: T;
   config: GameConfigs[T];
   onChange: (c: GameConfigs[T]) => void;
