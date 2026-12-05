@@ -3,8 +3,10 @@ import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam, playerName, roundResultText, teamById } from "@/features/games/helpers";
+import { myTeam, playerName, roundResultText, teamById, useAnswersOpen } from "@/features/games/helpers";
 import { type MapPin, MapImage } from "@/features/games/map-image";
+import { onColor } from "@/core/ui/colors";
+import { answerTotal } from "@/features/games/show-helpers";
 
 /** Map guess ("Wo liegt was?"): everyone taps a spot on the map, the closest tap wins. */
 
@@ -34,7 +36,7 @@ export function MapHost(props: GameProps<MapView>) {
       <Question question={question(view)} slot="Host" props={props} />
       {view.map && <MapImage media={view.map} pins={pins(state, view, true)} className="mx-auto max-w-xl" />}
       <p className="text-center">
-        {view.answeredCount} of {state.players.length} answered ·{" "}
+        {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered ·{" "}
         <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
       </p>
       <HostRoundControls {...props} />
@@ -54,7 +56,7 @@ export function MapScreen(props: GameProps<MapView>) {
         <div className="flex items-center gap-6 text-2xl">
           <Countdown deadline={view.deadline} serverNow={props.serverNow} big />
           <span>
-            {view.answeredCount} of {state.players.length} answered
+            {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered
           </span>
         </div>
       )}
@@ -70,7 +72,7 @@ export function MapPlayer(props: GameProps<MapView>) {
   const team = myTeam(state, me);
   const [spot, setSpot] = useState<Point>();
   const [zoom, setZoom] = useState(false);
-  const open = view.phase === "asking" && (!view.deadline || props.serverNow() < view.deadline);
+  const open = useAnswersOpen(view, props.serverNow);
   const mine = Array.isArray(view.myAnswer) ? { x: view.myAnswer[0], y: view.myAnswer[1] } : undefined;
   const revealed = view.phase === "revealed";
   // Reset the unsent pin when a new round starts.
@@ -103,7 +105,7 @@ export function MapPlayer(props: GameProps<MapView>) {
         {open && !mine && (
           <Button
             disabled={!spot}
-            style={{ backgroundColor: team?.color }}
+            style={onColor(team?.color)}
             onClick={() => {
               if (!spot) return;
               navigator.vibrate?.(40);

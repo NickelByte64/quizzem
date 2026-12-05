@@ -9,6 +9,7 @@ import { PinForm } from "@/core/ui/pin-form";
 import { useScreenSounds } from "@/features/games/use-screen-sounds";
 import { useWakeLock } from "@/core/ui/wake-lock";
 import { SoundButton } from "@/core/ui/effects";
+import { FullscreenButton } from "@/core/ui/fullscreen-button";
 import { mediaUrl } from "@/core/api/media";
 
 /** Where phones join. On localhost, swap in this PC's LAN address (from the backend). */
@@ -72,6 +73,7 @@ export function ScreenView(): JSX.Element {
     <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">
       <ConnectionBadge status={status} />
       <SoundButton />
+      <FullscreenButton />
       {!state && askPin && (
         <div className="m-auto flex flex-col items-center gap-3">
           <p className="max-w-sm text-center opacity-80">This screen is not on the host's computer: enter the host PIN once.</p>

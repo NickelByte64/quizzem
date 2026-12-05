@@ -4,6 +4,7 @@ import { currentGame } from "@/features/games/show-helpers";
 import { cn } from "@/core/ui/utils";
 import { Confetti } from "@/core/ui/effects";
 import { JokerBanner } from "@/features/games/joker";
+import { onColor } from "@/core/ui/colors";
 
 /** Shared display pieces for screen, play and host. */
 
@@ -33,7 +34,7 @@ export function MatchPoint({ state }: { state: ShowState }) {
         <span
           key={team.id}
           className="animate-in zoom-in rounded-full px-3 py-0.5 text-sm font-black tracking-widest text-white uppercase duration-500"
-          style={{ backgroundColor: team.color }}
+          style={onColor(team.color)}
         >
           Matchball {team.name}
         </span>
@@ -45,7 +46,7 @@ export function MatchPoint({ state }: { state: ShowState }) {
 /** `joker`: the team still has its joker (a card in the corner). */
 export function TeamScore({ team, big, joker }: { team: Team; big?: boolean; joker?: boolean }) {
   return (
-    <div className="relative flex flex-col items-center rounded-lg px-6 py-3 text-white" style={{ backgroundColor: team.color }}>
+    <div className="relative flex flex-col items-center rounded-lg px-6 py-3 text-white" style={onColor(team.color)}>
       {joker && (
         <span title="Joker still available" className={cn("absolute -top-2 -right-2 rounded bg-white px-1 shadow", big ? "text-2xl" : "text-sm")}>
           🃏
@@ -86,7 +87,7 @@ export function ErrorToast({ error }: { error?: string }) {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded bg-destructive px-4 py-2 text-center text-sm text-white"
+      className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded bg-destructive px-4 py-2 text-center text-sm whitespace-pre-line text-white"
     >
       {error}
     </div>
@@ -109,8 +110,8 @@ export function MatchBanner({ state, big }: { state: ShowState; big?: boolean })
   const highlight = match.tie || match.decided;
   return (
     <p
-      className={cn("rounded px-4 py-2 text-center font-semibold", big ? "text-3xl" : "text-base", highlight && "text-white")}
-      style={{ backgroundColor: highlight ? (leader?.color ?? "#a16207") : undefined }}
+      className={cn("rounded px-4 py-2 text-center font-semibold", big ? "text-3xl" : "text-base")}
+      style={highlight ? onColor(leader?.color ?? "#a16207") : undefined}
     >
       {text}
     </p>

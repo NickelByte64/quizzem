@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { ArrangeHost, ArrangeScreen, Countdown, type GameProps, Question } from "@/features/games/common";
-import { myTeam, roundResultText } from "@/features/games/helpers";
+import { myTeam, roundResultText, useAnswersOpen } from "@/features/games/helpers";
 import { ItemCard } from "@/features/games/item-card";
+import { onColor } from "@/core/ui/colors";
 
 /** Matching game ("Zuordnen"): pair each left item with a right item. */
 
@@ -83,7 +84,7 @@ export function MatchPlayer(props: GameProps<MatchView>) {
     setPairs(Array(count).fill(-1));
     setPicked(undefined);
   }
-  const open = view.phase === "asking" && (!view.deadline || props.serverNow() < view.deadline);
+  const open = useAnswersOpen(view, props.serverNow);
   const mine = Array.isArray(view.myAnswer) ? view.myAnswer : undefined;
   const shown = mine ?? pairs;
   const editable = open && !mine;
@@ -138,14 +139,14 @@ export function MatchPlayer(props: GameProps<MatchView>) {
         <div className="flex flex-col gap-2">
           {view.left.map((item, i) => (
             <button key={i} type="button" onClick={() => tapLeft(i)} className={cn("flex text-left", picked === i && "rounded-lg ring-4 ring-foreground")}>
-              <ItemCard item={item} style={colorOfLeft(i) ? { backgroundColor: colorOfLeft(i), borderColor: colorOfLeft(i), color: "white" } : undefined} />
+              <ItemCard item={item} style={colorOfLeft(i) ? { ...onColor(colorOfLeft(i)), borderColor: colorOfLeft(i) } : undefined} />
             </button>
           ))}
         </div>
         <div className="flex flex-col gap-2">
           {view.right.map((item, r) => (
             <button key={r} type="button" onClick={() => tapRight(r)} className="flex text-left">
-              <ItemCard item={item} style={colorOfRight(r) ? { backgroundColor: colorOfRight(r), borderColor: colorOfRight(r), color: "white" } : undefined} />
+              <ItemCard item={item} style={colorOfRight(r) ? { ...onColor(colorOfRight(r)), borderColor: colorOfRight(r) } : undefined} />
             </button>
           ))}
         </div>
@@ -154,7 +155,7 @@ export function MatchPlayer(props: GameProps<MatchView>) {
         <Button
           size="lg"
           disabled={pairs.some((r) => r < 0)}
-          style={{ backgroundColor: team?.color }}
+          style={onColor(team?.color)}
           onClick={() => {
             navigator.vibrate?.(40);
             game("answer", { value: pairs, pressedAt: props.serverTime() });

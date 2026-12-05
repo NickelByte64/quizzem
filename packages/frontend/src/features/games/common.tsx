@@ -7,6 +7,8 @@ import type { MediaAction } from "@/features/games/helpers";
 import { QuestionMedia } from "@/features/games/media";
 import { RevealPicture, ReverseAudio } from "@/features/games/reveal";
 import { isPictureReveal } from "@/features/games/reveal-helpers";
+import { onColor } from "@/core/ui/colors";
+import { answerTotal } from "@/features/games/show-helpers";
 
 /** What every game component gets. */
 export interface GameProps<V extends GameView = GameView> {
@@ -63,12 +65,12 @@ export function RoundInfo({ state, view }: { state: ShowState; view: GameView })
       })}
       {ownPoints(view) &&
         state.teams.map((team) => (
-          <span key={team.id} className="rounded px-2 py-0.5 font-semibold text-white tabular-nums" style={{ backgroundColor: team.color }}>
+          <span key={team.id} className="rounded px-2 py-0.5 font-semibold text-white tabular-nums" style={onColor(team.color)}>
             {view.points[team.id] ?? 0}
           </span>
         ))}
       {leader && (
-        <span className="rounded px-2 py-0.5 font-semibold text-white" style={{ backgroundColor: leader.color }}>
+        <span className="rounded px-2 py-0.5 font-semibold text-white" style={onColor(leader.color)}>
           {leader.name} wins the game
         </span>
       )}
@@ -118,23 +120,33 @@ export function HostRoundControls(props: GameProps & { revealLabel?: string; pic
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        {view.phase === "ready" && !props.pickMode && <Button onClick={() => game("start", {})}>Start round</Button>}
+        {view.phase === "ready" && !props.pickMode && (
+          <Button data-key="step" onClick={() => game("start", {})}>
+            Start round
+          </Button>
+        )}
         {props.children}
         {(view.phase === "asking" || view.phase === "judging") && (
-          <Button variant="outline" onClick={() => game("reveal", {})}>
+          <Button variant="outline" data-key="step" onClick={() => game("reveal", {})}>
             {props.revealLabel ?? "Reveal"}
           </Button>
         )}
-        {decided && !lastRound && !props.pickMode && <Button onClick={() => game("next", {})}>Next round ›</Button>}
+        {decided && !lastRound && !props.pickMode && (
+          <Button data-key="step" onClick={() => game("next", {})}>
+            Next round ›
+          </Button>
+        )}
       </div>
       <div className={cn("flex flex-wrap items-center gap-2 text-sm", props.pickMode && view.phase === "ready" && "hidden")}>
         <span className="opacity-60">Round winner:</span>
-        {state.teams.map((team) => (
+        {state.teams.map((team, i) => (
           <button
             key={team.id}
             type="button"
+            data-key={`winner-${i + 1}`}
+            title={i < 9 ? `Key ${i + 1}` : undefined}
             className={cn("rounded px-2 py-1 text-white", view.results[view.round] === team.id && "ring-2 ring-foreground")}
-            style={{ backgroundColor: team.color }}
+            style={onColor(team.color)}
             onClick={() => game("setResult", { teamId: team.id })}
           >
             {team.name}
@@ -142,6 +154,8 @@ export function HostRoundControls(props: GameProps & { revealLabel?: string; pic
         ))}
         <button
           type="button"
+          data-key="winner-0"
+          title="Key 0"
           className={cn("rounded border px-2 py-1", view.results[view.round] === null && "ring-2 ring-foreground")}
           onClick={() => game("setResult", { teamId: null })}
         >
@@ -214,7 +228,7 @@ export function ArrangeHost<V extends OrderView | MatchView>({
       <p className="text-sm opacity-70">{solutionLabel}:</p>
       {solution}
       <p className="text-center">
-        {view.answeredCount} of {state.players.length} answered ·{" "}
+        {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered ·{" "}
         <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
       </p>
       <div className="w-full">
@@ -248,7 +262,7 @@ export function ArrangeScreen<V extends OrderView | MatchView>({
           <div className="flex items-center gap-6 text-2xl">
             <Countdown deadline={view.deadline} serverNow={props.serverNow} big />
             <span>
-              {view.answeredCount} of {state.players.length} answered
+              {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered
             </span>
           </div>
           {board}

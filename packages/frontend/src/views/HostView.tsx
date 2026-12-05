@@ -11,10 +11,14 @@ import { cn } from "@/core/ui/utils";
 import { hostPin, setHostPin } from "@/core/api/host-pin";
 import { useShow } from "@/core/live/show-client";
 import { PinForm } from "@/core/ui/pin-form";
+import { HOST_KEYS_HINT, useHostKeys } from "@/core/ui/host-keys";
+import { onColor } from "@/core/ui/colors";
 
 export function HostView(): JSX.Element {
   const show = useShow(() => ({ role: "host", pin: hostPin() }));
   const { state, me, status, error, client } = show;
+  // With a saved PIN, show the form only once the server says it's wrong (not while connecting).
+  const askPin = !hostPin() || (!!error && /PIN/.test(error));
 
   return (
     <>
@@ -23,8 +27,11 @@ export function HostView(): JSX.Element {
       <main className={cn("mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 p-4", offlineClass(status))}>
         {state && me?.role === "host" ? (
           <HostControls state={state} show={show} />
+        ) : !askPin ? (
+          <p className="m-auto opacity-60">Connecting…</p>
         ) : (
           <PinForm
+            message={error && /Too many/.test(error) ? error : undefined}
             onSubmit={(pin) => {
               setHostPin(pin);
               client.hello();
@@ -43,6 +50,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
   const last = state.games.length - 1;
   const suggested = state.current.gameLeaderTeamId;
   const offline = state.players.filter((p) => !p.connected).length;
+  useHostKeys();
 
   return (
     <>
@@ -68,7 +76,8 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
             <Button
               variant="outline"
               size="icon"
-              title="Previous game"
+              title="Previous game (←)"
+              data-key="prev-game"
               disabled={state.currentGameIndex === 0}
               onClick={() => send("host:setGame", { index: state.currentGameIndex - 1 })}
             >
@@ -80,7 +89,8 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
             <Button
               variant="outline"
               size="icon"
-              title="Next game"
+              title="Next game (→)"
+              data-key="next-game"
               disabled={state.currentGameIndex === last}
               onClick={() => send("host:setGame", { index: state.currentGameIndex + 1 })}
             >
@@ -91,7 +101,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
                 key={team.id}
                 title={team.name}
                 className="min-w-9 rounded px-2 py-1 text-center font-bold text-white tabular-nums"
-                style={{ backgroundColor: team.color }}
+                style={onColor(team.color)}
               >
                 {team.score}
               </span>
@@ -127,7 +137,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
                     suggested === team.id && !game.winnerTeamId && "animate-pulse",
                   )}
                   style={{
-                    backgroundColor: team.color,
+                    ...onColor(team.color),
                     outline: game.winnerTeamId === team.id ? "3px solid currentColor" : undefined,
                   }}
                   onClick={() => send("host:winGame", { teamId: team.id })}
@@ -144,7 +154,10 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
             <JokerHost state={state} send={send} />
           </Section>
 
-          <Section title="Current game">{props && <CurrentGame slot="Host" {...props} />}</Section>
+          <Section title="Current game">
+            {props && <CurrentGame slot="Host" {...props} />}
+            <p className="hidden text-xs opacity-50 [@media(pointer:fine)]:block">{HOST_KEYS_HINT}</p>
+          </Section>
 
           <MatchSection state={state} show={show} />
 

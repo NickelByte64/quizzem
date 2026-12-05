@@ -11,6 +11,7 @@ import { JokerRequest } from "@/features/games/joker";
 import type { ShowClient } from "@/core/live/show-client";
 import { storage, useShow } from "@/core/live/show-client";
 import { type KeepAwake, useWakeLock } from "@/core/ui/wake-lock";
+import { onColor } from "@/core/ui/colors";
 
 const PLAYER_KEY = "quizzem.playerId";
 /** Proves on reconnect that this phone is that player (ids are public). */
@@ -78,7 +79,7 @@ function JoinForm(props: { state: ShowState; keepAwake: KeepAwake; onJoin: (name
           type="submit"
           disabled={!name.trim()}
           className="h-14 rounded-lg text-lg font-semibold text-white disabled:opacity-40"
-          style={{ backgroundColor: team.color }}
+          style={onColor(team.color)}
           onClick={() => props.onJoin(name, team.id)}
         >
           Join {team.name}
@@ -103,7 +104,7 @@ function Controller(props: GameProps & { send: ShowClient["send"] }) {
       <div className="flex w-full items-center justify-between">
         <span className="font-semibold">{player?.name}</span>
         {team && (
-          <span className="rounded px-3 py-1 text-sm font-semibold text-white" style={{ backgroundColor: team.color }}>
+          <span className="rounded px-3 py-1 text-sm font-semibold text-white" style={onColor(team.color)}>
             {team.name} · {team.score}
           </span>
         )}

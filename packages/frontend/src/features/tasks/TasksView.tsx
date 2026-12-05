@@ -114,7 +114,7 @@ function TaskEditor(props: { initial: TaskInput; onSave: (t: TaskInput) => Promi
   return (
     <div className="flex flex-col gap-2 rounded-lg border-2 border-primary/40 p-3">
       <TaskFields task={task} onChange={setTask} />
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm whitespace-pre-line text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button onClick={() => void save()} disabled={busy}>
           Save

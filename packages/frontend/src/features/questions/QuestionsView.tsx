@@ -157,7 +157,7 @@ function QuestionEditor(props: { type: QuestionType; initial: QuestionBody; onSa
     <div className="flex flex-col gap-2 rounded-lg border-2 border-primary/40 p-3">
       <span className="text-xs font-semibold tracking-widest uppercase opacity-60">{QUESTION_LABELS[props.type]}</span>
       <QuestionFields type={props.type} value={body} onChange={setBody} />
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm whitespace-pre-line text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button onClick={() => void save()} disabled={busy}>
           Save

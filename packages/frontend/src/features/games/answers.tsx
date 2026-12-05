@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam, roundResultText } from "@/features/games/helpers";
+import { myTeam, roundResultText, useAnswersOpen } from "@/features/games/helpers";
+import { onColor } from "@/core/ui/colors";
+import { answerTotal } from "@/features/games/show-helpers";
 
 type AnswersView = ChoiceView | EstimateView | TextView;
 
@@ -30,7 +32,7 @@ export function AnswersHost(props: GameProps<AnswersView>) {
       <Question question={view.question} slot="Host" props={props} />
       {view.type === "choice" && view.options && <Options view={view} />}
       <p className="text-center">
-        {view.answeredCount} of {state.players.length} answered ·{" "}
+        {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered ·{" "}
         <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
       </p>
       <HostRoundControls {...props} revealLabel={view.type === "text" ? "Reveal (after judging)" : "Reveal"}>
@@ -61,7 +63,7 @@ export function AnswersScreen(props: GameProps<AnswersView>) {
         <div className="flex items-center gap-6 text-2xl">
           <Countdown deadline={view.deadline} serverNow={props.serverNow} big />
           <span>
-            {view.answeredCount} of {state.players.length} answered
+            {view.answeredCount} of {answerTotal(state, view.answeredCount)} answered
           </span>
         </div>
       )}
@@ -98,7 +100,7 @@ export function AnswersPlayer(props: GameProps<AnswersView>) {
   const { view, state, me, game } = props;
   const [input, setInput] = useState("");
   const team = myTeam(state, me);
-  const open = view.phase === "asking" && (!view.deadline || props.serverNow() < view.deadline);
+  const open = useAnswersOpen(view, props.serverNow);
   const answered = view.myAnswer !== undefined;
 
   function submit(value: string | number) {
@@ -137,7 +139,7 @@ export function AnswersPlayer(props: GameProps<AnswersView>) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
             />
-            <Button type="submit" size="lg" style={{ backgroundColor: team?.color }}>
+            <Button type="submit" size="lg" style={onColor(team?.color)}>
               Send
             </Button>
           </form>

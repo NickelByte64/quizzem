@@ -213,7 +213,7 @@ function ShowEditor({ show }: { show: ShowDoc }) {
 
 function SaveStatus({ pending, error }: { pending: boolean; error?: string }) {
   if (pending) return <span className="text-sm opacity-60">Saving…</span>;
-  if (error) return <span className="text-sm text-destructive">Not saved: {error}</span>;
+  if (error) return <span className="text-sm whitespace-pre-line text-destructive">Not saved: {error}</span>;
   return <span className="text-sm text-green-700">Saved ✓</span>;
 }
 

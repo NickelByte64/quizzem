@@ -5,6 +5,7 @@ import { cn } from "@/core/ui/utils";
 import { Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
 import { myTeam, playerName, teamById, useServerNow } from "@/features/games/helpers";
 import { isPictureReveal, revealWorth } from "@/features/games/reveal-helpers";
+import { onColor } from "@/core/ui/colors";
 
 /** Buzzer games: the buzzer quiz and the category board (same buzzer fields). */
 type BuzzView = BuzzerView | BoardView;
@@ -155,7 +156,7 @@ export function BuzzerStage(props: GameProps<BuzzView>) {
           <p className="animate-in zoom-in text-5xl font-black">Point to {stolen}!</p>
         ) : who && view.buzzer.status === "locked" ? (
           <>
-            <div className="animate-in zoom-in rounded-2xl px-12 py-5 text-center text-white" style={{ backgroundColor: who.team?.color }}>
+            <div className="animate-in zoom-in rounded-2xl px-12 py-5 text-center text-white" style={onColor(who.team?.color)}>
               <p className="text-6xl font-black">{who.name}</p>
               <p className="text-xl">
                 {who.team?.name}
@@ -210,7 +211,7 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
         disabled={!open || lockedOut || pressed}
         onPointerDown={buzz}
         className="size-64 touch-manipulation rounded-full text-4xl font-black tracking-widest text-white uppercase shadow-xl transition active:scale-95 disabled:opacity-30"
-        style={{ backgroundColor: team?.color ?? "#888" }}
+        style={onColor(team?.color ?? "#888")}
       >
         Buzz
       </button>

@@ -41,6 +41,16 @@ export function useServerNow(serverNow: () => number, ms: number | null = 200): 
   return now;
 }
 
+/**
+ * Whether answers can still be given: the round is asking and (if timed) the deadline hasn't passed. Ticks while a
+ * deadline runs, so inputs close on time, not only when the server's next message arrives.
+ */
+export function useAnswersOpen(view: { phase: string; deadline?: number }, serverNow: () => number): boolean {
+  const asking = view.phase === "asking";
+  const now = useServerNow(serverNow, asking && view.deadline ? 250 : null);
+  return asking && (!view.deadline || now < view.deadline);
+}
+
 export type MediaAction = "play" | "pause" | "restart";
 
 export { mediaUrl } from "@/core/api/media";

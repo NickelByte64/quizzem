@@ -122,7 +122,7 @@ function CategoryEditor(props: { initial: CategoryInput; onSave: (c: CategoryInp
         <TextInput value={value.emoji ?? ""} onChange={(emoji) => setValue({ ...value, emoji })} placeholder="Emoji" maxLength={8} className="w-20" />
         <TextInput value={value.name} onChange={(name) => setValue({ ...value, name })} placeholder="Name, e.g. Science" maxLength={40} className="flex-1" />
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm whitespace-pre-line text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button onClick={() => void save()} disabled={busy}>
           Save

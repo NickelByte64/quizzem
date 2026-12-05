@@ -12,3 +12,8 @@ export function gamePointsFor(state: ShowState, teamId: string): number {
 
 /** For the controls while not connected: dimmed and not clickable (taps would get lost). */
 export const offlineClass = (status: string) => (status === "open" ? undefined : "pointer-events-none opacity-50");
+
+/** "n of N answered": N counts connected players, plus anyone who answered and then dropped off. */
+export function answerTotal(state: ShowState, answeredCount: number): number {
+  return Math.max(answeredCount, state.players.filter((p) => p.connected).length);
+}

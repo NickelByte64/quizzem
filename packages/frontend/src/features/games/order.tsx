@@ -5,8 +5,9 @@ import { ItemButtons } from "@/core/ui/fields";
 import { move } from "@/core/ui/list-ops";
 import { cn } from "@/core/ui/utils";
 import { ArrangeHost, ArrangeScreen, Countdown, type GameProps, Question } from "@/features/games/common";
-import { myTeam, roundResultText } from "@/features/games/helpers";
+import { myTeam, roundResultText, useAnswersOpen } from "@/features/games/helpers";
 import { ItemCard } from "@/features/games/item-card";
+import { onColor } from "@/core/ui/colors";
 
 /** Order game ("Wann war das?"): put the shuffled items in the right order. */
 
@@ -70,7 +71,7 @@ export function OrderPlayer(props: GameProps<OrderView>) {
     setKey(`${view.round}:${count}`);
     setOrder(Array.from({ length: count }, (_, i) => i));
   }
-  const open = view.phase === "asking" && (!view.deadline || props.serverNow() < view.deadline);
+  const open = useAnswersOpen(view, props.serverNow);
   const mine = Array.isArray(view.myAnswer) ? view.myAnswer : undefined;
 
   if (view.phase === "ready" || !view.items) return <p className="m-auto text-xl opacity-70">Get ready…</p>;
@@ -103,7 +104,7 @@ export function OrderPlayer(props: GameProps<OrderView>) {
           {open && !mine && (
             <Button
               size="lg"
-              style={{ backgroundColor: team?.color }}
+              style={onColor(team?.color)}
               onClick={() => {
                 navigator.vibrate?.(40);
                 game("answer", { value: order, pressedAt: props.serverTime() });

@@ -4,6 +4,7 @@ import { categoryLabel, levelLabel } from "@/features/categories/use-categories"
 import { BuzzerHostControls, BuzzerPlayer, BuzzerStage } from "@/features/games/buzzer";
 import { type GameProps, Question } from "@/features/games/common";
 import { teamById } from "@/features/games/helpers";
+import { onColor } from "@/core/ui/colors";
 
 /** Category board: host picks a cell, it plays as a buzzer round, a correct answer earns the cell's points. */
 
@@ -25,7 +26,7 @@ function Grid(props: { state: ShowState; view: BoardView; size: "sm" | "md" | "l
               "flex items-center justify-center rounded px-2 text-center font-bold text-white",
               size === "lg" ? "h-20 text-2xl" : size === "md" ? "h-12 text-base" : "h-9 text-xs",
             )}
-            style={{ backgroundColor: category.color }}
+            style={onColor(category.color)}
           >
             {categoryLabel(category)}
           </div>
@@ -48,7 +49,7 @@ function Grid(props: { state: ShowState; view: BoardView; size: "sm" | "md" | "l
                   pickable && "cursor-pointer hover:scale-105 hover:bg-muted",
                   current && "animate-pulse ring-4 ring-foreground",
                 )}
-                style={team ? { backgroundColor: team.color, color: "white", borderColor: team.color } : { borderColor: category.color }}
+                style={team ? { ...onColor(team.color), borderColor: team.color } : { borderColor: category.color }}
               >
                 {cell.empty ? "–" : cell.points}
               </button>
@@ -66,11 +67,7 @@ function BoardScores({ state, view, big }: { state: ShowState; view: BoardView; 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {state.teams.map((team) => (
-        <span
-          key={team.id}
-          className={cn("rounded px-3 py-1 font-semibold text-white tabular-nums", big ? "text-2xl" : "text-sm")}
-          style={{ backgroundColor: team.color }}
-        >
+        <span key={team.id} className={cn("rounded px-3 py-1 font-semibold text-white tabular-nums", big ? "text-2xl" : "text-sm")} style={onColor(team.color)}>
           {team.name}:{" "}
           <span key={view.boardPoints[team.id]} className="inline-block animate-in zoom-in duration-500">
             {view.boardPoints[team.id] ?? 0}
@@ -87,7 +84,7 @@ function PickLabel({ view, big }: { view: BoardView; big?: boolean }) {
   const category = view.categories[view.pick.category];
   const cell = view.cells[view.pick.category]?.[view.pick.level - 1];
   return (
-    <p className={cn("rounded px-3 py-1 text-center font-semibold text-white", big ? "text-3xl" : "text-sm")} style={{ backgroundColor: category?.color }}>
+    <p className={cn("rounded px-3 py-1 text-center font-semibold text-white", big ? "text-3xl" : "text-sm")} style={onColor(category?.color)}>
       {categoryLabel(category)} · {levelLabel(view.pick.level)} · {cell?.points ?? 0} {cell?.points === 1 ? "point" : "points"}
     </p>
   );

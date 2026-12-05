@@ -7,6 +7,7 @@ import { GAME_UI } from "@/features/games/registry";
 import { cn } from "@/core/ui/utils";
 import { api, ApiError, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
+import { onColor } from "@/core/ui/colors";
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -78,7 +79,7 @@ function Scores({ teams, winnerTeamId }: { teams: FinalTeam[]; winnerTeamId?: st
   return (
     <span className="flex flex-wrap gap-2">
       {teams.map((t) => (
-        <span key={t.id} className="rounded px-2 py-1 text-sm font-semibold text-white" style={{ backgroundColor: t.color }}>
+        <span key={t.id} className="rounded px-2 py-1 text-sm font-semibold text-white" style={onColor(t.color)}>
           {t.id === winnerTeamId && "🏆 "}
           {t.name} {t.score}
         </span>

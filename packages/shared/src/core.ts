@@ -42,10 +42,21 @@ export const clampedInt = (fallback: number, min: number, max: number) =>
 /** Labels for list paths in messages: `games.1.config.questions.0` → `Game 2: Question 1`. */
 const LABELS: Record<string, string> = { teams: 'Team', games: 'Game', questions: 'Question', options: 'Option' };
 
-/** One readable message from a Zod error (its first issue), for the editor and API errors. */
+/** Problems listed in one message at most; the rest are counted. */
+const MAX_LISTED = 4;
+
+/**
+ * A readable message from a Zod error, for the editor and API errors: every problem on its own line, each with
+ * where it is ("Game 2: Question 3: needs a question."), so several mistakes can be fixed in one go.
+ */
 export function errorMessage(error: z.ZodError): string {
-  const issue = error.issues[0];
-  if (!issue) return 'Invalid input.';
+  const lines = [...new Set(error.issues.map(issueText))];
+  if (!lines.length) return 'Invalid input.';
+  const more = lines.length - MAX_LISTED;
+  return [...lines.slice(0, MAX_LISTED), ...(more > 0 ? [`(and ${more} more)`] : [])].join('\n');
+}
+
+function issueText(issue: z.core.$ZodIssue): string {
   const where: string[] = [];
   issue.path.forEach((key, i) => {
     const next = issue.path[i + 1];

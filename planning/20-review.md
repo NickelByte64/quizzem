@@ -304,7 +304,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Dependencies: not re-audited (the earlier result stands).
   - Also: a socket closed for flooding is logged once, not once per queued message.
 
-### C7. UX details – S each
+### C7. UX details – S each ✅
 - **Host page:** the PIN form flashes while connecting (`HostView.tsx:23-31`).
 - **Answer count:** "X of N answered" counts players who are offline.
 - **Answer inputs:** they stay open past the deadline until the next state arrives.
@@ -313,6 +313,14 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - **Contrast:** the yellow default team color has low contrast with white text.
 - **Editor errors:** one combined message instead of per-field errors.
 - **Not a finding:** the UI is English only (`lang="en"`). That's just a note.
+- **As built:**
+  - Host page: with a saved PIN it shows "Connecting…" and asks for the PIN only once the server says it's wrong (or locked out, with the message).
+  - Answer count: "n of N answered" counts connected players, plus anyone who answered and then dropped off (`answerTotal`).
+  - Answer inputs close at the deadline on the phone itself (`useAnswersOpen` ticks while a deadline runs).
+  - Host shortcuts (`core/ui/host-keys.ts`): Space = the round's next step (start, reveal, next round), ←/→ = game, 1–9 = round winner, 0 = nobody. Each key clicks the button marked `data-key`, so it does exactly what the button does; ignored while typing. A hint line shows on devices with a mouse. Round winner rather than game winner on the digits: it's the frequent action, and awarding a game stays a deliberate click.
+  - Screen: a fullscreen button (and the F key), hidden while in fullscreen.
+  - Contrast: text on team and category colors is white where it reaches 3:1, else near-black (`textOn` in `core/ui/colors.ts`), e.g. the default yellow and any light color picked in the editor.
+  - Editor errors: every problem is listed with where it is (up to four, then "and n more"), instead of only the first. Marking the field itself is not done.
 
 ---
 

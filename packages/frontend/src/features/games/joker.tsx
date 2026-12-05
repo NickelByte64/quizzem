@@ -3,6 +3,7 @@ import type { ShowClient } from "@/core/live/show-client";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { currentGame } from "@/features/games/show-helpers";
+import { onColor } from "@/core/ui/colors";
 
 /** Joker per team (show setting): double points or a stand-in on one game. */
 
@@ -21,7 +22,7 @@ export function JokerBanner({ state, big }: { state: ShowState; big?: boolean })
     <p
       key={team.id}
       className={cn("mx-auto mt-2 w-fit animate-in zoom-in-50 spin-in-6 rounded-lg px-4 py-1 font-bold text-white duration-700", big ? "text-3xl" : "text-sm")}
-      style={{ backgroundColor: team.color }}
+      style={onColor(team.color)}
     >
       🃏 {team.name} plays its joker: {JOKER_TEXT[kind]}
     </p>
