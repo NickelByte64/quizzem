@@ -98,6 +98,11 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
           </div>
         )}
       </header>
+      {state.saveProblem && (
+        <p role="alert" className="rounded bg-destructive px-3 py-2 text-sm font-semibold text-white">
+          ⚠ Not saved! {state.saveProblem}
+        </p>
+      )}
 
       {state.ended && (
         <Section title="Match ended">

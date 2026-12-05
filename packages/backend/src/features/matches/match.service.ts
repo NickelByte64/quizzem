@@ -52,7 +52,7 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
       await this.startMatch(await this.defaultShowId());
     }
     // Subscribe after loading: nothing to save yet.
-    this.show.onChange(() => this.scheduleSave());
+    this.show.onChange((persist) => persist && this.scheduleSave());
   }
 
   async beforeApplicationShutdown(): Promise<void> {
@@ -143,7 +143,13 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     const state = this.show.getState();
     this.saving = this.saving
       .then(() => this.matches.saveState(id, state))
-      .catch((err: unknown) => this.logger.error(`Saving match ${id} failed`, err as Error));
+      .then(() => this.show.setSaveProblem(undefined))
+      .catch((err: unknown) => {
+        this.logger.error(`Saving match ${id} failed`, err as Error);
+        // The match goes on in memory; the host should know a crash now would lose the latest changes.
+        const reason = err instanceof Error ? err.message : String(err);
+        this.show.setSaveProblem(`The match could not be saved (${reason}). It goes on, but a crash now would lose the latest changes. Is the disk full?`);
+      });
   }
 }
 

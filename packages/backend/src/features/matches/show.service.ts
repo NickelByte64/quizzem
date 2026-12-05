@@ -125,7 +125,10 @@ function jokerView(state: MatchState, joker: NonNullable<MatchState['joker']>): 
 export class ShowService {
   private readonly logger = new Logger(ShowService.name);
   private loaded?: MatchState;
-  private readonly listeners = new Set<() => void>();
+  /** `persist`: false for changes outside the match state (nothing to save, only to send). */
+  private readonly listeners = new Set<(persist: boolean) => void>();
+  /** Not part of the match state (never saved): see ShowState.saveProblem. */
+  private saveProblem?: string;
   private readonly timers = new Set<NodeJS.Timeout>();
   /** Unsaved per-round memory of the current game (see GameContext.scratch). */
   private scratch: Record<string, unknown> = {};
@@ -146,9 +149,16 @@ export class ShowService {
     this.changed();
   }
 
-  onChange(listener: () => void): () => void {
+  onChange(listener: (persist: boolean) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** The storage reports whether the last save worked (`undefined`) or what went wrong; the host sees it. */
+  setSaveProblem(problem: string | undefined): void {
+    if (problem === this.saveProblem) return;
+    this.saveProblem = problem;
+    this.changed(false);
   }
 
   // ---- players ----
@@ -346,6 +356,7 @@ export class ShowService {
       playback: state.playback ?? { playing: false, rev: 0 },
       ended: !!state.ended,
       ...(state.joker ? { joker: jokerView(state, state.joker) } : {}),
+      ...(viewer.role === 'host' && this.saveProblem ? { saveProblem: this.saveProblem } : {}),
     };
   }
 
@@ -415,10 +426,10 @@ export class ShowService {
   }
 
   /** Each listener on its own: a failing broadcast must not skip the save (and the other way round). */
-  private changed(): void {
+  private changed(persist = true): void {
     for (const listener of this.listeners) {
       try {
-        listener();
+        listener(persist);
       } catch (err) {
         this.logger.error('A state listener failed', err instanceof Error ? err.stack : String(err));
       }

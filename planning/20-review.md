@@ -154,9 +154,14 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Phones that buzzed in the last 150 ms stay on "Buzzed!" (`buzzer.tsx:178-183`).
 - **Fix:** on `load()`, re-arm timers from the saved deadlines (`memorizeEndsAt`, `buzzer.deadline`), and reset "pressed" on the phone when the server has no buzz from it.
 
-### B3. "Not saved" warning for the host – S
+### B3. "Not saved" warning for the host – S ✅
 - **Where:** `backend/src/features/matches/match.service.ts:140-147`. A failed save (disk full) is only logged.
 - **Fix:** a "Not saved!" banner in the host view.
+- **As built:**
+  - `MatchService.save()` reports each result to `ShowService.setSaveProblem()`: the error text on failure, `undefined` on success.
+  - The problem is kept outside the match state (never saved) and sent only to the host as `ShowState.saveProblem`. The host page shows a red "⚠ Not saved! …" line under its header until a save works again.
+  - Change listeners now get `persist`. Changes outside the match state, like this one, are only sent to the clients and don't trigger another save.
+  - 1 test (it runs for each database type). 139 backend tests pass. The banner was not tried with a real failed save.
 
 ### B4. Smaller images for the phones – M
 - **Where:** uploads are kept as they are, up to 100 MB (`media.service.ts:6`). Phones get the full file (`media.tsx:22`, `memorize.tsx:15`, the map).

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
 import { KnexMatchRepository } from './match.repository.js';
@@ -46,6 +47,21 @@ describe.each(DIALECTS)('MatchService (%s)', (dialect) => {
     expect(state.teams.find((t) => t.id === 'red')?.score).toBe(3);
     expect(state.players).toEqual([{ ...ann, connected: false }]);
     expect(show.hasPlayer(ann.id)).toBe(true);
+  });
+
+  it('tells the host when a save fails, and clears it after the next one works', async () => {
+    const { show, match } = await boot(db);
+    const fail = vi.spyOn(KnexMatchRepository.prototype, 'saveState').mockRejectedValueOnce(new Error('SQLITE_FULL: disk full'));
+    const errors = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    show.join('Ann', 'red');
+    await match.flush();
+    expect(show.viewFor({ role: 'host' }).saveProblem).toContain('SQLITE_FULL');
+    expect(show.viewFor({ role: 'screen' }).saveProblem).toBeUndefined();
+    show.join('Bob', 'red');
+    await match.flush();
+    expect(show.viewFor({ role: 'host' }).saveProblem).toBeUndefined();
+    fail.mockRestore();
+    errors.mockRestore();
   });
 
   it('saves changes on its own shortly after they happen', async () => {

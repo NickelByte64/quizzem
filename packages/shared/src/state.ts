@@ -82,6 +82,8 @@ export interface ShowState {
   ended: boolean;
   /** Missing: no jokers in this show. */
   joker?: JokerState;
+  /** Host only: the last save of the match failed (e.g. disk full); cleared by the next successful one. */
+  saveProblem?: string;
 }
 
 /** Who the receiving connection is. */
