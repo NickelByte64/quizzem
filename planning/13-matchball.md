@@ -19,8 +19,14 @@ Goal: the "Matchball" moment from the show. Everyone can see when the next game 
 ## Interaction with other plans
 - Joker (19): an unused "double points" joker raises what a team can still gain, so `decided` and match point must count it (see 19)
 
+## As built
+- `matchStatus()` returns `matchPointTeamIds`: teams whose win of the current game leaves every other team unable to catch up. Empty once decided, when the game has a winner, or after the match ended. In a tiebreak, every team on top has match point
+- "MATCHBALL <team>" badge in `GameHeader` (host, screen, phones); `sounds.matchPoint()` on the screen when a team gets match point
+- Host "Match" section: "End match now" / "Keep playing" once decided and games are left
+- No game list to grey out exists on host or screen, so that part went into the history instead: "Decided after game n of m", unplayed games greyed out. Computed from the saved games, so no `endedEarly` column was needed
+
 ## Steps
-- [ ] `matchPointTeamIds` in `matchStatus` (tests: 2 teams, 3 teams, several match points, tiebreak game)
-- [ ] Screen/host/phone badges + sound
-- [ ] "End match now" / "Keep playing" in the host banner
-- [ ] Greyed-out remaining games, `endedEarly` in history
+- [x] `matchPointTeamIds` in `matchStatus` (tests: 2 teams, 3 teams, several match points, tiebreak game)
+- [x] Screen/host/phone badges + sound
+- [x] "End match now" / "Keep playing" in the host banner
+- [x] Greyed-out remaining games, `endedEarly` in history

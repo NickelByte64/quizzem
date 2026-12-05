@@ -189,9 +189,22 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
 /** Schlag-den-Raab standings; on a tie at the end, pick a game to replay as tiebreak. */
 function MatchSection({ state, show }: { state: ShowState; show: ReturnType<typeof useShow> }) {
   const [tiebreak, setTiebreak] = useState(state.games[0]?.id ?? "");
+  // "Keep playing" hides the early-finish offer until the match is no longer decided (e.g. a new match).
+  const [keepPlaying, setKeepPlaying] = useState(false);
+  if (keepPlaying && !state.match.decided) setKeepPlaying(false);
+  const early = state.match.decided && !state.match.finished && !keepPlaying;
   return (
     <Section title={`Match · ${state.match.remainingPoints} points left`}>
       <MatchBanner state={state} />
+      {early && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Nobody can catch up anymore.</span>
+          <Button onClick={() => show.send("host:endMatch", {})}>End match now</Button>
+          <Button variant="outline" onClick={() => setKeepPlaying(true)}>
+            Keep playing
+          </Button>
+        </div>
+      )}
       {state.match.tie && (
         <div className="flex flex-wrap items-center gap-2">
           <span>Tiebreak with:</span>

@@ -4,6 +4,7 @@ import { LibraryNav } from "@/core/ui/host-page";
 import { PinForm } from "@/core/ui/pin-form";
 import { Button } from "@/core/ui/button";
 import { GAME_UI } from "@/features/games/registry";
+import { cn } from "@/core/ui/utils";
 import { api, ApiError } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
 
@@ -96,12 +97,21 @@ function Detail({ id, onDelete }: { id: string; onDelete: () => void }) {
   if (error) return <p className="text-destructive">{error}</p>;
   if (!detail) return <p className="opacity-60">Loading…</p>;
   const team = (teamId?: string) => detail.teams.find((t) => t.id === teamId);
+  // Ended early: decided before every game was played.
+  const regular = detail.games.filter((g) => !g.tiebreak);
+  const lastPlayed = regular.findLastIndex((g) => g.winnerTeamId);
+  const early = detail.winnerTeamId && regular.some((g) => !g.winnerTeamId) ? lastPlayed + 1 : 0;
   return (
     <div className="flex flex-col gap-3 border-t pt-3 text-sm">
+      {early > 0 && (
+        <p className="opacity-70">
+          Decided after game {early} of {regular.length}
+        </p>
+      )}
       <table className="w-full">
         <tbody>
           {detail.games.map((g, i) => (
-            <tr key={i} className="border-b last:border-0">
+            <tr key={i} className={cn("border-b last:border-0", !g.winnerTeamId && early > 0 && "opacity-40")}>
               <td className="py-1 pr-2 opacity-60">{g.tiebreak ? "TB" : i + 1}</td>
               <td className="py-1">{g.title}</td>
               <td className="py-1 opacity-60">{GAME_UI[g.type]?.label ?? g.type}</td>

@@ -16,6 +16,26 @@ export function GameHeader({ state, className }: { state: ShowState; className?:
       </p>
       <h2 className="font-heading text-3xl font-bold">{game.title}</h2>
       {game.description && <p className="mt-1 opacity-80">{game.description}</p>}
+      <MatchPoint state={state} />
+    </div>
+  );
+}
+
+/** "Matchball": winning this game decides the match for these teams. */
+export function MatchPoint({ state }: { state: ShowState }) {
+  const teams = state.teams.filter((t) => state.match.matchPointTeamIds?.includes(t.id));
+  if (teams.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap justify-center gap-2">
+      {teams.map((team) => (
+        <span
+          key={team.id}
+          className="animate-in zoom-in rounded-full px-3 py-0.5 text-sm font-black tracking-widest text-white uppercase duration-500"
+          style={{ backgroundColor: team.color }}
+        >
+          Matchball {team.name}
+        </span>
+      ))}
     </div>
   );
 }

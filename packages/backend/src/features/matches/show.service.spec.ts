@@ -78,6 +78,29 @@ describe('ShowService', () => {
       expect(matchStatus(show.getState())).toMatchObject({ decided: true, finished: false });
     });
 
+    it('match point: teams that decide the match by winning the current game', () => {
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual([]); // 0:0, 6 points left
+      show.setGame(2);
+      show.winGame('a'); // a: 3
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual([]); // the current game has a winner
+      show.setGame(1);
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a']); // a wins → 5, b can reach 1
+      show.setGame(0);
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a']); // a wins → 4, b can reach 2
+      show.winGame('b'); // 3:1
+      show.setGame(1);
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a']); // a → 5 vs 1; b → 3:3 is no match point
+    });
+
+    it('in a tiebreak every team on top has match point', () => {
+      for (const [game, team] of [[0, 'a'], [1, 'a'], [2, 'b']] as const) {
+        show.setGame(game);
+        show.winGame(team);
+      }
+      show.addTiebreak('g1');
+      expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a', 'b']);
+    });
+
     it('needs a tiebreak on a tie at the end, which then decides', () => {
       show.setGame(0);
       show.winGame('a'); // 1

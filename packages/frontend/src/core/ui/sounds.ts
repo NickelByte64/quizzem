@@ -58,6 +58,8 @@ export const sounds = {
   /** Countdown, last seconds. */
   tick: () => tone(1200, 0, 0.06, "square", 0.08),
   timeUp: () => tone(440, 0, 0.6, "triangle", 0.3),
+  /** A team has match point. */
+  matchPoint: () => [784, 0, 784, 1047].forEach((f, i) => f && tone(f, i * 0.14, 0.25, "square", 0.12)),
   /** A game was won. */
   game: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.4, "triangle")),
   /** The match is decided / over. */

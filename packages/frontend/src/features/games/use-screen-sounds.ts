@@ -30,6 +30,8 @@ export function useScreenSounds(state: ShowState | undefined, client: ShowClient
     if (state.ended && !before.ended) return sounds.fanfare();
     if (state.match.decided && !before.match.decided) return sounds.fanfare();
     if (state.games.some((g, i) => g.winnerTeamId && g.winnerTeamId !== before.games[i]?.winnerTeamId)) return sounds.game();
+    const newMatchPoint = state.match.matchPointTeamIds.some((id) => !before.match.matchPointTeamIds?.includes(id));
+    if (newMatchPoint) return sounds.matchPoint();
     if (state.currentGameIndex !== before.currentGameIndex) return;
 
     const now = state.current;

@@ -37,7 +37,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **10 Knex** – one schema + migrations for SQLite (app) and Postgres (web) → [10-knex.md](10-knex.md)
 - [x] **11 Categories** – category + difficulty per question, category board with points by level → [11-categories.md](11-categories.md)
 - [x] **12 Steal buzzer** – "Blamieren oder Kassieren": answer timer, wrong answer goes to the others; round points → [12-steal-buzzer.md](12-steal-buzzer.md)
-- [ ] **13 Matchball** – match point badge, "End match now" once decided → [13-matchball.md](13-matchball.md)
+- [x] **13 Matchball** – match point badge, "End match now" once decided → [13-matchball.md](13-matchball.md)
 - [ ] **14 Map guess** – "Wo liegt was?": tap the map, closest wins → [14-map-guess.md](14-map-guess.md)
 - [ ] **15 Order game** – put items in order on the phone → [15-order-game.md](15-order-game.md)
 - [ ] **16 Gradual reveal** – zoom/blur pictures, reversed audio, earlier buzz worth more → [16-gradual-reveal.md](16-gradual-reveal.md)

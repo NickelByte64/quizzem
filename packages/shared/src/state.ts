@@ -40,6 +40,8 @@ export interface MatchStatus {
   finished: boolean;
   /** Finished with several teams on top: a tiebreak game is needed. */
   tie: boolean;
+  /** "Matchball": teams that decide the match by winning the current game. */
+  matchPointTeamIds: string[];
 }
 
 /** Audio/video of the current question on the screen, controlled by the host. */

@@ -39,7 +39,7 @@ export function initialState(show: PlayableShow, players: Player[] = []): MatchS
   };
 }
 
-/** Schlag-den-Raab standings: who leads, is it decided, is it a tie. */
+/** Schlag-den-Raab standings: who leads, is it decided, is it a tie, who has match point. */
 export function matchStatus(state: MatchState): MatchStatus {
   const remainingPoints = state.games.filter((g) => !g.winnerTeamId).reduce((sum, g) => sum + g.points, 0);
   const sorted = [...state.teams].sort((a, b) => b.score - a.score);
@@ -47,7 +47,17 @@ export function matchStatus(state: MatchState): MatchStatus {
   const leaderTeamId = top && (!second || top.score > second.score) ? top.id : undefined;
   const finished = remainingPoints === 0;
   const decided = !!leaderTeamId && sorted.slice(1).every((t) => t.score + remainingPoints < top.score);
-  return { remainingPoints, leaderTeamId, decided, finished, tie: finished && !leaderTeamId };
+  return { remainingPoints, leaderTeamId, decided, finished, tie: finished && !leaderTeamId, matchPointTeamIds: matchPoints(state, remainingPoints, decided) };
+}
+
+/** Teams that can no longer be caught if they win the current game (none once decided or the game has a winner). */
+function matchPoints(state: MatchState, remainingPoints: number, decided: boolean): string[] {
+  const game = state.games[state.currentGameIndex];
+  if (decided || state.ended || !game || game.winnerTeamId) return [];
+  const left = remainingPoints - game.points;
+  return state.teams
+    .filter((team) => state.teams.every((other) => other.id === team.id || other.score + left < team.score + game.points))
+    .map((team) => team.id);
 }
 
 /**
