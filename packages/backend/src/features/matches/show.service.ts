@@ -69,6 +69,24 @@ function jokerBonus(state: MatchState, teamId: string, except?: MatchGame): numb
   return Math.max(0, ...state.games.filter((g) => g !== except && jokerGame(state, g)).map((g) => g.points));
 }
 
+const MEDIA_KINDS: ReadonlySet<unknown> = new Set(['image', 'audio', 'video']);
+
+/**
+ * Media refs carry the upload's file name (for the editor). Outside the host it can give the answer away
+ * ("eiffel-tower.jpg"), so it is dropped from every media ref in the view, wherever a game puts one.
+ */
+export function hideMediaNames<T>(view: T, viewer: Viewer): T {
+  if (viewer.role === 'host') return view;
+  const strip = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(strip);
+    if (!value || typeof value !== 'object') return value;
+    const entries = Object.entries(value);
+    const isMedia = 'id' in value && 'kind' in value && MEDIA_KINDS.has((value as { kind: unknown }).kind);
+    return Object.fromEntries(entries.filter(([key]) => !(isMedia && key === 'name')).map(([key, v]) => [key, strip(v)]));
+  };
+  return strip(view) as T;
+}
+
 /** Teams with their joker on `g`, for the game list. */
 function jokerTeams(state: MatchState, g: MatchGame): { jokerTeamIds?: string[] } {
   const ids = Object.entries(state.jokers ?? {}).filter(([, gameId]) => gameId === g.id).map(([teamId]) => teamId);
@@ -351,7 +369,7 @@ export class ShowService {
       players: state.players,
       games,
       currentGameIndex: state.currentGameIndex,
-      current: gameModule(game.type).view(this.context(game), viewer),
+      current: hideMediaNames(gameModule(game.type).view(this.context(game), viewer), viewer),
       match: matchStatus(state),
       playback: state.playback ?? { playing: false, rev: 0 },
       ended: !!state.ended,

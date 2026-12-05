@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { migrateState } from '../games/match-state.js';
-import { AppError, type PlayableShow, ShowService, initialState, matchStatus } from './show.service.js';
+import { AppError, type PlayableShow, ShowService, hideMediaNames, initialState, matchStatus } from './show.service.js';
 
 export const testShow: PlayableShow & { id: string } = {
   id: 'show',
@@ -284,5 +284,30 @@ describe('errors in timers and listeners', () => {
     expect(save).toHaveBeenCalledOnce();
     expect(errors).toHaveBeenCalledWith('A state listener failed', expect.stringContaining('broadcast broke'));
     errors.mockRestore();
+  });
+});
+
+describe('media file names', () => {
+  it('only the host sees them: they can give the answer away', () => {
+    const media = { id: 'm1', kind: 'image' as const, name: 'eiffel-tower.jpg' };
+    const show = new ShowService();
+    show.load(
+      initialState({
+        ...testShow,
+        games: [{ id: 'g1', title: 'Pics', type: 'buzzer', config: { questions: [{ prompt: 'Where?', answer: 'Paris', media }] } }],
+      }),
+    );
+    show.command({ role: 'host' }, { command: 'start' });
+    const text = (role: 'host' | 'screen' | 'player') => JSON.stringify(show.viewFor({ role }).current);
+    expect(text('host')).toContain('eiffel-tower.jpg');
+    expect(text('screen')).not.toContain('eiffel-tower.jpg');
+    expect(text('player')).not.toContain('eiffel-tower.jpg');
+    expect(text('player')).toContain('"id":"m1"');
+  });
+
+  it('strips names from media refs anywhere in a view, and nothing else', () => {
+    const view = { items: [{ text: 'A', media: { id: 'x', kind: 'audio', name: 'secret.mp3' } }], team: { id: 't', name: 'Red' } };
+    expect(hideMediaNames(view, { role: 'player' })).toEqual({ items: [{ text: 'A', media: { id: 'x', kind: 'audio' } }], team: { id: 't', name: 'Red' } });
+    expect(hideMediaNames(view, { role: 'host' })).toBe(view);
   });
 });

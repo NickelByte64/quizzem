@@ -168,10 +168,15 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - **Scenario:** a 6 MB photo to 15 phones is about 90 MB over Wi-Fi at the moment the question opens. Phones show the picture seconds apart.
 - **Fix:** keep a copy of about 1280 px at upload time for the phones. Preload the next question's media on the screen.
 
-### B5. Answers leak through media (game integrity) – S/M
+### B5. Answers leak through media (game integrity) – S/M (file name ✅)
 - **The file name goes to everyone:** the original file name is in every state message (`media.service.ts:21`). A file named `eiffel-tower.jpg` gives the answer away. Removing `name` for everyone except the host is cheap.
 - **The original is public during reveals:** blur, zoom, pixelate and reversed audio happen in the browser, and `/media/:id` serves the original. A player who opens the link sees the sharp picture.
 - **Fix:** serve a prepared version during the reveal, or accept that and say so.
+- **As built (file name only):**
+  - `hideMediaNames` in `show.service.ts` drops `name` from every media ref in the current game view for everyone except the host, wherever a game puts one (question, memorize stage, items, options).
+  - The host still sees names, for example on the media controls. Everyone else's frontend never showed them.
+  - 2 tests. 141 backend tests pass.
+  - **Still open:** the original file is public during reveals.
 
 ### B6. Acting as another player (security, fairness) – M
 - **Where:**
