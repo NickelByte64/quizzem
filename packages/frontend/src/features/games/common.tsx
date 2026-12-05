@@ -1,4 +1,4 @@
-import type { AnswerView, GameCommands, GameView, Me, QuestionView, ShowState } from "@quizzem/shared";
+import type { AnswerView, GameCommands, GameView, MatchView, Me, OrderView, QuestionView, ShowState } from "@quizzem/shared";
 import type { ReactNode } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
@@ -189,5 +189,77 @@ export function AnswerList(props: {
         );
       })}
     </ul>
+  );
+}
+
+/** Games where players arrange items on the phone (order, matching): the host's page. */
+export function ArrangeHost<V extends OrderView | MatchView>({
+  props,
+  question,
+  solutionLabel,
+  solution,
+  format,
+}: {
+  props: GameProps<V>;
+  question?: QuestionView;
+  solutionLabel: string;
+  solution: ReactNode;
+  format: (answer: AnswerView) => string;
+}) {
+  const { view, state } = props;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <RoundInfo state={state} view={view} />
+      <Question question={question} slot="Host" props={props} />
+      <p className="text-sm opacity-70">{solutionLabel}:</p>
+      {solution}
+      <p className="text-center">
+        {view.answeredCount} of {state.players.length} answered ·{" "}
+        <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
+      </p>
+      <div className="w-full">
+        <HostRoundControls {...props} />
+      </div>
+      <AnswerList state={state} answers={view.answers} format={format} />
+    </div>
+  );
+}
+
+/** The same games on the TV: the items while asking (`board`), then the solution and everyone's score. */
+export function ArrangeScreen<V extends OrderView | MatchView>({
+  props,
+  board,
+  solution,
+  format,
+}: {
+  props: GameProps<V>;
+  board: ReactNode;
+  solution: ReactNode;
+  format: (answer: AnswerView) => string;
+}) {
+  const { view, state } = props;
+  if (view.phase === "ready") return <RoundInfo state={state} view={view} />;
+  return (
+    <div className="flex w-full flex-col items-center gap-6">
+      <RoundInfo state={state} view={view} />
+      <Question question={view.question} slot="Screen" props={props} />
+      {view.phase === "asking" && (
+        <>
+          <div className="flex items-center gap-6 text-2xl">
+            <Countdown deadline={view.deadline} serverNow={props.serverNow} big />
+            <span>
+              {view.answeredCount} of {state.players.length} answered
+            </span>
+          </div>
+          {board}
+        </>
+      )}
+      {view.phase === "revealed" && (
+        <>
+          {solution}
+          <AnswerList state={state} answers={view.answers} format={format} big />
+        </>
+      )}
+    </div>
   );
 }

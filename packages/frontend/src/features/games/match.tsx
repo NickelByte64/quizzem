@@ -2,8 +2,8 @@ import type { AnswerView, MatchView } from "@quizzem/shared";
 import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
-import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam } from "@/features/games/helpers";
+import { ArrangeHost, ArrangeScreen, Countdown, type GameProps, Question } from "@/features/games/common";
+import { myTeam, roundResultText } from "@/features/games/helpers";
 import { ItemCard } from "@/features/games/item-card";
 
 /** Matching game ("Zuordnen"): pair each left item with a right item. */
@@ -52,51 +52,21 @@ function Columns({ view, big }: { view: MatchView; big?: boolean }) {
 }
 
 export function MatchHost(props: GameProps<MatchView>) {
-  const { view, state } = props;
+  const { view } = props;
   return (
-    <div className="flex flex-col items-center gap-3">
-      <RoundInfo state={state} view={view} />
-      <Question question={view.question} slot="Host" props={props} />
-      <p className="text-sm opacity-70">Right pairs{view.partial ? " · every team scores a point per correct pair" : ""}:</p>
-      <Solution view={view} />
-      <p className="text-center">
-        {view.answeredCount} of {state.players.length} answered ·{" "}
-        <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
-      </p>
-      <div className="w-full">
-        <HostRoundControls {...props} />
-      </div>
-      <AnswerList state={state} answers={view.answers} format={formatMatch(view)} />
-    </div>
+    <ArrangeHost
+      props={props}
+      question={view.question}
+      solutionLabel={`Right pairs${view.partial ? " · every team scores a point per correct pair" : ""}`}
+      solution={<Solution view={view} />}
+      format={formatMatch(view)}
+    />
   );
 }
 
 export function MatchScreen(props: GameProps<MatchView>) {
-  const { view, state } = props;
-  if (view.phase === "ready") return <RoundInfo state={state} view={view} />;
-  return (
-    <div className="flex w-full flex-col items-center gap-6">
-      <RoundInfo state={state} view={view} />
-      <Question question={view.question} slot="Screen" props={props} />
-      {view.phase === "asking" && (
-        <>
-          <div className="flex items-center gap-6 text-2xl">
-            <Countdown deadline={view.deadline} serverNow={props.serverNow} big />
-            <span>
-              {view.answeredCount} of {state.players.length} answered
-            </span>
-          </div>
-          <Columns view={view} big />
-        </>
-      )}
-      {view.phase === "revealed" && (
-        <>
-          <Solution view={view} big />
-          <AnswerList state={state} answers={view.answers} format={formatMatch(view)} big />
-        </>
-      )}
-    </div>
-  );
+  const { view } = props;
+  return <ArrangeScreen props={props} board={<Columns view={view} big />} solution={<Solution view={view} big />} format={formatMatch(view)} />;
 }
 
 /** Tap a left item, then a right item, to pair them. Tap a paired item again to undo. */
@@ -154,7 +124,7 @@ export function MatchPlayer(props: GameProps<MatchView>) {
         <Solution view={view} />
         <p className="text-lg font-semibold">
           {mineScore !== undefined ? `You had ${mineScore} of ${count} right. ` : ""}
-          {resultText(props)}
+          {roundResultText(props)}
         </p>
       </div>
     );
@@ -206,10 +176,4 @@ export function MatchPlayer(props: GameProps<MatchView>) {
       </p>
     </div>
   );
-}
-
-function resultText({ view, state, me }: GameProps<MatchView>): string {
-  const winner = state.teams.find((t) => t.id === view.results[view.round]);
-  if (!winner) return "Nobody wins this round.";
-  return winner.id === myTeam(state, me)?.id ? "Your team wins this round!" : `${winner.name} wins this round.`;
 }

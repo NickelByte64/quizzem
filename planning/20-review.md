@@ -267,10 +267,11 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - A short one would cover: setup, dev URLs, the dev PIN in `.env.development`, the data dir, `pnpm app` and tests.
 - **As built:** a root `README.md` (game night steps, data folder, dev setup and URLs, checks, packages, environment variables) and short backend/frontend READMEs that describe their folders and point to it. Prettier now accepts CRLF files too (`endOfLine: auto`), as Git on Windows checks them out that way.
 
-### C4. Duplicated frontend code – S
+### C4. Duplicated frontend code – S ✅
 - `resultText` is copied in `answers.tsx:160`, `order.tsx:150`, `match.tsx:212` and `map.tsx:131`.
 - `OrderHost` and `MatchHost` are nearly the same.
 - Move both into `common.tsx`.
+- **As built:** one `roundResultText` in `helpers.ts` (used by answers, order, matching and map), and `ArrangeHost` / `ArrangeScreen` in `common.tsx` for the order and matching games (each passes its own solution, item board and score text). Also `buttonVariants` moved to `button-variants.ts`, so the frontend lint has no warnings left.
 
 ### C5. Performance details – S each
 - **Bundle:** one 486 KB chunk (149 KB gzipped), served without compression, so phones also load the editor. Fix: gzip/brotli, and `lazy()` for the `/host/*` editor pages.

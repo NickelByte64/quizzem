@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam, playerName, teamById } from "@/features/games/helpers";
+import { myTeam, playerName, roundResultText, teamById } from "@/features/games/helpers";
 import { type MapPin, MapImage } from "@/features/games/map-image";
 
 /** Map guess ("Wo liegt was?"): everyone taps a spot on the map, the closest tap wins. */
@@ -115,15 +115,17 @@ export function MapPlayer(props: GameProps<MapView>) {
         )}
       </div>
       <p className="text-lg font-semibold">
-        {revealed ? resultText(props) : mine ? "Answer locked in." : open ? (spot ? "Move the pin or lock it in." : "Tap the map.") : "Answers are closed."}
+        {revealed
+          ? roundResultText(props)
+          : mine
+            ? "Answer locked in."
+            : open
+              ? spot
+                ? "Move the pin or lock it in."
+                : "Tap the map."
+              : "Answers are closed."}
       </p>
       {revealed && <AnswerList state={state} answers={view.answers} format={formatMap} />}
     </div>
   );
-}
-
-function resultText({ view, state, me }: GameProps<MapView>): string {
-  const winner = state.teams.find((t) => t.id === view.results[view.round]);
-  if (!winner) return "Nobody wins this round.";
-  return winner.id === myTeam(state, me)?.id ? "Your team wins this round!" : `${winner.name} wins this round.`;
 }

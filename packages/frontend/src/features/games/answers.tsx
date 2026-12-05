@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
 import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam } from "@/features/games/helpers";
+import { myTeam, roundResultText } from "@/features/games/helpers";
 
 type AnswersView = ChoiceView | EstimateView | TextView;
 
@@ -145,16 +145,9 @@ export function AnswersPlayer(props: GameProps<AnswersView>) {
       )}
 
       <p className="text-lg font-semibold">
-        {view.phase === "revealed" ? resultText(props) : answered ? "Answer locked in." : open ? "" : "Answers are closed."}
+        {view.phase === "revealed" ? roundResultText(props) : answered ? "Answer locked in." : open ? "" : "Answers are closed."}
       </p>
       {view.phase === "revealed" && view.type !== "choice" && <AnswerList state={state} answers={view.answers} format={format(view)} />}
     </div>
   );
-}
-
-function resultText({ view, state, me }: GameProps<AnswersView>): string {
-  const winner = state.teams.find((t) => t.id === view.results[view.round]);
-  const mine = myTeam(state, me);
-  if (!winner) return "Nobody wins this round.";
-  return winner.id === mine?.id ? "Your team wins this round!" : `${winner.name} wins this round.`;
 }

@@ -1,4 +1,4 @@
-import type { Me, ShowState, Team } from "@quizzem/shared";
+import type { Me, RoundsView, ShowState, Team } from "@quizzem/shared";
 import { useEffect, useRef, useState } from "react";
 
 export function teamById(state: ShowState, teamId: string | null | undefined): Team | undefined {
@@ -12,6 +12,13 @@ export function playerName(state: ShowState, playerId: string): string {
 export function myTeam(state: ShowState, me: Me): Team | undefined {
   const player = state.players.find((p) => p.id === me.playerId);
   return teamById(state, player?.teamId);
+}
+
+/** On the phone after a round: who won it, from the player's point of view. */
+export function roundResultText({ view, state, me }: { view: RoundsView; state: ShowState; me: Me }): string {
+  const winner = teamById(state, view.results[view.round]);
+  if (!winner) return "Nobody wins this round.";
+  return winner.id === myTeam(state, me)?.id ? "Your team wins this round!" : `${winner.name} wins this round.`;
 }
 
 /**
