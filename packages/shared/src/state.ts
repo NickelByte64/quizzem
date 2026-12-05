@@ -49,6 +49,8 @@ export interface Playback {
   playing: boolean;
   /** Bumped on "restart": the screen jumps back to the start. */
   rev: number;
+  /** Stop after this many seconds (snippets reveal). */
+  stopAt?: number;
 }
 
 /** What a client sees: a per-role view of the match (no answers before they are revealed). */

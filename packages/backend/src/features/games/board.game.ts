@@ -1,6 +1,6 @@
 import { type BoardCell, type BoardConfig, type BoardView, type BuzzerConfig, DEFAULT_LEVEL_POINTS, LEVELS, categorySchema } from '@quizzem/shared';
 import { AppError, parseOrThrow } from '../../core/errors/app-error.js';
-import { type BuzzerPlay, buzzerGame, buzzerRules } from './buzzer.game.js';
+import { type BuzzerPlay, buzzerGame, buzzerRules, revealView, startReveal } from './buzzer.game.js';
 import { int, list, obj, questions as readQuestions } from './config.js';
 import type { GameContext, GameModule } from './engine.js';
 
@@ -94,8 +94,12 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       play.picks = play.picks.slice(0, play.round);
       play.picks[play.round] = pick;
       buzzer.host.start!(ctx, {});
+      // The buzzer quiz starts the reveal of `questions[round]`; the board's question is the picked cell's.
+      startReveal(play, questionAt(ctx.config, pick), ctx.now());
     },
     openBuzzer: (ctx, data) => buzzer.host.openBuzzer!(ctx, data),
+    revealAll: (ctx, data) => buzzer.host.revealAll!(ctx, data),
+    nextSnippet: (ctx, data) => buzzer.host.nextSnippet!(ctx, data),
     closeBuzzer: (ctx, data) => buzzer.host.closeBuzzer!(ctx, data),
     judge: (ctx, data) => buzzer.host.judge!(ctx, data),
     reveal(ctx, data) {
@@ -138,7 +142,14 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       cells,
       ...(pick ? { pick } : {}),
       boardPoints: points,
-      question: q ? { prompt: q.prompt, media: q.media, answer: host || play.phase === 'revealed' ? q.answer : undefined } : undefined,
+      question: q
+        ? {
+            prompt: q.prompt,
+            media: q.media,
+            answer: host || play.phase === 'revealed' ? q.answer : undefined,
+            ...(play.gradual ? { reveal: revealView(play, 0) } : {}),
+          }
+        : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,
       answerSec: config.answerSec,

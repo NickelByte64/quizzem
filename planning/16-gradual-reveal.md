@@ -22,9 +22,20 @@ On the show: "Musik rückwärts" (name a song played backwards), "Tiere", "Autos
 - Only buzzer questions (and so the board) get reveals; choice/estimate can come later
 - No video reveals (reversing video in the browser is unreliable)
 
+## As built
+- Buzzer question `reveal: { kind, seconds, steps }` (`REVEAL_KINDS`); the schema checks it fits the media (picture reveals need an image, `reverse`/`snippets` an audio file)
+- `play.gradual` copies the reveal when the round starts. Pictures run on the server clock (`startedAt` + `elapsedMs`), pause when a buzz is decided and resume when the buzzer reopens; "Show whole picture" (`revealAll`), a correct answer and "Reveal" finish it
+- Snippets: the host's `nextSnippet` plays the next length; `Playback.stopAt` makes the screen stop the audio there
+- Early points: `BuzzerConfig.earlyPoints` (0 = off). A correct answer to a revealed question is worth `max(1, ceil(max × part hidden))`, with snippets `max − (snippets − 1)`. Reversed audio has no progress, so it counts 1. Uses the round points from 12
+- The board plays picture/audio reveals too (the picked cell's question), always with the cell's points
+- Screen: zoom (CSS scale 8× → 1×), blur (40 px → 0), pixelate (canvas, blocky for a while); reversed audio decoded and reversed with the Web Audio API, following play/pause/restart; "Worth n points" on screen, host and phones
+- Phones show "Watch the screen" instead of the picture while a reveal runs
+- Fix on the way: the React Compiler memoized `serverNow()` in render, so timer-only re-renders showed a stale time (a frozen zoom, and the physical game's stopwatch). `useServerNow()` keeps the time in state; `Countdown`, the reveal, "Worth" and the stopwatch use it
+
 ## Steps
-- [ ] Shared: `reveal` on buzzer questions, `startedAt`/paused time in the view
-- [ ] Backend: reveal clock, pause on buzz, points by time
-- [ ] Screen effects (zoom, blur, pixelate), reverse audio, snippets
-- [ ] Editor + preview
-- [ ] Tests: pause/resume, points by time
+- [x] Shared: `reveal` on buzzer questions, `startedAt`/paused time in the view
+- [x] Backend: reveal clock, pause on buzz, points by time
+- [x] Screen effects (zoom, blur, pixelate), reverse audio, snippets
+- [x] Editor: reveal select (+ seconds / snippet lengths) per buzzer question, early points per game
+- [ ] Preview button in the editor (not built; start a test match to see a reveal)
+- [x] Tests: pause/resume, points by time

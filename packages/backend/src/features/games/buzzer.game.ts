@@ -1,4 +1,4 @@
-import type { Buzzer, BuzzerConfig, BuzzerRules, BuzzerView } from '@quizzem/shared';
+import { type Buzzer, type BuzzerConfig, type BuzzerQuestion, type BuzzerRules, type BuzzerView, PICTURE_REVEALS, type RevealView } from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, int, obj, questions as readQuestions, winRule } from './config.js';
 import { type GameContext, type GameModule, pressTime, roundsView, setRoundResult } from './engine.js';
@@ -16,10 +16,70 @@ export function buzzerRules(c: Raw): BuzzerRules {
   return { answerSec: int(c.answerSec, wrong === 'steal' ? 5 : 0, 0, 60), wrong };
 }
 
+/** A gradual reveal in progress (copied from the question when the round starts). */
+export type GradualPlay = Omit<RevealView, 'earlyPoints'>;
+
 export interface BuzzerPlay extends RoundsPlay {
   buzzer: Buzzer;
   lockedTeams: string[];
   openedAt: number;
+  gradual?: GradualPlay;
+}
+
+/** Starts the question's gradual reveal, if it has one (pictures run on their own; snippets wait for the host). */
+export function startReveal(play: BuzzerPlay, q: BuzzerQuestion | undefined, now: number): void {
+  const reveal = q?.reveal;
+  play.gradual = reveal
+    ? {
+        kind: reveal.kind,
+        seconds: reveal.seconds,
+        steps: reveal.steps,
+        elapsedMs: 0,
+        snippet: 0,
+        done: false,
+        ...(PICTURE_REVEALS.includes(reveal.kind) ? { startedAt: now } : {}),
+      }
+    : undefined;
+}
+
+/** Pauses a running picture reveal (someone is answering). */
+function pauseReveal(play: BuzzerPlay, now: number): void {
+  const g = play.gradual;
+  if (!g?.startedAt) return;
+  g.elapsedMs = Math.min(g.seconds * 1000, g.elapsedMs + now - g.startedAt);
+  g.startedAt = undefined;
+}
+
+/** Resumes a paused picture reveal (the buzzer reopens). */
+function resumeReveal(play: BuzzerPlay, now: number): void {
+  const g = play.gradual;
+  if (!g || g.done || g.startedAt || !PICTURE_REVEALS.includes(g.kind) || g.elapsedMs >= g.seconds * 1000) return;
+  g.startedAt = now;
+}
+
+function finishReveal(play: BuzzerPlay): void {
+  if (!play.gradual) return;
+  play.gradual.startedAt = undefined;
+  play.gradual.elapsedMs = play.gradual.seconds * 1000;
+  play.gradual.done = true;
+}
+
+/**
+ * What a correct answer is worth now: `max` points at the start, down to 1 when everything is shown.
+ * Pictures: by the time shown; snippets: by the snippets played. Other questions: 1.
+ */
+export function revealPoints(play: BuzzerPlay, max: number, now: number): number {
+  const g = play.gradual;
+  if (!g || max <= 1) return 1;
+  if (g.kind === 'snippets') return Math.max(1, max - Math.max(0, g.snippet - 1));
+  if (!PICTURE_REVEALS.includes(g.kind)) return 1;
+  const shown = Math.min(1, (g.elapsedMs + (g.startedAt ? now - g.startedAt : 0)) / (g.seconds * 1000));
+  return Math.max(1, Math.ceil(max * (1 - shown)));
+}
+
+/** The reveal as clients see it. */
+export function revealView(play: BuzzerPlay, earlyPoints: number): RevealView | undefined {
+  return play.gradual ? { ...play.gradual, done: play.gradual.done || play.phase === 'revealed', earlyPoints } : undefined;
 }
 
 type Ctx = GameContext<BuzzerConfig, BuzzerPlay>;
@@ -35,6 +95,7 @@ function open(ctx: Ctx): void {
   ctx.scratch.deciding = false;
   ctx.play.buzzer = { status: 'open' };
   ctx.play.openedAt = ctx.now();
+  resumeReveal(ctx.play, ctx.now());
 }
 
 function decide(ctx: Ctx): void {
@@ -43,6 +104,7 @@ function decide(ctx: Ctx): void {
   const [first, second] = [...pending(ctx)].sort((a, b) => a[1] - b[1]);
   pending(ctx).clear();
   if (!first || ctx.play.buzzer.status !== 'open') return;
+  pauseReveal(ctx.play, ctx.now());
   const ms = ctx.config.answerSec * 1000;
   ctx.play.buzzer = {
     status: 'locked',
@@ -88,20 +150,35 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
   normalizeConfig(raw) {
     const c = obj(raw);
     const questions = readQuestions('buzzer', c.questions);
-    return { questions, ...buzzerRules(c), winRule: winRule(c.winRule, questions.length || null) };
+    const earlyPoints = int(c.earlyPoints, 0, 0, 10);
+    return { questions, ...buzzerRules(c), earlyPoints, winRule: winRule(c.winRule, questions.length || null, earlyPoints > 1 ? questions.length * earlyPoints : undefined) };
   },
   rounds,
   initialPlay: () => ({ round: 0, phase: 'ready', results: [], buzzer: { status: 'closed' }, lockedTeams: [], openedAt: 0 }),
   resetRound(play) {
     play.buzzer = { status: 'closed' };
     play.lockedTeams = [];
+    play.gradual = undefined;
   },
   host: {
     start(ctx) {
       if (ctx.play.phase !== 'ready') throw new AppError('Round already started.');
       ctx.play.phase = 'asking';
       ctx.play.lockedTeams = [];
+      startReveal(ctx.play, ctx.config.questions[ctx.play.round], ctx.now());
       open(ctx);
+    },
+    revealAll(ctx) {
+      if (!ctx.play.gradual) throw new AppError('This question has no gradual reveal.');
+      finishReveal(ctx.play);
+    },
+    nextSnippet(ctx) {
+      const g = ctx.play.gradual;
+      if (g?.kind !== 'snippets') throw new AppError('This question has no snippets.');
+      if (ctx.play.phase !== 'asking') throw new AppError('Start the round first.');
+      if (g.snippet < g.steps.length) g.snippet += 1;
+      const rev = (ctx.match.playback?.rev ?? 0) + 1;
+      ctx.match.playback = { playing: true, rev, stopAt: g.steps[g.snippet - 1] };
     },
     openBuzzer(ctx) {
       if (ctx.play.phase !== 'asking') throw new AppError('Start the round first.');
@@ -118,10 +195,16 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
       if (!data?.correct) return wrongAnswer(ctx);
       ctx.scratch.answerToken = undefined;
       ctx.play.buzzer = { status: 'closed', playerId: buzzer.playerId };
-      setRoundResult(ctx.play, ctx.teamOf(buzzer.playerId) ?? null);
+      const teamId = ctx.teamOf(buzzer.playerId) ?? null;
+      const early = 'earlyPoints' in ctx.config ? ctx.config.earlyPoints : 0;
+      // Gradual reveal with early points: the answer is worth more the less was shown.
+      const points = teamId && early > 1 && ctx.play.gradual ? { [teamId]: revealPoints(ctx.play, early, ctx.now()) } : undefined;
+      finishReveal(ctx.play);
+      setRoundResult(ctx.play, teamId, points);
     },
     reveal(ctx) {
       ctx.scratch.answerToken = undefined;
+      finishReveal(ctx.play);
       ctx.play.buzzer = { status: 'closed' };
       if (ctx.play.results.length <= ctx.play.round) setRoundResult(ctx.play, null);
       ctx.play.phase = 'revealed';
@@ -149,7 +232,12 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
       ...roundsView(ctx, rounds(config)),
       question:
         q && shown
-          ? { prompt: q.prompt, media: q.media, answer: host || play.phase === 'revealed' ? q.answer : undefined }
+          ? {
+              prompt: q.prompt,
+              media: q.media,
+              answer: host || play.phase === 'revealed' ? q.answer : undefined,
+              ...(play.gradual ? { reveal: revealView(play, config.earlyPoints) } : {}),
+            }
           : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,

@@ -187,6 +187,75 @@ describe('buzzer: steal rule and answer timer', () => {
   });
 });
 
+describe('buzzer: gradual reveal', () => {
+  const image = { id: 'img', kind: 'image' as const };
+  const audio = { id: 'aud', kind: 'audio' as const };
+  const zoom = { prompt: 'What animal?', answer: 'Cat', media: image, reveal: { kind: 'zoom', seconds: 10 } };
+  const snippets = { prompt: 'Which song?', answer: 'X', media: audio, reveal: { kind: 'snippets', steps: [1, 3, 8] } };
+
+  function buzz(s: ReturnType<typeof setup>, playerId: string) {
+    s.player(playerId, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+  }
+
+  it('checks that the reveal fits the media', () => {
+    expect(() => setup('buzzer', { questions: [{ ...zoom, media: audio }] })).toThrow('needs an image');
+    expect(() => setup('buzzer', { questions: [{ ...snippets, media: image }] })).toThrow('needs an audio');
+  });
+
+  it('runs the picture reveal on the server clock, pauses while someone answers', () => {
+    const s = setup('buzzer', { questions: [zoom, zoom] });
+    s.host('start');
+    expect(s.view<BuzzerView>('screen').question?.reveal).toMatchObject({ kind: 'zoom', seconds: 10, elapsedMs: 0, startedAt: Date.now(), done: false });
+    vi.advanceTimersByTime(2000);
+    buzz(s, s.ann); // paused 2150 ms in
+    expect(s.view<BuzzerView>().question?.reveal).toMatchObject({ elapsedMs: 2000 + BUZZ_WINDOW_MS, startedAt: undefined });
+    vi.advanceTimersByTime(5000);
+    s.host('judge', { correct: false }); // reopens: runs again
+    expect(s.view<BuzzerView>().question?.reveal?.startedAt).toBe(Date.now());
+    s.host('revealAll');
+    expect(s.view<BuzzerView>().question?.reveal).toMatchObject({ elapsedMs: 10_000, done: true });
+  });
+
+  it('early points: a correct answer is worth more the less was shown', () => {
+    const s = setup('buzzer', { questions: [zoom, zoom], earlyPoints: 3, winRule: { kind: 'firstTo', rounds: 5 } });
+    s.host('start');
+    vi.advanceTimersByTime(2000); // 20 % shown → 3 points
+    buzz(s, s.ann);
+    s.host('judge', { correct: true });
+    expect(s.view<BuzzerView>()).toMatchObject({ points: { a: 3, b: 0 } });
+    expect(s.view<BuzzerView>().question?.reveal?.done).toBe(true);
+    s.host('next');
+    s.host('start');
+    vi.advanceTimersByTime(7000); // 70 % → 1 point
+    buzz(s, s.bob);
+    s.host('judge', { correct: true });
+    expect(s.view<BuzzerView>()).toMatchObject({ points: { a: 3, b: 1 } });
+  });
+
+  it('snippets: the host plays longer parts; fewer points per snippet', () => {
+    const s = setup('buzzer', { questions: [snippets], earlyPoints: 3 });
+    s.host('start');
+    s.host('nextSnippet');
+    expect(s.show.viewFor({ role: 'screen' }).playback).toMatchObject({ playing: true, stopAt: 1 });
+    s.host('nextSnippet');
+    expect(s.show.viewFor({ role: 'screen' }).playback).toMatchObject({ stopAt: 3 });
+    buzz(s, s.ann);
+    s.host('judge', { correct: true }); // after 2 snippets → 2 points
+    expect(s.view<BuzzerView>().points).toEqual({ a: 2, b: 0 });
+  });
+
+  it("works on the board (the picked cell's reveal, cell points)", () => {
+    const sci = { id: 'cat-science', name: 'Science', color: '#2563eb' };
+    const s = setup('board', { categories: [sci], points: [10, 20, 30], questions: [{ ...zoom, categoryId: sci.id, level: 1 }] });
+    s.host('pick', { category: 0, level: 1 });
+    expect(s.view<BoardView>('screen').question?.reveal).toMatchObject({ kind: 'zoom', done: false });
+    buzz(s, s.bob);
+    s.host('judge', { correct: true });
+    expect(s.view<BoardView>().boardPoints).toEqual({ a: 0, b: 10 });
+  });
+});
+
 describe('multiple choice', () => {
   const config = {
     timeLimitSec: 10,

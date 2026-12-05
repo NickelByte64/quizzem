@@ -1,4 +1,4 @@
-import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, OrderQuestion, Point, TextQuestion } from './questions.js';
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, OrderQuestion, Point, RevealKind, TextQuestion } from './questions.js';
 import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
@@ -24,6 +24,8 @@ export interface BuzzerRules {
 export interface BuzzerConfig extends BuzzerRules {
   /** Empty: the host asks verbally, rounds are unlimited. */
   questions: BuzzerQuestion[];
+  /** Questions with a gradual reveal: a correct answer is worth up to this many points, fewer the more was shown. 0 = off (1 per round). */
+  earlyPoints: number;
   winRule: WinRule;
 }
 
@@ -125,9 +127,27 @@ export interface RoundsView {
   winRule: WinRule;
 }
 
+/** A gradual reveal in progress (see `Reveal`). */
+export interface RevealView {
+  kind: RevealKind;
+  seconds: number;
+  steps: number[];
+  /** Picture reveals: time shown so far while paused; plus `now - startedAt` while running. */
+  elapsedMs: number;
+  /** Set while the reveal runs (server clock). */
+  startedAt?: number;
+  /** Snippets played so far. */
+  snippet: number;
+  /** Everything is shown (answered, revealed or "show all"). */
+  done: boolean;
+  /** Max points for a correct answer (0 = off). */
+  earlyPoints: number;
+}
+
 export interface QuestionView {
   prompt: string;
   media?: MediaRef;
+  reveal?: RevealView;
   /** Host always; everyone else once revealed. Text answers for choice: the option text. */
   answer?: string;
 }
@@ -260,6 +280,10 @@ export interface GameCommands {
   timerStart: Empty;
   timerStop: Empty;
   timerReset: Empty;
+  /** Gradual reveal: show the whole picture now. */
+  revealAll: Empty;
+  /** Snippets reveal: play the next, longer part of the audio. */
+  nextSnippet: Empty;
   /** Board: play this cell (moves on from a finished round). */
   pick: { category: number; level: number };
   // player

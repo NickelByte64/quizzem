@@ -40,7 +40,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **13 Matchball** – match point badge, "End match now" once decided → [13-matchball.md](13-matchball.md)
 - [x] **14 Map guess** – "Wo liegt was?": tap the map, closest wins → [14-map-guess.md](14-map-guess.md)
 - [x] **15 Order game** – put items in order on the phone → [15-order-game.md](15-order-game.md)
-- [ ] **16 Gradual reveal** – zoom/blur pictures, reversed audio, earlier buzz worth more → [16-gradual-reveal.md](16-gradual-reveal.md)
+- [x] **16 Gradual reveal** – zoom/blur pictures, reversed audio, earlier buzz worth more → [16-gradual-reveal.md](16-gradual-reveal.md)
 - [ ] **17 Matching game** – "Zuordnen": pair items on the phone → [17-matching-game.md](17-matching-game.md)
 - [ ] **18 Memory round** – show, hide, then ask; a stage on any question → [18-memory-round.md](18-memory-round.md)
 - [ ] **19 Joker** – once per team: double points or a stand-in → [19-joker.md](19-joker.md)

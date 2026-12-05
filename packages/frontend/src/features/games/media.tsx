@@ -67,6 +67,16 @@ function ScreenMedia({ media, playback }: { media: MediaRef; playback: Playback 
     if (ref.current && playback.rev > 0) ref.current.currentTime = 0;
   }, [playback.rev]);
 
+  // Snippets reveal: stop after `stopAt` seconds.
+  useEffect(() => {
+    const el = ref.current;
+    const stopAt = playback.stopAt;
+    if (!el || !stopAt) return;
+    const check = () => el.currentTime >= stopAt && el.pause();
+    el.addEventListener("timeupdate", check);
+    return () => el.removeEventListener("timeupdate", check);
+  }, [playback.stopAt, playback.rev]);
+
   if (media.kind === "image") {
     return <img src={mediaUrl(media)} alt="" className="max-h-[50vh] max-w-full rounded-lg object-contain shadow-lg" />;
   }

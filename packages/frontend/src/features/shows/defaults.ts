@@ -5,7 +5,7 @@ import { blankTask } from "@/features/tasks/model";
 /** Config a game gets when the editor switches it to `type`. `title` names a new physical task. */
 export function defaultConfig<T extends GameType>(type: T, title = ""): GameConfigs[T] {
   const configs: GameConfigs = {
-    buzzer: { questions: [], answerSec: 0, wrong: "lockout", winRule: { kind: "firstTo", rounds: 3 } },
+    buzzer: { questions: [], answerSec: 0, wrong: "lockout", earlyPoints: 0, winRule: { kind: "firstTo", rounds: 3 } },
     choice: { questions: [blankQuestion("choice")], timeLimitSec: 20, winRule: { kind: "mostAfterAll" } },
     estimate: { questions: [blankQuestion("estimate")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
     text: { questions: [blankQuestion("text")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },

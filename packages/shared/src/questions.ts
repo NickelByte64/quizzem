@@ -50,9 +50,38 @@ const items = (min: number, max: number, what: string) =>
 
 export const MAX_ORDER_ITEMS = 6;
 
+/**
+ * Gradual reveal of a buzzer question's media.
+ * Pictures: `zoom` (from very close), `blur`, `pixelate` over `seconds`. Audio: `reverse` (played backwards),
+ * `snippets` (the host plays longer and longer parts: `steps` seconds).
+ */
+export const REVEAL_KINDS = ['zoom', 'blur', 'pixelate', 'reverse', 'snippets'] as const;
+export type RevealKind = (typeof REVEAL_KINDS)[number];
+export const PICTURE_REVEALS: readonly RevealKind[] = ['zoom', 'blur', 'pixelate'];
+export const DEFAULT_SNIPPETS = [1, 3, 8];
+
+export const revealSchema = z.object({
+  kind: z.enum(REVEAL_KINDS),
+  seconds: clampedInt(15, 3, 120),
+  steps: z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => list.filter((n): n is number => typeof n === 'number' && n >= 0.5 && n <= 120).slice(0, 6))
+    .transform((list) => (list.length ? list : DEFAULT_SNIPPETS)),
+});
+export type Reveal = z.infer<typeof revealSchema>;
+
 /** Per-type question content, as stored in game configs. */
 export const questionBodySchemas = {
-  buzzer: z.object({ ...base, answer: text(500) }).superRefine(needsPrompt),
+  buzzer: z
+    .object({ ...base, answer: text(500), reveal: revealSchema.optional().catch(undefined) })
+    .superRefine(needsPrompt)
+    .superRefine((q, ctx) => {
+      if (!q.reveal) return;
+      const picture = PICTURE_REVEALS.includes(q.reveal.kind);
+      if (picture && q.media?.kind !== 'image') ctx.addIssue({ code: 'custom', message: 'a picture reveal needs an image.' });
+      if (!picture && q.media?.kind !== 'audio') ctx.addIssue({ code: 'custom', message: 'an audio reveal needs an audio file.' });
+    }),
   choice: z
     .object({
       ...base,

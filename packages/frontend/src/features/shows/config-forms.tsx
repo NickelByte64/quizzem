@@ -185,9 +185,13 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
         empty="No questions: the host asks out loud, rounds are unlimited."
       />
       <BuzzerRulesFields rules={config} onChange={(rules) => onChange({ ...config, ...rules })} />
+      <Field label="Gradual reveals: a quick right answer is worth up to … points (0 = off, 1 point per round)">
+        <NumberInput value={config.earlyPoints} min={0} max={10} step={1} onChange={(earlyPoints) => onChange({ ...config, earlyPoints })} />
+      </Field>
       <WinRuleField
         rule={config.winRule}
         rounds={config.questions.length || null}
+        points={config.earlyPoints > 1}
         onChange={(winRule) => onChange({ ...config, winRule })}
       />
     </>

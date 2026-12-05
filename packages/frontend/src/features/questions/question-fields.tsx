@@ -8,7 +8,7 @@ import type {
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
-import { LEVELS, MAX_ORDER_ITEMS } from "@quizzem/shared";
+import { DEFAULT_SNIPPETS, LEVELS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type Reveal, type RevealKind } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
 import { ItemButtons, NumberInput, Select, TextInput } from "@/core/ui/fields";
 import { move, remove, replace } from "@/core/ui/list-ops";
@@ -139,7 +139,60 @@ function BuzzerFields({ q, set }: { q: BuzzerQuestion; set: (q: BuzzerQuestion) 
     <>
       <Prompt q={q} set={set} />
       <TextInput value={q.answer} onChange={(answer) => set({ ...q, answer })} placeholder="Answer (shown to the host)" />
+      {(q.media?.kind === "image" || q.media?.kind === "audio") && <RevealFields q={q} set={set} />}
     </>
+  );
+}
+
+const REVEAL_OPTIONS: Record<"image" | "audio", [RevealKind | "", string][]> = {
+  image: [
+    ["", "Show the picture right away"],
+    ["zoom", "Zoom out from very close"],
+    ["blur", "Unblur"],
+    ["pixelate", "Pixels get finer"],
+  ],
+  audio: [
+    ["", "Play normally"],
+    ["reverse", "Play it backwards"],
+    ["snippets", "Longer and longer snippets"],
+  ],
+};
+
+/** Gradual reveal of the question's picture or audio. */
+function RevealFields({ q, set }: { q: BuzzerQuestion; set: (q: BuzzerQuestion) => void }) {
+  const kind = q.media!.kind as "image" | "audio";
+  const reveal = q.reveal && (PICTURE_REVEALS.includes(q.reveal.kind) === (kind === "image")) ? q.reveal : undefined;
+  const change = (next: Partial<Reveal> & { kind: RevealKind }) =>
+    set({ ...q, reveal: { seconds: 15, steps: DEFAULT_SNIPPETS, ...reveal, ...next } });
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        value={reveal?.kind ?? ""}
+        onChange={(k) => (k ? change({ kind: k }) : set({ ...q, reveal: undefined }))}
+        options={REVEAL_OPTIONS[kind]}
+        className="w-60"
+      />
+      {reveal && PICTURE_REVEALS.includes(reveal.kind) && (
+        <label className="flex items-center gap-2 text-sm">
+          over
+          <NumberInput value={reveal.seconds} min={3} max={120} step={1} onChange={(seconds) => change({ kind: reveal.kind, seconds })} />
+          seconds
+        </label>
+      )}
+      {reveal?.kind === "snippets" && (
+        <label className="flex items-center gap-2 text-sm">
+          Snippet lengths (s)
+          <TextInput
+            value={reveal.steps.join(", ")}
+            onChange={(v) => {
+              const steps = v.split(/[,\s]+/).map(Number).filter((n) => n >= 0.5 && n <= 120);
+              change({ kind: "snippets", steps: steps.length ? steps.slice(0, 6) : DEFAULT_SNIPPETS });
+            }}
+            className="w-32"
+          />
+        </label>
+      )}
+    </div>
   );
 }
 

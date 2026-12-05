@@ -2,9 +2,11 @@ import type { AnswerView, GameCommands, GameView, Me, QuestionView, ShowState } 
 import type { ReactNode } from "react";
 import { Button } from "@/core/ui/button";
 import { cn } from "@/core/ui/utils";
-import { teamById, useTick } from "@/features/games/helpers";
+import { teamById, useServerNow } from "@/features/games/helpers";
 import type { MediaAction } from "@/features/games/helpers";
 import { QuestionMedia } from "@/features/games/media";
+import { RevealPicture, ReverseAudio } from "@/features/games/reveal";
+import { isPictureReveal } from "@/features/games/reveal-helpers";
 
 /** What every game component gets. */
 export interface GameProps<V extends GameView = GameView> {
@@ -22,9 +24,9 @@ export interface GameProps<V extends GameView = GameView> {
 }
 
 export function Countdown({ deadline, serverNow, big }: { deadline?: number; serverNow: () => number; big?: boolean }) {
-  useTick();
+  const now = useServerNow(serverNow);
   if (!deadline) return null;
-  const left = Math.max(0, Math.ceil((deadline - serverNow()) / 1000));
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
   return (
     <span className={cn("font-bold tabular-nums", big ? "text-6xl" : "text-2xl", left <= 5 && "text-destructive")}>
       {left > 0 ? `${left}s` : "Time's up"}
@@ -81,7 +83,7 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
   return (
     <div className="flex flex-col items-center gap-3 text-center">
       {question.prompt && <p className={cn("font-heading font-bold", big ? "text-5xl" : "text-xl")}>{question.prompt}</p>}
-      {question.media && <QuestionMedia media={question.media} slot={slot} playback={props.state.playback} onAction={props.media} />}
+      {question.media && <Media question={question} slot={slot} props={props} />}
       {question.answer !== undefined && (
         <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>
           {question.answer}
@@ -91,6 +93,21 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
   );
 }
 
+
+/** The question's media; with a gradual reveal the screen shows the effect and phones wait for it. */
+function Media({ question, slot, props }: { question: QuestionView; slot: "Host" | "Screen" | "Player"; props: GameProps }) {
+  const media = question.media!;
+  const reveal = question.reveal;
+  const running = reveal && !reveal.done;
+  if (running && slot === "Player") return <p className="text-sm opacity-70">👀 Watch the screen</p>;
+  if (reveal && slot === "Screen" && isPictureReveal(reveal) && media.kind === "image") {
+    return <RevealPicture media={media} reveal={reveal} serverNow={props.serverNow} />;
+  }
+  if (running && slot === "Screen" && reveal.kind === "reverse" && media.kind === "audio") {
+    return <ReverseAudio media={media} playback={props.state.playback} />;
+  }
+  return <QuestionMedia media={media} slot={slot} playback={props.state.playback} onAction={props.media} />;
+}
 
 /**
  * Host buttons every round-based game shares: start, reveal, next, set winner by hand.

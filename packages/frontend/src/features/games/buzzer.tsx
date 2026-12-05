@@ -1,8 +1,10 @@
 import type { BoardView, BuzzerView } from "@quizzem/shared";
 import { useState, type PointerEvent } from "react";
 import { Button } from "@/core/ui/button";
+import { cn } from "@/core/ui/utils";
 import { Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
-import { myTeam, playerName, teamById } from "@/features/games/helpers";
+import { myTeam, playerName, teamById, useServerNow } from "@/features/games/helpers";
+import { isPictureReveal, revealWorth } from "@/features/games/reveal-helpers";
 
 /** Buzzer games: the buzzer quiz and the category board (same buzzer fields). */
 type BuzzView = BuzzerView | BoardView;
@@ -25,6 +27,35 @@ function stolenBy(props: GameProps<BuzzView>): string | undefined {
   if (winner) return teamById(state, winner)?.name;
   const others = state.teams.filter((t) => t.id !== who.team?.id);
   return others.length > 1 ? "the other teams" : undefined;
+}
+
+/** Gradual reveal: "worth 3 points" while it runs (early points on). */
+function Worth({ props, big }: { props: GameProps<BuzzView>; big?: boolean }) {
+  const now = useServerNow(props.serverNow, 250);
+  const reveal = props.view.question?.reveal;
+  if (!reveal || reveal.done || reveal.earlyPoints <= 1 || props.view.phase !== "asking") return null;
+  const n = revealWorth(reveal, now);
+  return <p className={cn("font-semibold", big ? "text-3xl" : "text-lg")}>Worth {n} {n === 1 ? "point" : "points"}</p>;
+}
+
+/** Host buttons of a gradual reveal: show everything, next snippet. */
+function RevealButtons(props: GameProps<BuzzView>) {
+  const { view, game } = props;
+  const reveal = view.question?.reveal;
+  if (!reveal || reveal.done || view.phase !== "asking") return null;
+  if (reveal.kind === "snippets") {
+    const next = reveal.steps[reveal.snippet];
+    return (
+      <Button variant="outline" onClick={() => game("nextSnippet", {})}>
+        {next !== undefined ? `▶ Snippet ${reveal.snippet + 1} (${next} s)` : `▶ Snippet ${reveal.snippet} again`}
+      </Button>
+    );
+  }
+  return isPictureReveal(reveal) ? (
+    <Button variant="outline" onClick={() => game("revealAll", {})}>
+      Show whole picture
+    </Button>
+  ) : null;
 }
 
 /** The buzzing player's answer time, while they answer. */
@@ -67,8 +98,12 @@ export function BuzzerHostControls(props: GameProps<BuzzView> & { pickMode?: boo
       <div className="flex justify-center">
         <AnswerCountdown props={props} />
       </div>
+      <div className="flex justify-center">
+        <Worth props={props} />
+      </div>
       {stolenBy(props) && <p className="text-center font-semibold">Point to {stolenBy(props)}!</p>}
       <HostRoundControls {...props} pickMode={props.pickMode}>
+        <RevealButtons {...props} />
         {view.buzzer.status === "locked" && view.phase === "asking" && (
           <>
             <Button onClick={() => game("judge", { correct: true })}>✓ Correct</Button>
@@ -109,6 +144,7 @@ export function BuzzerStage(props: GameProps<BuzzView>) {
   return (
     <>
       <Question question={view.question} slot="Screen" props={props} />
+      <Worth props={props} big />
       <div className="flex min-h-36 items-center gap-8">
         {stolen ? (
           <p className="animate-in zoom-in text-5xl font-black">Point to {stolen}!</p>
@@ -166,6 +202,7 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
         Buzz
       </button>
       {who?.id === me.playerId && <AnswerCountdown props={props} />}
+      <Worth props={props} />
       <p className="h-8 text-center text-xl font-semibold">
         {who && view.buzzer.status === "locked"
           ? who.id === me.playerId

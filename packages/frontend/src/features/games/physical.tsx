@@ -1,19 +1,19 @@
 import type { PhysicalView } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
 import { type GameProps, HostRoundControls, RoundInfo } from "@/features/games/common";
-import { useTick } from "@/features/games/helpers";
+import { useServerNow } from "@/features/games/helpers";
 
 /** Elapsed (stopwatch) or remaining (countdown) time in ms. */
-function timerMs(view: PhysicalView, serverNow: () => number): number {
+function timerMs(view: PhysicalView, now: number): number {
   const { timer } = view;
-  const elapsed = timer.elapsedMs + (timer.running && timer.startedAt ? serverNow() - timer.startedAt : 0);
+  const elapsed = timer.elapsedMs + (timer.running && timer.startedAt ? now - timer.startedAt : 0);
   return timer.mode === "countdown" ? Math.max(0, timer.seconds * 1000 - elapsed) : elapsed;
 }
 
 function Clock({ view, serverNow, big }: { view: PhysicalView; serverNow: () => number; big?: boolean }) {
-  useTick(100);
+  const now = useServerNow(serverNow, 100);
   if (view.timer.mode === "none") return null;
-  const ms = timerMs(view, serverNow);
+  const ms = timerMs(view, now);
   const m = Math.floor(ms / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
   const tenths = Math.floor((ms % 1000) / 100);
