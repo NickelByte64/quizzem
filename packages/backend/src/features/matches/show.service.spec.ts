@@ -312,6 +312,26 @@ describe('media file names', () => {
   });
 });
 
+describe('preloading pictures on the screen', () => {
+  it('lists the pictures of this game and the next, for the screen only', () => {
+    const pic = (id: string) => ({ id, kind: 'image', name: `${id}.jpg` });
+    const show = new ShowService();
+    show.load(
+      initialState({
+        ...testShow,
+        games: [
+          { id: 'g1', title: 'One', type: 'buzzer', config: { questions: [{ prompt: 'Q1', answer: 'A1', media: pic('p1') }, { prompt: 'Q2', answer: 'A2', media: { id: 's', kind: 'audio' } }] } },
+          { id: 'g2', title: 'Two', type: 'buzzer', config: { questions: [{ prompt: 'Q3', answer: 'A3', media: pic('p2') }] } },
+          { id: 'g3', title: 'Three', type: 'buzzer', config: { questions: [{ prompt: 'Q4', answer: 'A4', media: pic('p3') }] } },
+        ],
+      } as PlayableShow),
+    );
+    expect(show.viewFor({ role: 'screen' }).preload).toEqual(['p1', 'p2']);
+    expect(show.viewFor({ role: 'player' }).preload).toBeUndefined();
+    expect(show.viewFor({ role: 'host' }).preload).toBeUndefined();
+  });
+});
+
 describe('limits against a flooding phone', () => {
   let show: ShowService;
   beforeEach(() => {

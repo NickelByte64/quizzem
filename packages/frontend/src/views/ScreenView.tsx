@@ -9,6 +9,7 @@ import { PinForm } from "@/core/ui/pin-form";
 import { useScreenSounds } from "@/features/games/use-screen-sounds";
 import { useWakeLock } from "@/core/ui/wake-lock";
 import { SoundButton } from "@/core/ui/effects";
+import { mediaUrl } from "@/core/api/media";
 
 /** Where phones join. On localhost, swap in this PC's LAN address (from the backend). */
 function joinUrl(lanIp: string | undefined): string {
@@ -28,6 +29,31 @@ function useLanIp(): string | undefined {
   return ip;
 }
 
+/** Loaded once per page: the browser keeps them (media are cached for a year), so a new question's picture appears at once. */
+const preloaded = new Map<string, HTMLImageElement>();
+
+/** Fetches the coming pictures in the background, a few at a time so the current one isn't held up. */
+function usePreload(ids: string[] | undefined): void {
+  const key = ids?.join(",") ?? "";
+  useEffect(() => {
+    const queue = key ? key.split(",").filter((id) => !preloaded.has(id)) : [];
+    let cancelled = false;
+    const next = () => {
+      const id = queue.shift();
+      if (!id || cancelled) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = img.onerror = next;
+      img.src = mediaUrl({ id, kind: "image" });
+      preloaded.set(id, img);
+    };
+    for (let i = 0; i < 3; i++) next();
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+}
+
 export function ScreenView(): JSX.Element {
   // The PIN is only needed on another device than the host's computer (a TV browser); entered once, then saved.
   const show = useShow(() => ({ role: "screen", pin: hostPin() }));
@@ -36,6 +62,7 @@ export function ScreenView(): JSX.Element {
   if (!state && !askPin && show.error && /PIN/.test(show.error)) setAskPin(true);
   useWakeLock();
   useScreenSounds(state, show.client);
+  usePreload(state?.preload);
   const props = gameProps(show);
   const url = joinUrl(useLanIp());
   // Before anything is won, joining is what matters: a big QR code. Later it shrinks for latecomers.

@@ -84,6 +84,8 @@ export interface ShowState {
   joker?: JokerState;
   /** Host only: the last save of the match failed (e.g. disk full); cleared by the next successful one. */
   saveProblem?: string;
+  /** Screen only: pictures of this game and the next one, so they are in its cache before they are shown. */
+  preload?: string[];
 }
 
 /** Who the receiving connection is. */

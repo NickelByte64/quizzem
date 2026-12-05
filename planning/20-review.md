@@ -180,6 +180,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Files under 400 KB, GIFs and SVGs, and anything that wouldn't get smaller stay unchanged.
   - Tried in the browser: a 10 MB 4000×3000 noise JPEG (the worst case) became a 1.1 MB 1920×1440 WebP. Real photos get much smaller.
   - **Not done:** pictures uploaded earlier stay as they are (upload them again to shrink them), and the screen doesn't preload the next question's media.
+  - **Preloading (added later):** the screen's state carries `preload`, the ids of every picture in the current and the next game (`imageIds` in `show.service.ts`; never sent to phones). `ScreenView` loads them in the background, three at a time; media are cached for a year, so a new question's picture shows at once. Audio and video are not preloaded (already `preload="auto"` when shown).
 
 ### B5. Answers leak through media (game integrity) – S/M ✅
 - **The file name goes to everyone:** the original file name is in every state message (`media.service.ts:21`). A file named `eiffel-tower.jpg` gives the answer away. Removing `name` for everyone except the host is cheap.

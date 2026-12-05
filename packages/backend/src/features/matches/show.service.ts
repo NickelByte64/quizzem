@@ -94,6 +94,17 @@ export function hideMediaNames<T>(view: T, viewer: Viewer): T {
   return strip(view) as T;
 }
 
+/** Ids of every picture in `value` (a game's config), wherever the game keeps them. */
+export function imageIds(value: unknown, ids = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) value.forEach((v) => imageIds(v, ids));
+  else if (value && typeof value === 'object') {
+    const ref = value as { id?: unknown; kind?: unknown };
+    if (ref.kind === 'image' && typeof ref.id === 'string') ids.add(ref.id);
+    else Object.values(value).forEach((v) => imageIds(v, ids));
+  }
+  return ids;
+}
+
 /** More than any living room needs; stops a script from joining thousands of fake players. */
 export const MAX_PLAYERS = 100;
 
@@ -453,7 +464,14 @@ export class ShowService {
       ended: !!state.ended,
       ...(state.joker ? { joker: jokerView(state, state.joker) } : {}),
       ...(viewer.role === 'host' && this.saveProblem ? { saveProblem: this.saveProblem } : {}),
+      ...(viewer.role === 'screen' ? { preload: this.preloadIds() } : {}),
     };
+  }
+
+  /** The screen is trusted with the answers' pictures (it shows them anyway); phones never get this list. */
+  private preloadIds(): string[] {
+    const { games, currentGameIndex } = this.state;
+    return [...imageIds(games.slice(currentGameIndex, currentGameIndex + 2).map((g) => g.config))];
   }
 
   private nextRound(game: MatchGame, ctx: GameContext<unknown, MatchGame['play']>): void {
