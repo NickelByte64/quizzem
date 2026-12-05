@@ -27,7 +27,7 @@ export function checkHostPin(address: string | undefined, pin: unknown, now = Da
   const key = normalize(address);
   const entry = attempts.get(key);
   if (entry && entry.lockedUntil > now) return locked(entry, now);
-  if (typeof pin === 'string' && same(pin, hostPin())) {
+  if (typeof pin === 'string' && samePin(pin, hostPin())) {
     attempts.delete(key);
     return { ok: true };
   }
@@ -60,8 +60,8 @@ function locked(entry: Attempts, now: number): PinCheck {
   return { ok: false, locked: true, message: `Too many wrong PINs. Try again in ${seconds} s.` };
 }
 
-/** Same time whether the PINs match or not (and whatever their lengths). */
-function same(a: string, b: string): boolean {
+/** Same time whether the PINs match or not (and whatever their lengths). Doesn't count as a guess. */
+export function samePin(a: string, b: string): boolean {
   const hash = (s: string) => createHash('sha256').update(s).digest();
   return timingSafeEqual(hash(a), hash(b));
 }

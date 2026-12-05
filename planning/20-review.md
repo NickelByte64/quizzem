@@ -289,12 +289,20 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - SQLite: `PRAGMA synchronous = NORMAL`.
   - Show export/import zip and unzip in 1 MB pieces with a pause for the server in between (fflate's streaming API); a test checks that the event loop keeps turning during a 3.5 MB round trip.
 
-### C6. More security hardening (small for the LAN case) – S
+### C6. More security hardening (small for the LAN case) – S ✅
 - **Origin/Host check:** the WebSocket accepts any origin and any Host header (`show.gateway.ts:24`). A web page open on the host laptop could connect to `ws://localhost`. Fix: `verifyClient` with an allowlist of localhost and the LAN IPs.
 - **Security headers:** none on the app pages (`core/app/frontend.ts:117`). Fix: `X-Frame-Options: DENY`, a CSP, and turning off `x-powered-by`.
 - **Body size:** 5 MB JSON bodies are parsed before the PIN check (`main.ts:21`). Use a small global limit.
 - **PIN comparison:** use `timingSafeEqual`.
 - **Dependencies:** `pnpm audit --prod` finds only one low issue, in a build-time tool.
+- **As built:**
+  - Host names: every HTTP request and WebSocket must use a local host name (IP address, localhost, a name without dots or with a home-network suffix such as `.fritz.box`, this computer's name, or one listed in `QUIZZEM_HOSTS`); others get 421. That stops DNS rebinding. (`core/http/local-hosts.ts`)
+  - WebSocket `verifyClient`: a browser's `Origin` must be the address the page came from, so a web page elsewhere on the host laptop can't connect (401). Clients without `Origin` (scripts) still can, as before.
+  - Security headers on the app's pages: a CSP (scripts only from the app, no framing), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`; `x-powered-by` is off. Checked in a production build: no CSP violations on host and screen.
+  - JSON bodies: 100 kB everywhere; 5 MB only for saving a show with the right PIN (`core/http/json-bodies.ts`). `express` is now a direct dependency for that (the version Nest already used).
+  - PIN comparison: already constant-time since A5 (`samePin`).
+  - Dependencies: not re-audited (the earlier result stands).
+  - Also: a socket closed for flooding is logged once, not once per queued message.
 
 ### C7. UX details – S each
 - **Host page:** the PIN form flashes while connecting (`HostView.tsx:23-31`).

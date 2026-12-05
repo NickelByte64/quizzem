@@ -46,6 +46,29 @@ function encode(req: Request, file: File): { data: Buffer; encoding?: 'br' | 'gz
   return { data: out, encoding };
 }
 
+/**
+ * For the app's pages: scripts and styles only from here, the live show's WebSocket, media and blob URLs (the
+ * wake-lock video), inline styles (React `style`), and no framing by other sites.
+ */
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws: wss:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+};
+
 /** Paths the backend answers itself. */
 const BACKEND = /^\/(api|media|ws)(\/|$)/;
 
@@ -61,6 +84,7 @@ export function serveFrontend(app: NestExpressApplication): string | undefined {
     const file = files.get(req.path) ?? (extname(req.path) ? undefined : files.get('/index.html'));
     if (!file) return next();
     res.type(TYPES[extname(file.path)] ?? 'application/octet-stream');
+    res.set(SECURITY_HEADERS);
     // Vite puts a content hash in asset names: cache them forever, index.html never.
     res.setHeader('Cache-Control', file.path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
     const { data, encoding } = encode(req, file);

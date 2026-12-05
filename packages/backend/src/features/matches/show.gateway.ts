@@ -12,6 +12,7 @@ import type { ClientData, Me, ServerMessage } from '@quizzem/shared';
 import type { IncomingMessage } from 'node:http';
 import type { Server, WebSocket } from 'ws';
 import { checkHostPin, isLoopback } from '../../core/auth/pin-attempts.js';
+import { isOwnOrigin } from '../../core/http/local-hosts.js';
 import { MatchService } from './match.service.js';
 import { AppError, ShowService } from './show.service.js';
 
@@ -31,7 +32,11 @@ const MAX_MESSAGES_PER_SECOND = 30;
 /** Joins per device address and minute (behind the dev proxy all clients share one address). */
 const MAX_JOINS_PER_MINUTE = 10;
 
-@WebSocketGateway({ path: '/ws' })
+@WebSocketGateway({
+  path: '/ws',
+  // Only Quizzem's own pages, by a local host name (see local-hosts.ts).
+  verifyClient: (info: { origin?: string; req: IncomingMessage }) => isOwnOrigin(info.origin, info.req.headers.host),
+})
 export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly logger = new Logger(ShowGateway.name);
   private readonly sessions = new Map<WebSocket, Session>();
@@ -75,7 +80,8 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         session.windowStart = now;
         session.messages = 0;
       }
-      if (++session.messages > MAX_MESSAGES_PER_SECOND) {
+      // Once: messages that arrived together still come in after terminate().
+      if (++session.messages === MAX_MESSAGES_PER_SECOND + 1) {
         this.logger.warn(`Closed a socket from ${session.address ?? 'unknown'}: more than ${MAX_MESSAGES_PER_SECOND} messages per second`);
         client.terminate();
       }

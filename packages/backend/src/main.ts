@@ -12,6 +12,8 @@ import { hostPin } from './core/auth/host-pin.js';
 import { FileLogger, logFile } from './core/app/file-logger.js';
 import { claimInstance, isAlive, quizzemAnswers } from './core/app/single-instance.js';
 import { dataDir } from './core/db/data-dir.js';
+import { jsonBodies } from './core/http/json-bodies.js';
+import { localHostsOnly } from './core/http/local-hosts.js';
 
 const fileLogger = new FileLogger();
 // The packaged app prints its own welcome; Nest's startup log would bury it.
@@ -46,9 +48,10 @@ async function bootstrap() {
     process.on('exit', claim.release);
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: fileLogger });
-  // Shows with many questions are bigger than the 100 kB default.
-  app.useBodyParser('json', { limit: '5mb' });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: fileLogger, bodyParser: false });
+  app.disable('x-powered-by');
+  app.use(localHostsOnly);
+  app.use(jsonBodies);
   app.useWebSocketAdapter(new WsAdapter(app));
   // Ctrl+C / SIGTERM run the shutdown hooks: the match is saved, the DB closed.
   app.enableShutdownHooks();

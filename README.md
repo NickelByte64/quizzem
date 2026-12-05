@@ -62,3 +62,4 @@ CI (`.github/workflows/ci.yml`) runs the same on pushes to main and on pull requ
 | `BACKEND_PORT` | Port (default 3000; the app takes the next free one). |
 | `LAN_IP` | The address phones use, if the wrong network adapter is picked. |
 | `QUIZZEM_OPEN` | `0`/`1`: open the browser on start (the app does by default). |
+| `QUIZZEM_HOSTS` | Extra host names to accept (comma-separated), if you open Quizzem by a public-looking domain name. |
