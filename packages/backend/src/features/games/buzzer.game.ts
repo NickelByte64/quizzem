@@ -198,11 +198,15 @@ export function buzzerQuestionView(play: BuzzerPlay, q: BuzzerQuestion, viewer: 
   const memorize = memorizeView(q, play, viewer);
   if (hidesQuestion(play, viewer)) return { prompt: '', memorize };
   const host = viewer.role === 'host';
+  const reveal = revealView(play, earlyPoints);
+  // While a reveal runs, phones show "watch the screen" and get no media ref: with it, /media/:id would serve the
+  // sharp picture (or the forward audio) to anyone opening the link. (The screen needs the original for the effect.)
+  const hideMedia = viewer.role === 'player' && !!reveal && !reveal.done;
   return {
     prompt: q.prompt,
-    media: q.media,
+    ...(hideMedia ? {} : { media: q.media }),
     answer: host || play.phase === 'revealed' ? q.answer : undefined,
-    ...(play.gradual ? { reveal: revealView(play, earlyPoints) } : {}),
+    ...(reveal ? { reveal } : {}),
     ...(memorize ? { memorize } : {}),
   };
 }

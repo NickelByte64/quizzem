@@ -218,6 +218,16 @@ describe('buzzer: gradual reveal', () => {
     expect(() => setup('buzzer', { questions: [{ ...snippets, media: image }] })).toThrow('needs an audio');
   });
 
+  it('phones get no media ref while a reveal runs (the link would show the sharp picture); the screen does', () => {
+    const s = setup('buzzer', { questions: [zoom] });
+    s.host('start');
+    expect(s.view<BuzzerView>('player', s.ann).question?.media).toBeUndefined();
+    expect(s.view<BuzzerView>('player', s.ann).question?.reveal?.done).toBe(false);
+    expect(s.view<BuzzerView>('screen').question?.media).toMatchObject({ kind: 'image' });
+    s.host('revealAll');
+    expect(s.view<BuzzerView>('player', s.ann).question?.media).toMatchObject({ kind: 'image' });
+  });
+
   it('runs the picture reveal on the server clock, pauses while someone answers', () => {
     const s = setup('buzzer', { questions: [zoom, zoom] });
     s.host('start');

@@ -181,7 +181,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Tried in the browser: a 10 MB 4000×3000 noise JPEG (the worst case) became a 1.1 MB 1920×1440 WebP. Real photos get much smaller.
   - **Not done:** pictures uploaded earlier stay as they are (upload them again to shrink them), and the screen doesn't preload the next question's media.
 
-### B5. Answers leak through media (game integrity) – S/M (file name ✅)
+### B5. Answers leak through media (game integrity) – S/M ✅
 - **The file name goes to everyone:** the original file name is in every state message (`media.service.ts:21`). A file named `eiffel-tower.jpg` gives the answer away. Removing `name` for everyone except the host is cheap.
 - **The original is public during reveals:** blur, zoom, pixelate and reversed audio happen in the browser, and `/media/:id` serves the original. A player who opens the link sees the sharp picture.
 - **Fix:** serve a prepared version during the reveal, or accept that and say so.
@@ -189,7 +189,11 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - `hideMediaNames` in `show.service.ts` drops `name` from every media ref in the current game view for everyone except the host, wherever a game puts one (question, memorize stage, items, options).
   - The host still sees names, for example on the media controls. Everyone else's frontend never showed them.
   - 2 tests. 141 backend tests pass.
-  - **Still open:** the original file is public during reveals.
+- **As built (reveals):**
+  - While a gradual reveal runs (blur, zoom, pixelate, reversed audio, snippets), phones get no media ref at all, so they have no `/media/:id` link to open. They show "👀 Watch the screen", as before. Once the reveal is done, they get the media again.
+  - The screen still gets the original, which it needs for the effect.
+  - Remaining gap: a player who opens `/screen` on their phone (no login) sees the media id there. Closing it would need a login for the screen or a separately prepared reveal file.
+  - 1 test. 154 backend tests pass.
 
 ### B6. Acting as another player (security, fairness) – M ✅
 - **Where:**

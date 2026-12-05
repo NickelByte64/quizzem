@@ -84,7 +84,8 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
   return (
     <div className="flex flex-col items-center gap-3 text-center">
       {question.prompt && <p className={cn("font-heading font-bold", big ? "text-5xl" : "text-xl")}>{question.prompt}</p>}
-      {question.media && <Media question={question} slot={slot} props={props} />}
+      {/* Phones get no media while a reveal runs (see buzzerQuestionView), only the hint. */}
+      {(question.media || (question.reveal && !question.reveal.done)) && <Media question={question} slot={slot} props={props} />}
       {question.answer !== undefined && (
         <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>
           {question.answer}
@@ -97,10 +98,11 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
 
 /** The question's media; with a gradual reveal the screen shows the effect and phones wait for it. */
 function Media({ question, slot, props }: { question: QuestionView; slot: "Host" | "Screen" | "Player"; props: GameProps }) {
-  const media = question.media!;
   const reveal = question.reveal;
   const running = reveal && !reveal.done;
   if (running && slot === "Player") return <p className="text-sm opacity-70">👀 Watch the screen</p>;
+  const media = question.media;
+  if (!media) return null;
   if (reveal && slot === "Screen" && isPictureReveal(reveal) && media.kind === "image") {
     return <RevealPicture media={media} reveal={reveal} serverNow={props.serverNow} />;
   }
