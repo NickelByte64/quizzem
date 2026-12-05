@@ -44,6 +44,14 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **17 Matching game** – "Zuordnen": pair items on the phone → [17-matching-game.md](17-matching-game.md)
 - [x] **18 Memory round** – show, hide, then ask; a stage on any question → [18-memory-round.md](18-memory-round.md)
 - [x] **19 Joker** – once per team: double points or a stand-in → [19-joker.md](19-joker.md)
+- [ ] **20 Review** – stability, UX, security, performance before the first game night → [20-review.md](20-review.md)
+  - [ ] A1 Offline feedback on phones and host
+  - [ ] A2 Phone screens going dark
+  - [ ] A3 Timer errors must not stop the server
+  - [ ] A4 Host undo and confirmations
+  - [ ] A5 Host PIN brute force
+  - [ ] A6 Single app instance
+  - [ ] A7 Readable from the sofa
 - [ ] **XX Web app** (later) – rooms, accounts, Postgres, S3 → [XX-web-app.md](XX-web-app.md)
 
 Order: 03 → 04 → 05 (each needs the one before). 06 fits anywhere after 02.

@@ -1,0 +1,208 @@
+# 20 – Review before the first game night
+
+A check of the whole code base for stability, user experience, security, performance and developer experience (2026-12-05).
+The code itself was not changed. Each finding was checked in the code; line numbers are as of commit `bb3ada9`.
+
+## Summary
+
+The code is in good shape:
+- Lint and typecheck are clean.
+- All 125 backend tests pass.
+- There are no TODOs, and no file is over about 400 lines.
+- Saving, restoring, reconnecting, the per-role views (no answers leak to phones) and input checks are solid.
+
+What can still spoil the night is mostly **on the phones and the network**, not in the game logic:
+1. Phones look connected while they're not. Taps are then dropped without a word, and the host doesn't see that they're offline.
+2. Screens can go to sleep on the phones. Keeping the screen on (wake lock) needs https, so it doesn't work for phones joining over the LAN.
+3. One error inside a timer can stop the whole server.
+4. Anyone in the Wi-Fi can guess the 4-digit host PIN in about a second, or act as another player.
+
+"Test with real phones on LAN" is still open in [00-plan.md](00-plan.md). A rehearsal with an iPhone and an Android phone is the single most useful thing before the night.
+
+Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
+
+---
+
+## A. Before the game night
+
+### A1. Phones and host must notice when they're offline (stability, UX) – S/M
+- **Where:**
+  - `frontend/src/core/live/show-client.ts:60`: `send` does nothing unless the socket is open.
+  - `frontend/src/features/games/buzzer.tsx:185`: the phone shows "Buzzed!" before anything is sent.
+  - `show-client.ts:75-84`: a dead socket is only noticed when the tab becomes visible again or the network comes back.
+  - `frontend/src/features/games/show-parts.tsx:79`: the "Offline" badge sits under the host's sticky header (`HostView.tsx:47`, `z-10`), so the host never sees it.
+- **Scenario:** a phone moves between access points, so the connection is half-open but still looks fine. The player buzzes and sees "Buzzed!", but the server never got it. The same can happen to the host's "Correct" click.
+- **Fix:**
+  - `send` returns false when nothing was sent.
+  - Buzzer, answer and host buttons are disabled while not connected.
+  - The badge goes to `z-50`.
+  - In the 15 s ping, reconnect if no message came for about 20 s.
+
+### A2. Phone screens going dark (UX) – S
+- **Where:** `frontend/src/core/ui/wake-lock.ts:9`. `navigator.wakeLock` only exists on https or localhost, and phones open `http://<LAN-IP>`.
+- **Fix:**
+  - At the least, show a hint on the join screen to turn off auto-lock or keep the screen on.
+  - Better: a muted looping video started on the join tap (the usual fallback for this).
+
+### A3. An error in a timer must not stop the server (stability) – S
+- **Where:**
+  - `backend/src/features/matches/show.service.ts:368-375`: the `ctx.schedule` callback runs `fn(); this.changed()` with no try/catch. That covers the buzz decision, answer timeouts and the end of the memory stage.
+  - There is no `process.on('uncaughtException')` anywhere. In the packaged app the console window closes, and the error goes with it.
+  - Errors in WebSocket handlers are already caught by Nest; only timers are unprotected.
+- **Fix:**
+  - Wrap the timer callback in try/catch and log the error.
+  - Add a process-level handler that writes errors to a log file in the data dir.
+
+### A4. Undo and confirmations for the host (UX) – S/M
+- **No "no winner":** a wrong game winner can be moved to another team, but not cleared. ±1 fixes the score, but the game still counts as decided for match point (`show.service.ts:191-199`).
+- **"End match now" has no confirmation** (`HostView.tsx:204`), and ending is final. The bottom "End match" already asks first.
+- **Removing a game or team in the editor** happens at once with no confirmation, and autosave follows 800 ms later (`frontend/src/core/ui/fields.tsx:79`, used in `ShowEditor.tsx:149,188`).
+- **Fix:** a "clear winner" button (or a one-step undo of the last host action), plus `confirm()` on the two buttons.
+
+### A5. Brute-forcing the host PIN (security) – S
+- **Where:**
+  - `backend/src/core/auth/host-pin.ts:29`: 4 digits (9000 values), never changed.
+  - The checks in `show.gateway.ts:69` and `host-pin.guard.ts:10` have no attempt limit.
+- **Scenario:** a guest's phone tries every PIN over one WebSocket in about a second. With the PIN it can change scores, read every answer in the question bank and delete shows. The same works in any café or hotel Wi-Fi the laptop is on.
+- **Fix:**
+  - A delay after each wrong PIN, and a lockout per IP after about 10 failures.
+  - Use 6 characters.
+  - Optionally, a new PIN on every start, or a "change PIN" option and a logout.
+
+### A6. Second app instance on the same data (stability) – S
+- **Where:** `backend/src/main.ts:34,39-49`. If port 3000 is busy, the app quietly takes 3001. Both instances restore the same match and overwrite each other's saves.
+- **Scenario:** the host double-clicks the exe twice. Their browser opens on :3001 while the phones are on :3000.
+- **Fix:** a lock file in the data dir. If Quizzem already answers on the port, open the browser there and quit.
+
+### A7. Readable from the sofa (UX) – S
+- **Where:**
+  - The TV scoreboard is rendered without `big` (`ScreenView.tsx:45`): team names are `text-sm`.
+  - The QR code is 128 px and the join URL `text-xs` (`ScreenView.tsx:78-80`).
+  - The arrow buttons in the order game are 32 px on phones (`order.tsx:131`, reusing the editor's `ItemButtons`).
+- **Fix:**
+  - Pass `big` to the scoreboard.
+  - Make the QR code about 200 px or more.
+  - Use buttons of at least 44 px on phones.
+
+---
+
+## B. Soon after (stability and fairness)
+
+### B1. Buzzer fairness after a phone sleeps – S
+- **Where:** `frontend/src/core/live/clock-sync.ts:16,37-41`. Clock samples are never thrown away, not on reconnect and not on wake. After a sleep the phone clock is off, so an old sample can let the phone claim its press was up to 500 ms earlier than it was (the server's cap, `engine.ts:93`).
+- **Fix:** clear the samples in `start()` and on becoming visible, and drop samples older than 60 s.
+
+### B2. Restore running timers after a restart – M
+- **Where:** timers only live in memory (`show.service.ts:128,384`).
+- **After a restart, or a switch to another game and back:**
+  - The memory stage stays until the host clicks "Hide and ask now".
+  - The answer timeout never fires.
+  - Phones that buzzed in the last 150 ms stay on "Buzzed!" (`buzzer.tsx:178-183`).
+- **Fix:** on `load()`, re-arm timers from the saved deadlines (`memorizeEndsAt`, `buzzer.deadline`), and reset "pressed" on the phone when the server has no buzz from it.
+
+### B3. "Not saved" warning for the host – S
+- **Where:** `backend/src/features/matches/match.service.ts:140-147`. A failed save (disk full) is only logged.
+- **Fix:** a "Not saved!" banner in the host view.
+
+### B4. Smaller images for the phones – M
+- **Where:** uploads are kept as they are, up to 100 MB (`media.service.ts:6`). Phones get the full file (`media.tsx:22`, `memorize.tsx:15`, the map).
+- **Scenario:** a 6 MB photo to 15 phones is about 90 MB over Wi-Fi at the moment the question opens. Phones show the picture seconds apart.
+- **Fix:** keep a copy of about 1280 px at upload time for the phones. Preload the next question's media on the screen.
+
+### B5. Answers leak through media (game integrity) – S/M
+- **The file name goes to everyone:** the original file name is in every state message (`media.service.ts:21`). A file named `eiffel-tower.jpg` gives the answer away. Removing `name` for everyone except the host is cheap.
+- **The original is public during reveals:** blur, zoom, pixelate and reversed audio happen in the browser, and `/media/:id` serves the original. A player who opens the link sees the sharp picture.
+- **Fix:** serve a prepared version during the reveal, or accept that and say so.
+
+### B6. Acting as another player (security, fairness) – M
+- **Where:**
+  - Every player's id goes to all clients (`show.service.ts:330`).
+  - The id is also the only thing needed to reconnect as that player (`show.gateway.ts:76-79`).
+- **Scenario:** a guest takes a rival's id and buzzes or answers in their place.
+- **Related (UX):** rejoining in a new browser creates a "ghost" player (`show.service.ts:159-167`).
+- **Fix:**
+  - A secret token per player, given out on join and needed for `hello`; only a public id is sent around.
+  - Let a returning player take over an offline player with the same name and team.
+
+### B7. Limits against a flooding phone (security, performance) – S/M
+- **Unlimited joins:** joins have no cap, and fake players carry over into the next match (`show.service.ts:159`, `match.service.ts:95`).
+- **Ignored commands still cost a full send:** every command, even an ignored buzz, sends the full state to every client and schedules a save (`show.service.ts:310`).
+- **Unchecked command names:** `mod.player[name]` also finds `toString`, `constructor` and the like (`show.service.ts:297,302`).
+- **Fix:**
+  - Cap players at about 100.
+  - Limit messages per socket to about 20/s.
+  - Handlers report whether anything changed, and only then is the state sent.
+  - Check names with `Object.hasOwn`.
+
+### B8. Small buzzer fixes – S
+- **Stale timer:** `closeBuzzer` doesn't cancel the pending decision (`buzzer.game.ts:230`). Closing and reopening within 150 ms can decide the next buzz too early. Fix: a token, as already used for the answer timer.
+- **Buzz window:** 150 ms (`buzzer.game.ts:8`) is tight for phones in Wi-Fi power saving. 250–300 ms is safer.
+
+---
+
+## C. Later (polish, developer experience)
+
+### C1. CI and scripts – S
+- There is no CI (`planning/08-ship.md`, "Open").
+- The root `package.json` has no `lint`, `typecheck` or `format` scripts.
+- `pnpm -r exec tsc --noEmit` checks nothing in the frontend, because its `tsconfig.json` has `"files": []`; it needs `tsc -b`.
+- Only the backend has Prettier.
+- There is no `db:reset` script (today you delete `packages/backend/.data` by hand).
+
+### C2. Tests – M
+- Frontend and shared have no tests.
+- The e2e config (`vitest.config.e2e.ts`) exists, but there are no e2e tests.
+- Missing: one e2e test that starts the app, connects host, screen and two phones over WebSocket, and plays a short show to the end. It would also cover the PIN, join and reconnect.
+
+### C3. READMEs – S
+- `packages/backend/README.md` and `packages/frontend/README.md` are still the Nest and Vite templates, and there is no root README.
+- A short one would cover: setup, dev URLs, the dev PIN in `.env.development`, the data dir, `pnpm app` and tests.
+
+### C4. Duplicated frontend code – S
+- `resultText` is copied in `answers.tsx:160`, `order.tsx:150`, `match.tsx:212` and `map.tsx:131`.
+- `OrderHost` and `MatchHost` are nearly the same.
+- Move both into `common.tsx`.
+
+### C5. Performance details – S each
+- **Bundle:** one 486 KB chunk (149 KB gzipped), served without compression, so phones also load the editor. Fix: gzip/brotli, and `lazy()` for the `/host/*` editor pages.
+- **Pixelate reveal:** its canvas is the image's full size and is redrawn every 100 ms (`reveal.tsx:44-60`). Fix: cap it at about 1280 px.
+- **Reversed audio:** opens a new `AudioContext` per question and never closes it, and has no `.catch` (`reveal.tsx:75-88`).
+- **Countdown timers on phones:** they tick even with no deadline (`helpers.ts:21`, `buzzer.tsx:34`, `common.tsx:27`).
+- **SQLite:** add `PRAGMA synchronous = NORMAL` (safe with WAL). The WAL file itself is fine: it is limited to about 4 MB and cleaned up on shutdown.
+- **Show import/export:** blocks the server for seconds with big files (`show-archive.ts`). Don't do it during a show, or switch to async.
+
+### C6. More security hardening (small for the LAN case) – S
+- **Origin/Host check:** the WebSocket accepts any origin and any Host header (`show.gateway.ts:24`). A web page open on the host laptop could connect to `ws://localhost`. Fix: `verifyClient` with an allowlist of localhost and the LAN IPs.
+- **Security headers:** none on the app pages (`core/app/frontend.ts:117`). Fix: `X-Frame-Options: DENY`, a CSP, and turning off `x-powered-by`.
+- **Body size:** 5 MB JSON bodies are parsed before the PIN check (`main.ts:21`). Use a small global limit.
+- **PIN comparison:** use `timingSafeEqual`.
+- **Dependencies:** `pnpm audit --prod` finds only one low issue, in a build-time tool.
+
+### C7. UX details – S each
+- **Host page:** the PIN form flashes while connecting (`HostView.tsx:23-31`).
+- **Answer count:** "X of N answered" counts players who are offline.
+- **Answer inputs:** they stay open past the deadline until the next state arrives.
+- **Shortcuts:** no keyboard shortcuts for the host (Space = next, arrows = game, 1–n = team wins).
+- **Screen:** no fullscreen button.
+- **Contrast:** the yellow default team color has low contrast with white text.
+- **Editor errors:** one combined message instead of per-field errors.
+- **Not a finding:** the UI is English only (`lang="en"`). That's just a note.
+
+---
+
+## Checked and found solid
+- **Saving:** at most every 250 ms, in order, flushed on shutdown, and restored with version migration.
+- **Reconnect:** server heartbeat, client backoff, reconnect on wake, playerId kept, duplicate tabs handled.
+- **Per-role views:** answers, correct options and solutions only go to the host or after the reveal.
+- **Input checks:** Zod on REST, hand checks on WebSocket messages, 1 MB WebSocket limit, bad JSON ignored.
+- **Media:** type checks, files named by hash (no path traversal), `nosniff` plus a sandbox CSP (no script from SVG), range requests.
+- **Zip import:** no zip slip, and sizes are capped.
+- **Database:** queries go through Knex with bindings everywhere.
+- **Simultaneous buzzes:** sorted by press time, and double clicks are guarded.
+- **Message size:** state messages are a few KB, and building them is cheap for about 20 clients.
+
+## Suggested order
+1. A1–A3 (offline feedback, screen lock, timer crash). Then rehearse with real phones on the LAN.
+2. A4–A7.
+3. B1, B3, B5 (file name), B8: small and cheap.
+4. The rest of B as needed, then C.
