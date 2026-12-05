@@ -359,7 +359,8 @@ describe('player secrets', () => {
     const ann = show.join('Ann', 'a');
     const secret = show.secretOf(ann.id)!;
     expect(secret).toMatch(/^[0-9a-f]{32}$/);
-    expect(show.claimPlayer(ann.id, secret)).toBe(true);
+    expect(show.claimPlayer(ann.id, 'guess')).toBe(false); // a wrong secret never works
+    expect(show.claimPlayer(ann.id, secret)).toBe(true); // her page sent it back: now it is required
     expect(show.claimPlayer(ann.id, undefined)).toBe(false); // the id alone (public) is not enough
     expect(show.claimPlayer(ann.id, 'guess')).toBe(false);
     expect(show.claimPlayer('nobody', secret)).toBe(false);
@@ -377,6 +378,7 @@ describe('player secrets', () => {
     expect(show.secretOf(ann.id)).not.toBe(old);
     expect(show.claimPlayer(ann.id, old)).toBe(false);
     show.setConnected(ann.id, false);
+    show.claimPlayer(ann.id, show.secretOf(ann.id));
     expect(show.join('Ann', 'b').id).not.toBe(ann.id); // other team: someone else
   });
 
@@ -386,8 +388,10 @@ describe('player secrets', () => {
     show.load(state);
     expect(show.claimPlayer('p1', undefined)).toBe(true);
     const secret = show.secretOf('p1')!;
+    // A phone still on the old page never sends it: its seat keeps working (Mia's case in the B6 test).
+    expect(show.claimPlayer('p1', undefined)).toBe(true);
+    expect(show.claimPlayer('p1', secret)).toBe(true); // the new page sends it back
     expect(show.claimPlayer('p1', undefined)).toBe(false);
-    expect(show.claimPlayer('p1', secret)).toBe(true);
     show.removePlayer('p1');
     expect(show.secretOf('p1')).toBeUndefined();
   });
@@ -395,7 +399,9 @@ describe('player secrets', () => {
   it('a new match keeps the secrets of the players it keeps', () => {
     const ann = show.join('Ann', 'a');
     const secrets = show.getState().playerSecrets!;
-    const next = initialState(testShow, [ann], { ...secrets, gone: 'x' });
+    show.claimPlayer(ann.id, secrets[ann.id]);
+    const next = initialState(testShow, [ann], { ...secrets, gone: 'x' }, [ann.id, 'gone']);
     expect(next.playerSecrets).toEqual({ [ann.id]: secrets[ann.id] });
+    expect(next.confirmedPlayers).toEqual([ann.id]);
   });
 });

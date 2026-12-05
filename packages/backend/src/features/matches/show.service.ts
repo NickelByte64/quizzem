@@ -28,7 +28,12 @@ export function newGame(def: PlayableGame, points: number): MatchGame {
  * Fresh state for a new match of `show` (resolved: questions and tasks inline). Game n is worth n points.
  * The match keeps this copy, so editing the show or the question bank never changes a running or past match.
  */
-export function initialState(show: PlayableShow, players: Player[] = [], playerSecrets: Record<string, string> = {}): MatchState {
+export function initialState(
+  show: PlayableShow,
+  players: Player[] = [],
+  playerSecrets: Record<string, string> = {},
+  confirmedPlayers: string[] = [],
+): MatchState {
   if (show.teams.length === 0 || show.games.length === 0) throw new AppError(`Show "${show.title}" needs teams and games.`);
   return {
     version: STATE_VERSION,
@@ -36,6 +41,7 @@ export function initialState(show: PlayableShow, players: Player[] = [], playerS
     teams: show.teams.map((t) => ({ ...t, score: 0 })),
     players,
     playerSecrets: Object.fromEntries(players.flatMap((p) => (playerSecrets[p.id] ? [[p.id, playerSecrets[p.id]]] : []))),
+    confirmedPlayers: players.filter((p) => confirmedPlayers.includes(p.id)).map((p) => p.id),
     games: show.games.map((g, i) => newGame(g, i + 1)),
     currentGameIndex: 0,
     ...(show.joker && show.joker.kind !== 'off' ? { joker: { kind: show.joker.kind, untilGame: show.joker.untilGame }, jokers: {} } : {}),
@@ -227,11 +233,21 @@ export class ShowService {
       this.newSecret(playerId);
       return true;
     }
-    return typeof secret === 'string' && secret === known;
+    const confirmed = this.state.confirmedPlayers?.includes(playerId) ?? false;
+    if (typeof secret === 'string' && secret === known) {
+      // The page stores secrets: from now on this player needs it.
+      if (!confirmed) this.state.confirmedPlayers = [...(this.state.confirmedPlayers ?? []), playerId];
+      return true;
+    }
+    // Never sent back yet: the phone may still run an older page that can't store it. Its id still works,
+    // but a wrong secret never does.
+    return !confirmed && (secret === undefined || secret === '');
   }
 
+  /** A new secret, not confirmed yet (see confirmedPlayers). */
   private newSecret(playerId: string): void {
     this.state.playerSecrets = { ...this.state.playerSecrets, [playerId]: randomBytes(16).toString('hex') };
+    this.state.confirmedPlayers = this.state.confirmedPlayers?.filter((id) => id !== playerId);
   }
 
   setConnected(playerId: string, connected: boolean): void {
@@ -244,6 +260,7 @@ export class ShowService {
   removePlayer(playerId: unknown): void {
     this.state.players = this.state.players.filter((p) => p.id !== playerId);
     if (typeof playerId === 'string' && this.state.playerSecrets) delete this.state.playerSecrets[playerId];
+    this.state.confirmedPlayers = this.state.confirmedPlayers?.filter((id) => id !== playerId);
     this.changed();
   }
 

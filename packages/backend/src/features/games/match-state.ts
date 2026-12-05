@@ -49,6 +49,11 @@ export interface MatchState {
   jokerRequests?: string[];
   /** playerId → secret of that player's phone (never sent to anyone else). Players of older saves have none yet. */
   playerSecrets?: Record<string, string>;
+  /**
+   * Players whose phone has sent its secret back at least once (so its page stores it). Only for them is the secret
+   * required: a phone still running an older page never sends one and would otherwise lose its seat on reload.
+   */
+  confirmedPlayers?: string[];
 }
 
 /**

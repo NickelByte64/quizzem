@@ -210,7 +210,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Players of older saves have no secret yet: the first phone to say hello gets one.
   - Joining with the same name (any case) and team as an **offline** player takes over that seat with a new secret. The old secret stops working, and any other connection still on that seat goes back to the join form. A player who is online is never taken over.
   - A new match keeps the secrets of the players it keeps. Removing a player drops their secret.
-  - Upgrade note: a phone that reconnects to the new server while still running the old page doesn't save its secret, so after a reload it has to rejoin under the same name and team. That gives it back its seat.
+  - Old pages (fixed later): the secret is only required once the phone has sent it back (`MatchState.confirmedPlayers`). A new page does that right after it gets one (a second `hello`). A phone still running an older page never sends it, so its id keeps working and it no longer loses its seat on reload. A wrong secret never works, and new matches keep the confirmations.
   - 4 tests. 153 backend tests pass. Tried live: a socket with only Mia's (public) id got the join form, and rejoining as Mia/Red took over her seat and kept it after a reload.
 
 ### B7. Limits against a flooding phone (security, performance) – S/M ✅

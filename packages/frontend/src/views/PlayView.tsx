@@ -25,10 +25,15 @@ export function PlayView(): JSX.Element {
   const keepAwake = useWakeLock();
 
   // Remember who we are, so a reload or reconnect keeps the player.
+  const { client } = show;
   useEffect(() => {
     if (me?.playerId) storage.set(PLAYER_KEY, me.playerId);
-    if (me?.secret) storage.set(SECRET_KEY, me.secret);
-  }, [me?.playerId, me?.secret]);
+    if (me?.secret && me.secret !== storage.get(SECRET_KEY)) {
+      storage.set(SECRET_KEY, me.secret);
+      // Send it back right away: that tells the server this page keeps it, and only then is it required.
+      client.hello();
+    }
+  }, [me?.playerId, me?.secret, client]);
 
   return (
     <>
