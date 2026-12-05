@@ -21,8 +21,17 @@ Goal: show something for a few seconds, hide it, then ask about it. On the show:
 - A stage on questions, not its own game type (as proposed)
 - Default 10 seconds, shown on the screen
 
+## As built
+- `memorize: { text?, media?, seconds (2–120, default 10), where: 'screen' | 'phones' }` on every question type. It needs a text or a picture, and only pictures are allowed (audio/video would need the screen's playback controls)
+- New phase `memorizing`. `start` goes there when the question has a stage, and after `seconds` the round moves to `asking` by itself (`ctx.schedule`). The time limit and the buzzer start only then. Shared code is in `backend/src/features/games/memorize.ts`, used by the buzzer quiz, the board (the picked cell's question) and all answers games (choice, estimate, text, map, order, match)
+- Host commands `skipMemorize` (hide and ask now) and `showMemorize` (show again: while memorizing, or while asking as long as nobody has buzzed or answered; it restarts the countdown and the time limit)
+- Who sees what: the host sees the content all the time. Screen or phones (by `where`) see it only while memorizing, and everyone sees it after the reveal. Screen and phones don't get the question or the options while memorizing
+- Screen/phones: "Remember this!" with the content and a countdown. The other side shows "Look at your phone" or "Watch the screen". After the reveal a small "To remember was …" box appears. All of this happens in `CurrentGame`, so no game view needed changes
+- Host: a box above the game with the content, the countdown, "Hide and ask now" and "Show again"
+- Editor: a "Memorize first" checkbox under every question, with text, picture, seconds and screen/phones
+
 ## Steps
-- [ ] Shared: `memorize` in the question base, `memorizing` phase
-- [ ] Backend: phase handling in the buzzer and answers engines (`start` goes to `memorizing` when set)
-- [ ] Screen/phone/host views; editor toggle
-- [ ] Tests: auto-advance, skip, content hidden from players outside the stage
+- [x] Shared: `memorize` in the question base, `memorizing` phase
+- [x] Backend: phase handling in the buzzer and answers engines (`start` goes to `memorizing` when set)
+- [x] Screen/phone/host views; editor toggle
+- [x] Tests: auto-advance, skip, content hidden from players outside the stage

@@ -9,9 +9,9 @@ import type {
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
-import { DEFAULT_SNIPPETS, LEVELS, MAX_MATCH_PAIRS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type Reveal, type RevealKind } from "@quizzem/shared";
+import { DEFAULT_MEMORIZE_SECONDS, DEFAULT_SNIPPETS, LEVELS, MAX_MATCH_PAIRS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type MemorizeWhere, type Reveal, type RevealKind } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
-import { ItemButtons, NumberInput, Select, TextInput } from "@/core/ui/fields";
+import { ItemButtons, NumberInput, Select, TextArea, TextInput } from "@/core/ui/fields";
 import { move, remove, replace } from "@/core/ui/list-ops";
 import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
 import { MapImage } from "@/features/games/map-image";
@@ -31,6 +31,7 @@ export function QuestionFields<T extends QuestionType>(props: {
   return (
     <>
       <ContentFields type={props.type} value={props.value} set={set} />
+      <MemorizeFields q={props.value} set={set} />
       {props.meta !== false && <CategoryLevelFields q={props.value} set={set} />}
     </>
   );
@@ -53,6 +54,40 @@ function ContentFields({ type, value, set }: { type: QuestionType; value: Questi
     default:
       return <TextFields q={value as TextQuestion} set={set} />;
   }
+}
+
+const WHERE_OPTIONS: [MemorizeWhere, string][] = [
+  ["screen", "on the screen"],
+  ["phones", "on the phones"],
+];
+
+/** "Memorize first": text and/or a picture shown for a few seconds before the question. */
+function MemorizeFields({ q, set }: { q: QuestionBody; set: (q: QuestionBody) => void }) {
+  const m = q.memorize;
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={!!m}
+          onChange={(e) => set({ ...q, memorize: e.target.checked ? { seconds: DEFAULT_MEMORIZE_SECONDS, where: "screen" } : undefined })}
+        />
+        Memorize first (shown for a few seconds, then hidden; the question asks about it)
+      </label>
+      {m && (
+        <div className="flex flex-col gap-2 rounded border border-dashed p-2">
+          <TextArea value={m.text ?? ""} onChange={(text) => set({ ...q, memorize: { ...m, text } })} placeholder='What to remember, e.g. "The red car has number 17"' maxLength={1000} />
+          <MediaField value={m.media} onChange={(media) => set({ ...q, memorize: { ...m, media } })} />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            Show for
+            <NumberInput value={m.seconds} min={2} max={120} step={1} onChange={(seconds) => set({ ...q, memorize: { ...m, seconds } })} />
+            seconds
+            <Select value={m.where} onChange={(where) => set({ ...q, memorize: { ...m, where } })} options={WHERE_OPTIONS} className="w-40" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 const LEVEL_OPTIONS = LEVELS.map((l): [string, string] => [String(l), levelLabel(l)]);

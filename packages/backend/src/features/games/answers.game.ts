@@ -14,7 +14,7 @@ import type {
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, obj, questions as readQuestions, text, timeLimit, winRule } from './config.js';
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
-import type { RoundsPlay } from './match-state.js';
+import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, showMemorize, skipMemorize } from './memorize.js';
 
 /** Answers arriving this late after the deadline still count (network delay). */
 const DEADLINE_GRACE_MS = 500;
@@ -27,7 +27,7 @@ interface Answer {
   correct?: boolean;
 }
 
-interface AnswersPlay extends RoundsPlay {
+interface AnswersPlay extends MemorizePlay {
   openedAt: number;
   deadline?: number;
   answers: Record<string, Answer>;
@@ -72,6 +72,16 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
   const rounds = (c: C) => c.questions.length;
   const current = (ctx: Ctx) => ctx.config.questions[ctx.play.round];
 
+  /** Shows the question and opens answers (after the memory stage, if any). */
+  function ask(ctx: Ctx): void {
+    ctx.play.phase = 'asking';
+    ctx.play.answers = {};
+    ctx.play.openedAt = ctx.now();
+    ctx.play.deadline = ctx.config.timeLimitSec ? ctx.now() + ctx.config.timeLimitSec * 1000 : undefined;
+    const size = kind.shuffleSize?.(current(ctx));
+    ctx.play.shuffle = size ? shuffled(size) : undefined;
+  }
+
   function ranked(ctx: Ctx): Ranked[] {
     const q = current(ctx);
     return Object.entries(ctx.play.answers)
@@ -99,12 +109,15 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
     host: {
       start(ctx) {
         if (ctx.play.phase !== 'ready') throw new AppError('Round already started.');
-        ctx.play.phase = 'asking';
-        ctx.play.answers = {};
-        ctx.play.openedAt = ctx.now();
-        ctx.play.deadline = ctx.config.timeLimitSec ? ctx.now() + ctx.config.timeLimitSec * 1000 : undefined;
-        const size = kind.shuffleSize?.(current(ctx));
-        ctx.play.shuffle = size ? shuffled(size) : undefined;
+        beginRound(ctx, current(ctx), () => ask(ctx));
+      },
+      skipMemorize: (ctx) => skipMemorize(ctx, () => ask(ctx)),
+      showMemorize(ctx) {
+        const reset = () => {
+          ctx.play.deadline = undefined;
+          ctx.play.answers = {};
+        };
+        showMemorize(ctx, current(ctx), Object.keys(ctx.play.answers).length === 0, reset, () => ask(ctx));
       },
       close(ctx) {
         if (ctx.play.phase !== 'asking') throw new AppError('Answers are not open.');
@@ -143,6 +156,8 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       const host = viewer.role === 'host';
       const revealed = play.phase === 'revealed';
       const shown = host || play.phase !== 'ready';
+      const hidden = hidesQuestion(play, viewer);
+      const memorize = memorizeView(q, play, viewer);
       const mine = viewer.playerId ? play.answers[viewer.playerId] : undefined;
       const answers: AnswerView[] | undefined =
         host || revealed
@@ -153,13 +168,15 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
         ...roundsView(ctx, rounds(config)),
         question:
           q && shown
-            ? { prompt: q.prompt, media: q.media, answer: host || revealed ? kind.answerText(q, play) : undefined }
+            ? hidden
+              ? { prompt: '', memorize }
+              : { prompt: q.prompt, media: q.media, answer: host || revealed ? kind.answerText(q, play) : undefined, ...(memorize ? { memorize } : {}) }
             : undefined,
         deadline: play.deadline,
         answeredCount: Object.keys(play.answers).length,
         myAnswer: mine?.value,
         answers,
-        ...(shown ? kind.extraView(q, host || revealed, play, config) : {}),
+        ...(shown && !hidden ? kind.extraView(q, host || revealed, play, config) : {}),
       } as GameView;
     },
   };

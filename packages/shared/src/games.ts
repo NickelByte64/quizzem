@@ -1,4 +1,4 @@
-import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, MatchQuestion, OrderQuestion, Point, RevealKind, TextQuestion } from './questions.js';
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, MatchQuestion, MemorizeWhere, OrderQuestion, Point, RevealKind, TextQuestion } from './questions.js';
 import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
@@ -9,7 +9,7 @@ import type { TaskInput, TimerMode } from './tasks.js';
 export type WinRule = { kind: 'firstTo'; rounds: number } | { kind: 'mostAfterAll' };
 
 /** Base of every question. */
-export type QuestionBase = Pick<BuzzerQuestion, 'id' | 'prompt' | 'media'>;
+export type QuestionBase = Pick<BuzzerQuestion, 'id' | 'prompt' | 'media' | 'memorize'>;
 
 /** What a wrong buzzer answer does. `lockout`: the team can't buzz again this round. `steal`: the other team(s) get the point ("Blamieren oder Kassieren"). */
 export type WrongRule = 'lockout' | 'steal';
@@ -106,8 +106,8 @@ export type GameType = keyof GameConfigs;
 
 // ---- Views (sent to clients, per role) ----
 
-/** `ready`: before the question; `asking`: question shown, answers open; `judging`: answers closed, host judges; `revealed`: answer shown. */
-export type Phase = 'ready' | 'asking' | 'judging' | 'revealed';
+/** `ready`: before the question; `memorizing`: memory content shown before the question (see `Memorize`); `asking`: question shown, answers open; `judging`: answers closed, host judges; `revealed`: answer shown. */
+export type Phase = 'ready' | 'memorizing' | 'asking' | 'judging' | 'revealed';
 
 export type BuzzerStatus = 'closed' | 'open' | 'locked';
 
@@ -153,8 +153,21 @@ export interface RevealView {
   earlyPoints: number;
 }
 
+/** The memory stage of a question. The content is sent only to whoever should see it right now. */
+export interface MemorizeView {
+  where: MemorizeWhere;
+  seconds: number;
+  /** While memorizing: when the content disappears (server clock). */
+  endsAt?: number;
+  /** Host always; screen/phones (by `where`) while memorizing; everyone after the reveal. */
+  text?: string;
+  media?: MediaRef;
+}
+
 export interface QuestionView {
+  /** Empty for screen and phones while memorizing (the question comes after). */
   prompt: string;
+  memorize?: MemorizeView;
   media?: MediaRef;
   reveal?: RevealView;
   /** Host always; everyone else once revealed. Text answers for choice: the option text. */
@@ -304,6 +317,10 @@ export interface GameCommands {
   revealAll: Empty;
   /** Snippets reveal: play the next, longer part of the audio. */
   nextSnippet: Empty;
+  /** Memory stage: hide the content now and ask the question. */
+  skipMemorize: Empty;
+  /** Memory stage: show the content again (before anyone has answered or buzzed). */
+  showMemorize: Empty;
   /** Board: play this cell (moves on from a finished round). */
   pick: { category: number; level: number };
   // player

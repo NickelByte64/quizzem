@@ -9,6 +9,27 @@ import { clampedInt, idSchema, mediaRefSchema, optionalText, text } from './core
 export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'order', 'match'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
+/** Where the memory content is shown: on the big screen, or on each player's phone. */
+export const MEMORIZE_WHERE = ['screen', 'phones'] as const;
+export type MemorizeWhere = (typeof MEMORIZE_WHERE)[number];
+export const DEFAULT_MEMORIZE_SECONDS = 10;
+
+/**
+ * Memory stage before a question: `text` and/or a picture is shown for `seconds`, then hidden; then the question asks about it.
+ */
+export const memorizeSchema = z
+  .object({
+    text: optionalText(1000),
+    media: mediaRefSchema.optional().catch(undefined),
+    seconds: clampedInt(DEFAULT_MEMORIZE_SECONDS, 2, 120),
+    where: z.enum(MEMORIZE_WHERE).catch('screen'),
+  })
+  .superRefine((m, ctx) => {
+    if (!m.text && !m.media) ctx.addIssue({ code: 'custom', message: 'the memory stage needs a text or a picture.' });
+    if (m.media && m.media.kind !== 'image') ctx.addIssue({ code: 'custom', message: 'the memory stage can only show a picture.' });
+  });
+export type Memorize = z.infer<typeof memorizeSchema>;
+
 const base = {
   /** Missing = new question (the server creates it in the bank). */
   id: idSchema.optional().catch(undefined),
@@ -18,6 +39,8 @@ const base = {
   categoryId: idSchema.optional().catch(undefined),
   /** Difficulty 1–3 (see LEVELS). */
   level: clampedInt(1, 1, 3),
+  /** Optional memory stage before the question. */
+  memorize: memorizeSchema.optional(),
 };
 
 const needsPrompt = <T extends { prompt: string; media?: unknown }>(q: T, ctx: z.RefinementCtx) => {

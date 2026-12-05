@@ -1,6 +1,14 @@
 import { type BoardCell, type BoardConfig, type BoardView, type BuzzerConfig, DEFAULT_LEVEL_POINTS, LEVELS, categorySchema } from '@quizzem/shared';
 import { AppError, parseOrThrow } from '../../core/errors/app-error.js';
-import { type BuzzerPlay, buzzerGame, buzzerRules, revealView, startReveal } from './buzzer.game.js';
+import {
+  type BuzzerPlay,
+  beginBuzzerRound,
+  buzzerGame,
+  buzzerQuestionView,
+  buzzerRules,
+  showBuzzerMemorize,
+  skipBuzzerMemorize,
+} from './buzzer.game.js';
 import { int, list, obj, questions as readQuestions } from './config.js';
 import type { GameContext, GameModule } from './engine.js';
 
@@ -23,6 +31,15 @@ function questionAt(config: BoardConfig, { category, level }: Pick) {
   const id = config.categories[category]?.id;
   return id ? config.questions.find((q) => q.categoryId === id && q.level === level) : undefined;
 }
+
+/** The cell being played (its question). */
+function pickedQuestion(ctx: Ctx) {
+  const pick = ctx.play.phase === 'ready' ? undefined : ctx.play.picks[ctx.play.round];
+  return pick && questionAt(ctx.config, pick);
+}
+
+/** The board plays its cells with the buzzer quiz's rules. */
+const asBuzzer = (ctx: Ctx) => ctx as unknown as GameContext<BuzzerConfig, BuzzerPlay>;
 
 function filledCells(config: BoardConfig): Pick[] {
   return config.categories.flatMap((_, category) => LEVELS.map((level) => ({ category, level })).filter((p) => questionAt(config, p)));
@@ -93,10 +110,10 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       if (play.phase !== 'ready') throw new AppError('Finish this cell first.');
       play.picks = play.picks.slice(0, play.round);
       play.picks[play.round] = pick;
-      buzzer.host.start!(ctx, {});
-      // The buzzer quiz starts the reveal of `questions[round]`; the board's question is the picked cell's.
-      startReveal(play, questionAt(ctx.config, pick), ctx.now());
+      beginBuzzerRound(asBuzzer(ctx), questionAt(ctx.config, pick));
     },
+    skipMemorize: (ctx) => skipBuzzerMemorize(asBuzzer(ctx), pickedQuestion(ctx)),
+    showMemorize: (ctx) => showBuzzerMemorize(asBuzzer(ctx), pickedQuestion(ctx)),
     openBuzzer: (ctx, data) => buzzer.host.openBuzzer!(ctx, data),
     revealAll: (ctx, data) => buzzer.host.revealAll!(ctx, data),
     nextSnippet: (ctx, data) => buzzer.host.nextSnippet!(ctx, data),
@@ -112,7 +129,6 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
   },
   view(ctx, viewer): BoardView {
     const { config, play } = ctx;
-    const host = viewer.role === 'host';
     const pick = play.phase === 'ready' ? undefined : play.picks[play.round];
     const q = pick && questionAt(config, pick);
     const points = boardPoints(ctx);
@@ -142,14 +158,7 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
       cells,
       ...(pick ? { pick } : {}),
       boardPoints: points,
-      question: q
-        ? {
-            prompt: q.prompt,
-            media: q.media,
-            answer: host || play.phase === 'revealed' ? q.answer : undefined,
-            ...(play.gradual ? { reveal: revealView(play, 0) } : {}),
-          }
-        : undefined,
+      question: q ? buzzerQuestionView(play, q, viewer, 0) : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,
       answerSec: config.answerSec,

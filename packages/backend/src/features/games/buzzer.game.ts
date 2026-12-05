@@ -1,8 +1,8 @@
-import { type Buzzer, type BuzzerConfig, type BuzzerQuestion, type BuzzerRules, type BuzzerView, PICTURE_REVEALS, type RevealView } from '@quizzem/shared';
+import { type Buzzer, type BuzzerConfig, type BuzzerQuestion, type BuzzerRules, type BuzzerView, PICTURE_REVEALS, type QuestionView, type RevealView } from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, int, obj, questions as readQuestions, winRule } from './config.js';
-import { type GameContext, type GameModule, pressTime, roundsView, setRoundResult } from './engine.js';
-import type { RoundsPlay } from './match-state.js';
+import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
+import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, showMemorize, skipMemorize } from './memorize.js';
 
 /** After the first buzz arrives, wait this long for presses that were earlier but on a slower network. */
 export const BUZZ_WINDOW_MS = 150;
@@ -19,7 +19,7 @@ export function buzzerRules(c: Raw): BuzzerRules {
 /** A gradual reveal in progress (copied from the question when the round starts). */
 export type GradualPlay = Omit<RevealView, 'earlyPoints'>;
 
-export interface BuzzerPlay extends RoundsPlay {
+export interface BuzzerPlay extends MemorizePlay {
   buzzer: Buzzer;
   lockedTeams: string[];
   openedAt: number;
@@ -139,6 +139,50 @@ function wrongAnswer(ctx: Ctx): void {
   else ctx.play.buzzer = { status: 'closed' };
 }
 
+/** Shows the question and opens the buzzer (after the memory stage, if any). */
+function ask(ctx: Ctx, q: BuzzerQuestion | undefined): void {
+  ctx.play.phase = 'asking';
+  ctx.play.lockedTeams = [];
+  startReveal(ctx.play, q, ctx.now());
+  open(ctx);
+}
+
+/** Starts a buzzer round for `q` (the buzzer quiz: the round's question; the board: the picked cell's). */
+export function beginBuzzerRound(ctx: Ctx, q: BuzzerQuestion | undefined): void {
+  beginRound(ctx, q, () => ask(ctx, q));
+}
+
+export function skipBuzzerMemorize(ctx: Ctx, q: BuzzerQuestion | undefined): void {
+  skipMemorize(ctx, () => ask(ctx, q));
+}
+
+/** Shows the memory content again, as long as nobody has buzzed. */
+export function showBuzzerMemorize(ctx: Ctx, q: BuzzerQuestion | undefined): void {
+  const untouched = ctx.play.buzzer.status === 'open' && ctx.play.lockedTeams.length === 0 && pending(ctx).size === 0;
+  const reset = () => {
+    pending(ctx).clear();
+    ctx.scratch.answerToken = undefined;
+    ctx.scratch.deciding = false;
+    ctx.play.buzzer = { status: 'closed' };
+    ctx.play.gradual = undefined;
+  };
+  showMemorize(ctx, q, untouched, reset, () => ask(ctx, q));
+}
+
+/** The question as `viewer` sees it (also used by the board). */
+export function buzzerQuestionView(play: BuzzerPlay, q: BuzzerQuestion, viewer: Viewer, earlyPoints: number): QuestionView {
+  const memorize = memorizeView(q, play, viewer);
+  if (hidesQuestion(play, viewer)) return { prompt: '', memorize };
+  const host = viewer.role === 'host';
+  return {
+    prompt: q.prompt,
+    media: q.media,
+    answer: host || play.phase === 'revealed' ? q.answer : undefined,
+    ...(play.gradual ? { reveal: revealView(play, earlyPoints) } : {}),
+    ...(memorize ? { memorize } : {}),
+  };
+}
+
 const rounds = (c: BuzzerConfig) => c.questions.length || null;
 
 /**
@@ -163,11 +207,10 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
   host: {
     start(ctx) {
       if (ctx.play.phase !== 'ready') throw new AppError('Round already started.');
-      ctx.play.phase = 'asking';
-      ctx.play.lockedTeams = [];
-      startReveal(ctx.play, ctx.config.questions[ctx.play.round], ctx.now());
-      open(ctx);
+      beginBuzzerRound(ctx, ctx.config.questions[ctx.play.round]);
     },
+    skipMemorize: (ctx) => skipBuzzerMemorize(ctx, ctx.config.questions[ctx.play.round]),
+    showMemorize: (ctx) => showBuzzerMemorize(ctx, ctx.config.questions[ctx.play.round]),
     revealAll(ctx) {
       if (!ctx.play.gradual) throw new AppError('This question has no gradual reveal.');
       finishReveal(ctx.play);
@@ -225,20 +268,11 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
   view(ctx, viewer): BuzzerView {
     const { play, config } = ctx;
     const q = config.questions[play.round];
-    const host = viewer.role === 'host';
-    const shown = host || play.phase !== 'ready';
+    const shown = viewer.role === 'host' || play.phase !== 'ready';
     return {
       type: 'buzzer',
       ...roundsView(ctx, rounds(config)),
-      question:
-        q && shown
-          ? {
-              prompt: q.prompt,
-              media: q.media,
-              answer: host || play.phase === 'revealed' ? q.answer : undefined,
-              ...(play.gradual ? { reveal: revealView(play, config.earlyPoints) } : {}),
-            }
-          : undefined,
+      question: q && shown ? buzzerQuestionView(play, q, viewer, config.earlyPoints) : undefined,
       buzzer: play.buzzer,
       lockedTeams: play.lockedTeams,
       answerSec: config.answerSec,

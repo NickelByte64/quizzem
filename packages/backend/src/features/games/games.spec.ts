@@ -389,6 +389,74 @@ describe('order game', () => {
   });
 });
 
+describe('memory stage', () => {
+  const memorize = { text: 'The red car has number 17', seconds: 5, where: 'screen' };
+  const buzzer = { questions: [{ prompt: 'What number was the car?', answer: '17', memorize }] };
+
+  it('shows the content first, hides the question, then asks on its own', () => {
+    const { ann, host, player, view } = setup('buzzer', buzzer);
+    host('start');
+    expect(view<BuzzerView>('screen')).toMatchObject({ phase: 'memorizing', question: { prompt: '', memorize: { text: memorize.text, endsAt: 15_000 } } });
+    // Phones see neither the question nor the content (it is on the screen); the host sees both.
+    expect(view<BuzzerView>('player', ann).question).toEqual({ prompt: '', memorize: { where: 'screen', seconds: 5, endsAt: 15_000 } });
+    expect(view<BuzzerView>('host').question).toMatchObject({ prompt: 'What number was the car?', memorize: { text: memorize.text } });
+    player(ann, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+    expect(view<BuzzerView>().buzzer.status).toBe('closed');
+    vi.advanceTimersByTime(5000);
+    const asking = view<BuzzerView>('screen');
+    expect(asking).toMatchObject({ phase: 'asking', buzzer: { status: 'open' }, question: { prompt: 'What number was the car?' } });
+    expect(asking.question?.memorize).toEqual({ where: 'screen', seconds: 5 });
+    host('reveal');
+    expect(view<BuzzerView>('player', ann).question?.memorize?.text).toBe(memorize.text);
+  });
+
+  it('phones get the content when it is shown on the phones', () => {
+    const { ann, host, view } = setup('buzzer', { questions: [{ ...buzzer.questions[0], memorize: { ...memorize, where: 'phones' } }] });
+    host('start');
+    expect(view<BuzzerView>('player', ann).question?.memorize?.text).toBe(memorize.text);
+    expect(view<BuzzerView>('screen').question?.memorize?.text).toBeUndefined();
+  });
+
+  it('the host can skip, and show it again until someone buzzes', () => {
+    const { ann, host, player, view } = setup('buzzer', buzzer);
+    host('start');
+    host('skipMemorize');
+    expect(view().phase).toBe('asking');
+    vi.advanceTimersByTime(1000);
+    host('showMemorize');
+    expect(view<BuzzerView>()).toMatchObject({ phase: 'memorizing', buzzer: { status: 'closed' }, question: { memorize: { endsAt: 16_000 } } });
+    // The first timer must not end the second showing early.
+    vi.advanceTimersByTime(4500);
+    expect(view().phase).toBe('memorizing');
+    vi.advanceTimersByTime(500);
+    expect(view().phase).toBe('asking');
+    player(ann, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+    expect(() => host('showMemorize')).toThrow('Only before anyone');
+  });
+
+  it('works in the answers games: options stay hidden, the time limit starts after the stage', () => {
+    const { ann, host, player, view } = setup('choice', {
+      timeLimitSec: 20,
+      questions: [{ prompt: 'Which number?', options: ['7', '17'], correct: 1, memorize }],
+    });
+    host('start');
+    const v = view<ChoiceView>('player', ann);
+    expect(v.options).toBeUndefined();
+    expect(v.deadline).toBeUndefined();
+    expect(() => player(ann, 'answer', { value: 1 })).toThrow('Answers are closed');
+    vi.advanceTimersByTime(5000);
+    expect(view<ChoiceView>('player', ann)).toMatchObject({ phase: 'asking', options: ['7', '17'], deadline: 35_000 });
+    player(ann, 'answer', { value: 1 });
+    expect(() => host('showMemorize')).toThrow('Only before anyone');
+  });
+
+  it('rejects a stage without text or picture', () => {
+    expect(() => setup('buzzer', { questions: [{ prompt: 'Q', answer: 'A', memorize: { seconds: 5 } }] })).toThrow('needs a text or a picture');
+  });
+});
+
 describe('matching game', () => {
   const pairs = [
     { left: { text: 'Macron' }, right: { text: 'France' } },
