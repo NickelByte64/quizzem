@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { migrateState } from '../games/match-state.js';
 import { AppError, type PlayableShow, ShowService, initialState, matchStatus } from './show.service.js';
 
@@ -226,5 +227,42 @@ describe('jokers', () => {
     const v3 = { ...initialState(testShow), version: 3 };
     expect(migrateState(v3)).toMatchObject({ version: 4, title: 'Test' });
     expect(migrateState({ version: 2 })).toBeUndefined();
+  });
+});
+
+describe('errors in timers and listeners', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('a failing game timer is logged; the process lives and the clients still get the state', () => {
+    const show = new ShowService();
+    show.load(initialState(testShow));
+    const errors = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const listener = vi.fn();
+    show.onChange(listener);
+    const game = show.getState().games[0];
+    // Through the same context the game modules get.
+    (show as unknown as { context: (g: typeof game) => { schedule: (ms: number, fn: () => void) => void } }).context(game).schedule(100, () => {
+      throw new Error('boom');
+    });
+    expect(() => vi.advanceTimersByTime(100)).not.toThrow();
+    expect(errors).toHaveBeenCalledWith('A game timer failed', expect.stringContaining('boom'));
+    expect(listener).toHaveBeenCalledOnce();
+    errors.mockRestore();
+  });
+
+  it('a failing listener does not stop the next one (e.g. broadcast vs. save)', () => {
+    const show = new ShowService();
+    show.load(initialState(testShow));
+    const errors = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const save = vi.fn();
+    show.onChange(() => {
+      throw new Error('broadcast broke');
+    });
+    show.onChange(save);
+    show.awardPoints('a', 1);
+    expect(save).toHaveBeenCalledOnce();
+    expect(errors).toHaveBeenCalledWith('A state listener failed', expect.stringContaining('broadcast broke'));
+    errors.mockRestore();
   });
 });

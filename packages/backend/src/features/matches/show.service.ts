@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { GameDef, GameSummary, JokerSetting, JokerState, MatchStatus, Player, ShowState, ShowTeam } from '@quizzem/shared';
 import { type GameContext, type Viewer, setRoundResult } from '../games/engine.js';
 import { type MatchGame, type MatchState, STATE_VERSION } from '../games/match-state.js';
@@ -123,6 +123,7 @@ function jokerView(state: MatchState, joker: NonNullable<MatchState['joker']>): 
  */
 @Injectable()
 export class ShowService {
+  private readonly logger = new Logger(ShowService.name);
   private loaded?: MatchState;
   private readonly listeners = new Set<() => void>();
   private readonly timers = new Set<NodeJS.Timeout>();
@@ -366,9 +367,15 @@ export class ShowService {
       now: () => Date.now(),
       teamOf: (playerId) => this.state.players.find((p) => p.id === playerId)?.teamId,
       schedule: (ms, fn) => {
+        // Outside Nest's error handling: a throw here would end the process mid-show.
         const timer = setTimeout(() => {
           this.timers.delete(timer);
-          fn();
+          try {
+            fn();
+          } catch (err) {
+            this.logger.error('A game timer failed', err instanceof Error ? err.stack : String(err));
+          }
+          // Also after a failure: the clients see whatever the timer changed before it threw.
           this.changed();
         }, ms);
         this.timers.add(timer);
@@ -397,7 +404,14 @@ export class ShowService {
     return team;
   }
 
+  /** Each listener on its own: a failing broadcast must not skip the save (and the other way round). */
   private changed(): void {
-    for (const listener of this.listeners) listener();
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch (err) {
+        this.logger.error('A state listener failed', err instanceof Error ? err.stack : String(err));
+      }
+    }
   }
 }

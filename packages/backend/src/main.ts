@@ -9,14 +9,27 @@ import { lanIps } from './core/app/lan.js';
 import { isProduction, isSea } from './core/app/runtime.js';
 import { AppModule } from './app.module.js';
 import { hostPin } from './core/auth/host-pin.js';
+import { FileLogger, logFile } from './core/app/file-logger.js';
 
+const fileLogger = new FileLogger();
+// The packaged app prints its own welcome; Nest's startup log would bury it.
+if (isSea()) fileLogger.setLogLevels(['error', 'warn', 'fatal']);
+// Also for `new Logger(...)` before (and outside) the Nest app, e.g. a failed start.
+Logger.overrideLogger(fileLogger);
 const logger = new Logger('Quizzem');
 
+/**
+ * Last line of defense during a show: log (to the file too) and keep running. The match lives in memory and is
+ * saved continuously; ending the process would cost the evening more than a possibly odd state after one bug.
+ * (Node's default ends the process on both.)
+ */
+process.on('uncaughtException', (err) => logger.error('Uncaught error, still running', err.stack ?? String(err)));
+process.on('unhandledRejection', (reason) =>
+  logger.error('Unhandled promise rejection, still running', reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)),
+);
+
 async function bootstrap() {
-  // The packaged app prints its own welcome; Nest's startup log would bury it.
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    logger: isSea() ? ['error', 'warn'] : undefined,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: fileLogger });
   // Shows with many questions are bigger than the 100 kB default.
   app.useBodyParser('json', { limit: '5mb' });
   app.useWebSocketAdapter(new WsAdapter(app));
@@ -62,6 +75,7 @@ function welcome(port: number): void {
       `  Players: ${join[0] ?? '(no network found)'}`,
       ...join.slice(1).map((url) => `           ${url}`),
       '',
+      `  Errors are written to ${logFile()}`,
       isSea() ? '  Close this window to stop Quizzem.' : '  Press Ctrl+C to stop.',
       '',
     ].join('\n'),

@@ -58,7 +58,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Tried in the desktop browser over `http://<LAN-IP>`: no Wake Lock API, the video plays and loops, the hint shows. On localhost the API is used and no video is added.
   - **Still to check on real phones** (iPhone and Android): whether the video really keeps the screen on. This is part of the LAN rehearsal.
 
-### A3. An error in a timer must not stop the server (stability) – S
+### A3. An error in a timer must not stop the server (stability) – S ✅
 - **Where:**
   - `backend/src/features/matches/show.service.ts:368-375`: the `ctx.schedule` callback runs `fn(); this.changed()` with no try/catch. That covers the buzz decision, answer timeouts and the end of the memory stage.
   - There is no `process.on('uncaughtException')` anywhere. In the packaged app the console window closes, and the error goes with it.
@@ -66,6 +66,12 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - **Fix:**
   - Wrap the timer callback in try/catch and log the error.
   - Add a process-level handler that writes errors to a log file in the data dir.
+- **As built:**
+  - Game timers (`ctx.schedule`) catch and log errors, then still send the state, so the clients see whatever the timer changed before it failed.
+  - `changed()` runs each listener on its own, so a failing broadcast no longer skips the save, and the other way round.
+  - `FileLogger` (`core/app/file-logger.ts`): Nest's console logger, plus errors and warnings appended with time and stack to `<dataDir>/quizzem.log`. Above about 1 MB the file moves to `quizzem.log.old` on start. It is used for the whole app (`Logger.overrideLogger`), and the welcome text says where the log is.
+  - `uncaughtException` and `unhandledRejection` are logged and the app keeps running. Node's default would end the process, and with it the evening.
+  - 2 tests: a failing timer and a failing listener. 127 backend tests pass.
 
 ### A4. Undo and confirmations for the host (UX) – S/M
 - **No "no winner":** a wrong game winner can be moved to another team, but not cleared. ±1 fixes the score, but the game still counts as decided for match point (`show.service.ts:191-199`).
