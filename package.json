@@ -4,12 +4,20 @@
   "scripts": {
     "dev": "pnpm --filter @quizzem/shared build && pnpm --parallel --filter @quizzem/shared --filter backend --filter frontend dev",
     "build": "pnpm -r build",
-    "test": "pnpm --filter backend test",
+    "typecheck": "pnpm --filter @quizzem/shared build && pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\"",
+    "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\"",
+    "db:reset": "node scripts/db-reset.mjs",
     "app": "node scripts/build-app.mjs",
     "start": "pnpm build && pnpm --filter backend start:prod"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "postject": "1.0.0-alpha.6"
-  }
+    "postject": "1.0.0-alpha.6",
+    "prettier": "3.10.1"
+  },
+  "packageManager": "pnpm@12.16.1"
 }
