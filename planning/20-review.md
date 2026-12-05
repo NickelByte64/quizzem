@@ -137,9 +137,14 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 
 ## B. Soon after (stability and fairness)
 
-### B1. Buzzer fairness after a phone sleeps – S
+### B1. Buzzer fairness after a phone sleeps – S ✅
 - **Where:** `frontend/src/core/live/clock-sync.ts:16,37-41`. Clock samples are never thrown away, not on reconnect and not on wake. After a sleep the phone clock is off, so an old sample can let the phone claim its press was up to 500 ms earlier than it was (the server's cap, `engine.ts:93`).
 - **Fix:** clear the samples in `start()` and on becoming visible, and drop samples older than 60 s.
+- **As built:**
+  - `ClockSync.start()` clears the samples. It runs on every reconnect, and now also when the page becomes visible again: `ShowClient.onWake` restarts the clock with a fresh burst of pings.
+  - Samples carry their `Date.now()` time (the wall clock keeps running while the phone sleeps), and samples older than 60 s are dropped before picking the best one.
+  - The last offset stays usable until the first new pong, so a buzz right after waking still gets a timestamp.
+  - Checked in the browser with controlled times: a 30 s old sample is still used, a 61 s old one is dropped. 5 pings go out on start.
 
 ### B2. Restore running timers after a restart – M
 - **Where:** timers only live in memory (`show.service.ts:128,384`).

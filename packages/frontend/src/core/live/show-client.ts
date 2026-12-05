@@ -99,6 +99,7 @@ export class ShowClient {
     if (this.stopped || document.visibilityState === "hidden") return;
     if (this.ws?.readyState !== WebSocket.OPEN) return this.reconnectNow();
     this.hello(); // the server answers with the state
+    this.clock.start(); // the phone may have slept: its clock offset is stale
     this.expectReply();
   };
 
