@@ -110,6 +110,11 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.run(client, 'host', () => this.show.winGame(data?.teamId));
   }
 
+  @SubscribeMessage('host:clearWinner')
+  clearWinner(@ConnectedSocket() client: WebSocket): void {
+    this.run(client, 'host', () => this.show.clearWinner());
+  }
+
   @SubscribeMessage('host:awardPoints')
   awardPoints(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:awardPoints'>): void {
     this.run(client, 'host', () => this.show.awardPoints(data?.teamId, data?.points));

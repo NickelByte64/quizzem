@@ -199,6 +199,16 @@ export class ShowService {
     this.changed();
   }
 
+  /** Undo a wrong winner: the points go back and the game counts as open again (remaining points, match point). */
+  clearWinner(): void {
+    this.assertRunning();
+    const game = this.currentGame();
+    if (!game.winnerTeamId) throw new AppError('This game has no winner yet.');
+    this.team(game.winnerTeamId).score -= gamePoints(this.state, game, game.winnerTeamId);
+    game.winnerTeamId = undefined;
+    this.changed();
+  }
+
   /** Host: play a team's joker on the current game, take it back (before the game starts), or turn down its phone's request. */
   joker(teamId: unknown, action: unknown): void {
     this.assertRunning();

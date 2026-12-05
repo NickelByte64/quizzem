@@ -154,6 +154,26 @@ describe('jokers', () => {
     expect(scores()).toEqual([3, 2]);
   });
 
+  it('clearing a wrong winner takes the (doubled) points back and reopens the game', () => {
+    setup('double', 4);
+    show.setGame(3);
+    show.winGame('a'); // 4
+    show.setGame(1);
+    show.joker('b', 'play');
+    show.winGame('a'); // wrong: 6, and decided (b can reach only 4)
+    expect(matchStatus(show.getState()).decided).toBe(true);
+    show.clearWinner();
+    expect(matchStatus(show.getState()).decided).toBe(false);
+    expect(scores()).toEqual([4, 0]);
+    expect(show.getState().games[1].winnerTeamId).toBeUndefined();
+    expect(matchStatus(show.getState()).remainingPoints).toBe(6);
+    show.winGame('b'); // the right winner, with its joker
+    expect(scores()).toEqual([4, 4]);
+    show.clearWinner();
+    expect(scores()).toEqual([4, 0]);
+    expect(() => show.clearWinner()).toThrow('no winner');
+  });
+
   it('a stand-in joker is only shown, the points stay the same', () => {
     setup('standIn');
     show.joker('b', 'play');

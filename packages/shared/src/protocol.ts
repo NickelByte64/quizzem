@@ -17,6 +17,8 @@ export type ClientMessage =
   | Msg<'game', GameCommand>
   /** Current game's points go to this team (replaces an earlier winner). */
   | Msg<'host:winGame', { teamId: string }>
+  /** Undo a wrong winner: the current game has no winner again, its points are taken back. */
+  | Msg<'host:clearWinner', Record<string, never>>
   /** Manual correction, may be negative. */
   | Msg<'host:awardPoints', { teamId: string; points: number }>
   | Msg<'host:setGame', { index: number }>

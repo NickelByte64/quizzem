@@ -73,11 +73,17 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - `uncaughtException` and `unhandledRejection` are logged and the app keeps running. Node's default would end the process, and with it the evening.
   - 2 tests: a failing timer and a failing listener. 127 backend tests pass.
 
-### A4. Undo and confirmations for the host (UX) – S/M
+### A4. Undo and confirmations for the host (UX) – S/M ✅
 - **No "no winner":** a wrong game winner can be moved to another team, but not cleared. ±1 fixes the score, but the game still counts as decided for match point (`show.service.ts:191-199`).
 - **"End match now" has no confirmation** (`HostView.tsx:204`), and ending is final. The bottom "End match" already asks first.
 - **Removing a game or team in the editor** happens at once with no confirmation, and autosave follows 800 ms later (`frontend/src/core/ui/fields.tsx:79`, used in `ShowEditor.tsx:149,188`).
 - **Fix:** a "clear winner" button (or a one-step undo of the last host action), plus `confirm()` on the two buttons.
+- **As built:**
+  - A new `host:clearWinner` message and `ShowService.clearWinner()`: the winner's points (doubled with a double joker) go back, and the game counts as open again for remaining points, match point and "decided".
+  - On the host page, "No winner (undo)" appears next to the winner buttons once a game has a winner.
+  - "End match now" asks first, like "End match".
+  - Removing a team or a game in the editor asks first, naming it.
+  - 1 test (with a double joker). 128 backend tests pass. Undo and both editor confirmations tried in the browser.
 
 ### A5. Brute-forcing the host PIN (security) – S
 - **Where:**

@@ -129,6 +129,11 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
                   {team.name} wins the game (+{gamePointsFor(state, team.id)}){game.winnerTeamId === team.id && " ✓"}
                 </button>
               ))}
+              {game.winnerTeamId && (
+                <Button variant="ghost" className="min-h-12" onClick={() => send("host:clearWinner", {})}>
+                  No winner (undo)
+                </Button>
+              )}
             </div>
             <JokerHost state={state} send={send} />
           </Section>
@@ -203,7 +208,14 @@ function MatchSection({ state, show }: { state: ShowState; show: ReturnType<type
       {early && (
         <div className="flex flex-wrap items-center gap-2">
           <span>Nobody can catch up anymore.</span>
-          <Button onClick={() => show.send("host:endMatch", {})}>End match now</Button>
+          <Button
+            onClick={() =>
+              confirm("End the match now? Final scores go on the screen and into the history. This can't be undone.") &&
+              show.send("host:endMatch", {})
+            }
+          >
+            End match now
+          </Button>
           <Button variant="outline" onClick={() => setKeepPlaying(true)}>
             Keep playing
           </Button>

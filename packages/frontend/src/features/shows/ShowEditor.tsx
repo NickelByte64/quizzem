@@ -146,7 +146,11 @@ function ShowEditor({ show }: { show: ShowDoc }) {
               index={i}
               count={draft.teams.length}
               onMove={(to) => update((d) => ({ ...d, teams: move(d.teams, i, to) }))}
-              onRemove={draft.teams.length > 1 ? () => update((d) => ({ ...d, teams: remove(d.teams, i) })) : undefined}
+              onRemove={
+                draft.teams.length > 1
+                  ? () => confirm(`Remove the team "${team.name || "unnamed"}"?`) && update((d) => ({ ...d, teams: remove(d.teams, i) }))
+                  : undefined
+              }
             />
           </div>
         ))}
@@ -185,7 +189,13 @@ function ShowEditor({ show }: { show: ShowDoc }) {
             count={n}
             onChange={(def) => update((d) => ({ ...d, games: replace(d.games, i, { ...g, def }) }))}
             onMove={(to) => update((d) => ({ ...d, games: move(d.games, i, to) }))}
-            onRemove={n > 1 ? () => update((d) => ({ ...d, games: remove(d.games, i) })) : undefined}
+            onRemove={
+              n > 1
+                ? () =>
+                    confirm(`Remove game ${i + 1} "${g.def.title || "untitled"}" with its settings and questions? It is saved right away.`) &&
+                    update((d) => ({ ...d, games: remove(d.games, i) }))
+                : undefined
+            }
           />
         ))}
         <Button
