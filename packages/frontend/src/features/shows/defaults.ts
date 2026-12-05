@@ -10,6 +10,7 @@ export function defaultConfig<T extends GameType>(type: T, title = ""): GameConf
     estimate: { questions: [blankQuestion("estimate")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
     text: { questions: [blankQuestion("text")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
     map: { questions: [blankQuestion("map")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
+    order: { questions: [blankQuestion("order")], timeLimitSec: 45, partial: false, winRule: { kind: "mostAfterAll" } },
     physical: { task: blankTask(title), rounds: 1, winRule: { kind: "firstTo", rounds: 1 } },
     board: { categories: [], points: [...DEFAULT_LEVEL_POINTS], answerSec: 0, wrong: "lockout", questions: [] },
   };

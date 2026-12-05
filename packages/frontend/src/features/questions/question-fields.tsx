@@ -3,14 +3,15 @@ import type {
   ChoiceQuestion,
   EstimateQuestion,
   MapQuestion,
+  OrderQuestion,
   QuestionBody,
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
-import { LEVELS } from "@quizzem/shared";
+import { LEVELS, MAX_ORDER_ITEMS } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
-import { NumberInput, Select, TextInput } from "@/core/ui/fields";
-import { remove, replace } from "@/core/ui/list-ops";
+import { ItemButtons, NumberInput, Select, TextInput } from "@/core/ui/fields";
+import { move, remove, replace } from "@/core/ui/list-ops";
 import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
 import { MapImage } from "@/features/games/map-image";
 import { MediaField } from "@/features/media/media-field";
@@ -44,6 +45,8 @@ function ContentFields({ type, value, set }: { type: QuestionType; value: Questi
       return <EstimateFields q={value as EstimateQuestion} set={set} />;
     case "map":
       return <MapFields q={value as MapQuestion} set={set} />;
+    case "order":
+      return <OrderFields q={value as OrderQuestion} set={set} />;
     default:
       return <TextFields q={value as TextQuestion} set={set} />;
   }
@@ -69,6 +72,38 @@ function Prompt<Q extends QuestionBody>({ q, set }: { q: Q; set: (q: Q) => void 
     <>
       <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder="Question" maxLength={1000} />
       <MediaField value={q.media} onChange={(media) => set({ ...q, media })} />
+    </>
+  );
+}
+
+/** Order game: the items in the right order (first = top), each with an optional value shown at the reveal. */
+function OrderFields({ q, set }: { q: OrderQuestion; set: (q: OrderQuestion) => void }) {
+  const setItem = (i: number, item: OrderQuestion["items"][number]) => set({ ...q, items: replace(q.items, i, item) });
+  return (
+    <>
+      <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder='Question, e.g. "Oldest first"' maxLength={1000} />
+      <p className="text-xs opacity-60">Items in the right order. Players get them shuffled.</p>
+      {q.items.map((item, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2">
+          <span className="w-5 font-semibold">{i + 1}.</span>
+          <TextInput value={item.text} onChange={(text) => setItem(i, { ...item, text })} placeholder="Item" maxLength={200} className="min-w-40 flex-1" />
+          <TextInput value={item.value ?? ""} onChange={(value) => setItem(i, { ...item, value: value || undefined })} placeholder="Value, e.g. 1969" maxLength={40} className="w-32" />
+          <ItemButtons
+            index={i}
+            count={q.items.length}
+            onMove={(to) => set({ ...q, items: move(q.items, i, to) })}
+            onRemove={q.items.length > 3 ? () => set({ ...q, items: remove(q.items, i) }) : undefined}
+          />
+          <div className="basis-full pl-7">
+            <MediaField value={item.media} onChange={(media) => setItem(i, { ...item, media })} />
+          </div>
+        </div>
+      ))}
+      {q.items.length < MAX_ORDER_ITEMS && (
+        <Button size="sm" variant="outline" className="self-start" onClick={() => set({ ...q, items: [...q.items, { text: "" }] })}>
+          + Item
+        </Button>
+      )}
     </>
   );
 }

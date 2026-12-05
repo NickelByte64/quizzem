@@ -7,7 +7,7 @@ import { sounds } from "@/core/ui/sounds";
 function countdownEnd(state: ShowState): number | undefined {
   const view = state.current;
   if (state.ended) return undefined;
-  if ((view.type === "choice" || view.type === "estimate" || view.type === "text" || view.type === "map") && view.phase === "asking") {
+  if ((view.type === "choice" || view.type === "estimate" || view.type === "text" || view.type === "map" || view.type === "order") && view.phase === "asking") {
     return view.deadline;
   }
   if ((view.type === "buzzer" || view.type === "board") && view.phase === "asking" && view.buzzer.status === "locked") {

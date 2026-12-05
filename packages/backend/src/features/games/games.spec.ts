@@ -1,6 +1,7 @@
-import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView, MapView } from '@quizzem/shared';
+import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView, MapView, OrderView } from '@quizzem/shared';
 import { AppError, ShowService, initialState } from '../matches/show.service.js';
 import { ANSWER_GRACE_MS, BUZZ_WINDOW_MS } from './buzzer.game.js';
+import { shuffled } from './answers.game.js';
 import { gameLeader } from './engine.js';
 
 const teams = [
@@ -273,6 +274,49 @@ describe('map guess', () => {
     expect(v.results).toEqual(['a']);
     expect(v.target).toEqual({ x: 0.5, y: 0.5 });
     expect(v.answers?.map((a) => a.diff)).toEqual([15, 20]);
+  });
+});
+
+describe('order game', () => {
+  const items = [{ text: '1969', value: '1969' }, { text: '1989' }, { text: '2001' }, { text: '2020' }];
+  const config = { questions: [{ prompt: 'Oldest first', items }] };
+
+  it('shuffles once per round; never starts sorted', () => {
+    expect(shuffled(4, () => 0.999)).not.toEqual([0, 1, 2, 3]);
+    const { host, view, ann, play } = setup('order', config);
+    expect(() => setup('order', { questions: [{ prompt: 'P', items: items.slice(0, 2) }] })).toThrow('at least 3');
+    host('start');
+    const shuffle = play().shuffle as number[];
+    expect([...shuffle].sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+    const v = view<OrderView>('player', ann);
+    expect(v.items?.map((i) => i.text)).toEqual(shuffle.map((i) => items[i].text));
+    expect(v.solution).toBeUndefined();
+  });
+
+  it('scores items in the right place; most wins', () => {
+    const { host, player, view, ann, bob, play } = setup('order', config);
+    host('start');
+    const shuffle = play().shuffle as number[];
+    const right = items.map((_, k) => shuffle.indexOf(k)); // shown positions in the right order
+    expect(() => player(ann, 'answer', { value: [0, 0, 1, 2] })).toThrow('every item');
+    player(ann, 'answer', { value: [right[1], right[0], right[2], right[3]] }); // 2 right
+    player(bob, 'answer', { value: right }); // all right
+    host('reveal');
+    const v = view<OrderView>('screen');
+    expect(v.results).toEqual(['b']);
+    expect(v.solution).toEqual(right);
+    expect(v.answers?.map((a) => a.score)).toEqual([4, 2]);
+  });
+
+  it('partial: every team scores its items in the right place', () => {
+    const { host, player, view, ann, bob, play } = setup('order', { ...config, partial: true, winRule: { kind: 'firstTo', rounds: 5 } });
+    host('start');
+    const shuffle = play().shuffle as number[];
+    const right = items.map((_, k) => shuffle.indexOf(k));
+    player(ann, 'answer', { value: [right[1], right[0], right[2], right[3]] });
+    player(bob, 'answer', { value: right });
+    host('reveal');
+    expect(view<OrderView>()).toMatchObject({ results: ['b'], points: { a: 2, b: 4 }, partial: true });
   });
 });
 

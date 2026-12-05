@@ -6,7 +6,7 @@ import { clampedInt, idSchema, mediaRefSchema, optionalText, text } from './core
  * Inside a game config a question has no `type` (the game's type is its type).
  */
 
-export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map'] as const;
+export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'order'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 const base = {
@@ -37,6 +37,18 @@ export const pointSchema = z.object({
   y: z.number().min(0).max(1),
 });
 export type Point = z.infer<typeof pointSchema>;
+
+/** An item to sort or match: a text and/or a picture. Empty ones are dropped. */
+const itemSchema = z.object({ text: text(200), media: mediaRefSchema.optional().catch(undefined) });
+export type Item = z.infer<typeof itemSchema>;
+const items = (min: number, max: number, what: string) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) => list.map((v) => itemSchema.extend({ value: optionalText(40) }).safeParse(v)).flatMap((r) => (r.success && (r.data.text || r.data.media) ? [r.data] : [])))
+    .pipe(z.array(z.any()).min(min, `needs at least ${min} ${what}.`).max(max, `at most ${max} ${what}.`));
+
+export const MAX_ORDER_ITEMS = 6;
 
 /** Per-type question content, as stored in game configs. */
 export const questionBodySchemas = {
@@ -69,6 +81,15 @@ export const questionBodySchemas = {
       if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question.' });
       if (q.media?.kind !== 'image') ctx.addIssue({ code: 'custom', message: 'needs a map image.' });
     }),
+  /** Order game: `items` in the right order; `value` (e.g. "1969") is shown at the reveal. */
+  order: z
+    .object({
+      ...base,
+      items: items(3, MAX_ORDER_ITEMS, 'items') as z.ZodType<(Item & { value?: string })[]>,
+    })
+    .superRefine((q, ctx) => {
+      if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Oldest first".' });
+    }),
 } satisfies Record<QuestionType, z.ZodType>;
 
 export type QuestionBody<T extends QuestionType = QuestionType> = z.output<(typeof questionBodySchemas)[T]>;
@@ -77,6 +98,7 @@ export type ChoiceQuestion = QuestionBody<'choice'>;
 export type EstimateQuestion = QuestionBody<'estimate'>;
 export type TextQuestion = QuestionBody<'text'>;
 export type MapQuestion = QuestionBody<'map'>;
+export type OrderQuestion = QuestionBody<'order'>;
 
 /** A bank question: body + its type. */
 export type Question = { [T in QuestionType]: QuestionBody<T> & { id: string; type: T } }[QuestionType];

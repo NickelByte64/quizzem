@@ -34,6 +34,8 @@ export function ConfigForm({ def, onChange }: { def: GameDef; onChange: (def: Ga
       return <AnswersForm type="text" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "map":
       return <AnswersForm type="map" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
+    case "order":
+      return <AnswersForm type="order" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "physical":
       return <PhysicalForm config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "board":
@@ -192,8 +194,8 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
   );
 }
 
-/** Choice, estimate, free text and map guess: time limit, questions, win rule. */
-function AnswersForm<T extends "choice" | "estimate" | "text" | "map">(props: {
+/** Choice, estimate, free text, map guess and order game: time limit, questions, win rule. */
+function AnswersForm<T extends "choice" | "estimate" | "text" | "map" | "order">(props: {
   type: T;
   config: GameConfigs[T];
   onChange: (c: GameConfigs[T]) => void;
@@ -207,7 +209,18 @@ function AnswersForm<T extends "choice" | "estimate" | "text" | "map">(props: {
         questions={config.questions as QuestionBody<T>[]}
         onChange={(questions) => onChange({ ...config, questions } as GameConfigs[T])}
       />
-      <WinRuleField rule={config.winRule} rounds={config.questions.length} onChange={(winRule) => onChange({ ...config, winRule })} />
+      {"partial" in config && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={config.partial} onChange={(e) => onChange({ ...config, partial: e.target.checked })} />
+          Every team scores a point per item in the right place (otherwise the best team wins the round)
+        </label>
+      )}
+      <WinRuleField
+        rule={config.winRule}
+        rounds={config.questions.length}
+        points={"partial" in config && config.partial}
+        onChange={(winRule) => onChange({ ...config, winRule })}
+      />
     </>
   );
 }
@@ -257,11 +270,11 @@ function TimeLimit({ value, onChange }: { value: number; onChange: (v: number) =
 
 type WinKind = WinRule["kind"];
 
-/** `rounds`: number of rounds, null = unlimited. */
-function WinRuleField({ rule, rounds, onChange }: { rule: WinRule; rounds: number | null; onChange: (r: WinRule) => void }) {
+/** `rounds`: number of rounds, null = unlimited. `points`: rounds give several points (win rules count points). */
+function WinRuleField({ rule, rounds, points, onChange }: { rule: WinRule; rounds: number | null; points?: boolean; onChange: (r: WinRule) => void }) {
   const majority = rounds ? Math.floor(rounds / 2) + 1 : 3;
-  const options: [WinKind, string][] = [["firstTo", "First team to win … rounds"]];
-  if (rounds !== null) options.push(["mostAfterAll", "Most round wins after all rounds"]);
+  const options: [WinKind, string][] = [["firstTo", points ? "First team to … points" : "First team to win … rounds"]];
+  if (rounds !== null) options.push(["mostAfterAll", points ? "Most points after all rounds" : "Most round wins after all rounds"]);
   return (
     <div className="flex flex-wrap items-end gap-3">
       <Field label="Game is won by">
@@ -272,11 +285,11 @@ function WinRuleField({ rule, rounds, onChange }: { rule: WinRule; rounds: numbe
         />
       </Field>
       {rule.kind === "firstTo" && (
-        <Field label={rounds ? `Rounds to win (of ${rounds})` : "Rounds to win"}>
+        <Field label={points ? "Points to win" : rounds ? `Rounds to win (of ${rounds})` : "Rounds to win"}>
           <NumberInput
             value={rule.rounds}
             min={1}
-            max={rounds ?? 99}
+            max={points ? 99 : (rounds ?? 99)}
             step={1}
             onChange={(n) => onChange({ kind: "firstTo", rounds: n })}
           />

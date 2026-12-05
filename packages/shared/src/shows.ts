@@ -38,7 +38,7 @@ export interface ShowListItem {
   inUse: boolean;
 }
 
-export const GAME_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'physical', 'board'] as const satisfies readonly GameType[];
+export const GAME_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'order', 'physical', 'board'] as const satisfies readonly GameType[];
 
 /** Which bank questions a game type plays (none: physical). */
 export const GAME_QUESTION_TYPE: Record<GameType, QuestionType | undefined> = {
@@ -47,6 +47,7 @@ export const GAME_QUESTION_TYPE: Record<GameType, QuestionType | undefined> = {
   estimate: 'estimate',
   text: 'text',
   map: 'map',
+  order: 'order',
   physical: undefined,
   board: 'buzzer',
 };

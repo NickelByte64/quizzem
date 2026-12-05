@@ -1,4 +1,4 @@
-import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, MapQuestion, Point, TextQuestion } from './questions.js';
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, OrderQuestion, Point, TextQuestion } from './questions.js';
 import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
@@ -53,6 +53,14 @@ export interface MapConfig {
   winRule: WinRule;
 }
 
+export interface OrderConfig {
+  questions: OrderQuestion[];
+  timeLimitSec: number;
+  /** Every team scores a point per item in the right place (else the best team wins the round). */
+  partial: boolean;
+  winRule: WinRule;
+}
+
 export interface PhysicalConfig {
   /** From the task library; `id` missing = new task. */
   task: TaskInput;
@@ -78,6 +86,7 @@ export interface GameConfigs {
   estimate: EstimateConfig;
   text: TextConfig;
   map: MapConfig;
+  order: OrderConfig;
   physical: PhysicalConfig;
   board: BoardConfig;
 }
@@ -128,11 +137,13 @@ export type AnswerValue = string | number | number[];
 
 export interface AnswerView {
   playerId: string;
-  /** choice: option index; estimate: number; text: string; map: [x, y]. */
+  /** choice: option index; estimate: number; text: string; map: [x, y]; order: item indices as shown, in the chosen order. */
   value: AnswerValue;
   correct?: boolean;
-  /** estimate: distance to the answer; map: distance in % of the map width. */
+  /** estimate: distance to the answer; map: distance in % of the map width; order: items in the wrong place. */
   diff?: number;
+  /** order: items in the right place. */
+  score?: number;
 }
 
 export interface BuzzerView extends RoundsView, BuzzerRules {
@@ -214,7 +225,19 @@ export interface BoardView extends RoundsView, BuzzerRules {
   lockedTeams: string[];
 }
 
-export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | MapView | PhysicalView | BoardView;
+/** Order game: players see the items shuffled (the same for everyone) and put them in order. */
+export interface OrderView extends AnswersViewBase {
+  type: 'order';
+  /** Shuffled; answers refer to these positions. */
+  items?: Item[];
+  /** The right order as positions in `items` (host, or after reveal). */
+  solution?: number[];
+  /** Per shown item, e.g. its year (host, or after reveal). */
+  values?: (string | undefined)[];
+  partial: boolean;
+}
+
+export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | MapView | OrderView | PhysicalView | BoardView;
 
 // ---- Commands for the current game ----
 

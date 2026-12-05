@@ -31,12 +31,15 @@ export function questions<T extends QuestionType>(type: T, v: unknown): Question
   return list(v).map((q, i) => parseOrThrow(questionBodySchemas[type], q, `Question ${i + 1}`) as QuestionBody<T>);
 }
 
-/** Default: first to a majority of the rounds (best of N), or first to 3 when unlimited. */
-export function winRule(v: unknown, rounds: number | null): WinRule {
+/**
+ * Default: first to a majority of the rounds (best of N), or first to 3 when unlimited.
+ * `maxPoints`: rounds give several points (partial scoring), so `firstTo` may go up to that.
+ */
+export function winRule(v: unknown, rounds: number | null, maxPoints?: number): WinRule {
   const raw = obj(v);
   const majority = rounds ? Math.floor(rounds / 2) + 1 : 3;
   if (raw.kind === 'mostAfterAll' && rounds !== null) return { kind: 'mostAfterAll' };
-  return { kind: 'firstTo', rounds: int(raw.rounds, majority, 1, rounds ?? 99) };
+  return { kind: 'firstTo', rounds: int(raw.rounds, majority, 1, maxPoints ?? rounds ?? 99) };
 }
 
 /** Seconds, 0 = no limit. */

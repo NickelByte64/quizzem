@@ -7,6 +7,7 @@ export const QUESTION_LABELS: Record<QuestionType, string> = {
   estimate: "Estimate",
   text: "Free text",
   map: "Map guess",
+  order: "Order game",
 };
 
 /** A new, empty question with its library id. */
@@ -18,6 +19,7 @@ export function blankQuestion<T extends QuestionType>(type: T, meta: { categoryI
     text: { id: newId(), prompt: "", answer: undefined, level: 1 },
     // No answer spot yet (outside the map): the editor asks to place it.
     map: { id: newId(), prompt: "", answer: { x: -1, y: -1 }, label: undefined, aspect: 1, level: 1 },
+    order: { id: newId(), prompt: "", items: [{ text: "" }, { text: "" }, { text: "" }], level: 1 },
   };
   return { ...blanks[type], ...meta };
 }

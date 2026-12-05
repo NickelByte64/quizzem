@@ -5,12 +5,13 @@ import type {
   EstimateConfig,
   GameView,
   MapConfig,
+  OrderConfig,
   QuestionBase,
   TextConfig,
   WinRule,
 } from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
-import { obj, questions as readQuestions, text, timeLimit, winRule } from './config.js';
+import { type Raw, obj, questions as readQuestions, text, timeLimit, winRule } from './config.js';
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
 import type { RoundsPlay } from './match-state.js';
 
@@ -29,30 +30,38 @@ interface AnswersPlay extends RoundsPlay {
   openedAt: number;
   deadline?: number;
   answers: Record<string, Answer>;
+  /** Shuffled item order for this round (shown position → item index), the same for everyone. Order and matching games. */
+  shuffle?: number[];
 }
 
 interface AnswersConfig {
   questions: QuestionBase[];
   timeLimitSec: number;
   winRule: WinRule;
+  /** Every team scores its best answer's `score` as points (order, matching). */
+  partial?: boolean;
 }
 
 /** What differs between multiple choice, estimate, free text and map guess. */
 interface Kind<C extends AnswersConfig> {
-  type: 'choice' | 'estimate' | 'text' | 'map';
+  type: 'choice' | 'estimate' | 'text' | 'map' | 'order';
   /** Closest answer wins (estimate, map) instead of the earliest correct one. */
   closest?: boolean;
+  /** Items to shuffle each round (order, matching); the shuffle is in `play.shuffle`. */
+  shuffleSize?(q: C['questions'][number]): number;
+  /** Extra config fields (e.g. `partial`). */
+  config?(c: Raw): Partial<C>;
   /** Validates a player's answer. */
-  value(raw: unknown, q: C['questions'][number]): AnswerValue;
-  /** Correct / distance, for ranking and display. */
-  judge(a: Answer, q: C['questions'][number]): { correct?: boolean; diff?: number };
+  value(raw: unknown, q: C['questions'][number], play: AnswersPlay): AnswerValue;
+  /** Correct / distance / score, for ranking and display. */
+  judge(a: Answer, q: C['questions'][number], play: AnswersPlay): { correct?: boolean; diff?: number; score?: number };
   /** Best first. */
   compare: (a: Ranked, b: Ranked) => number;
-  answerText(q: C['questions'][number]): string | undefined;
-  extraView(q: C['questions'][number] | undefined, showAnswer: boolean): Partial<GameView>;
+  answerText(q: C['questions'][number], play: AnswersPlay): string | undefined;
+  extraView(q: C['questions'][number] | undefined, showAnswer: boolean, play: AnswersPlay, config: C): Partial<GameView>;
 }
 
-type Ranked = Answer & { playerId: string; correct?: boolean; diff?: number };
+type Ranked = Answer & { playerId: string; correct?: boolean; diff?: number; score?: number };
 
 const byTime = (a: Ranked, b: Ranked) => a.at - b.at;
 const correctFirst = (a: Ranked, b: Ranked) => Number(!!b.correct) - Number(!!a.correct) || byTime(a, b);
@@ -65,7 +74,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
   function ranked(ctx: Ctx): Ranked[] {
     const q = current(ctx);
     return Object.entries(ctx.play.answers)
-      .map(([playerId, a]) => ({ playerId, ...a, ...kind.judge(a, q) }))
+      .map(([playerId, a]) => ({ playerId, ...a, ...kind.judge(a, q, ctx.play) }))
       .sort(kind.compare);
   }
 
@@ -74,13 +83,17 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       const c = obj(raw);
       const questions = readQuestions(kind.type, c.questions) as C['questions'];
       if (questions.length === 0) throw new AppError('Add at least one question.');
-      return { questions, timeLimitSec: timeLimit(c.timeLimitSec, 20), winRule: winRule(c.winRule, questions.length) } as C;
+      const extra: Partial<C> = kind.config?.(c) ?? {};
+      // Partial scoring: a round gives up to one point per item.
+      const maxPoints = extra.partial ? questions.reduce((n, q) => n + (kind.shuffleSize?.(q) ?? 1), 0) : undefined;
+      return { questions, timeLimitSec: timeLimit(c.timeLimitSec, 20), ...extra, winRule: winRule(c.winRule, questions.length, maxPoints) } as C;
     },
     rounds,
     initialPlay: () => ({ round: 0, phase: 'ready', results: [], openedAt: 0, answers: {} }),
     resetRound(play) {
       play.answers = {};
       play.deadline = undefined;
+      play.shuffle = undefined;
     },
     host: {
       start(ctx) {
@@ -89,6 +102,8 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
         ctx.play.answers = {};
         ctx.play.openedAt = ctx.now();
         ctx.play.deadline = ctx.config.timeLimitSec ? ctx.now() + ctx.config.timeLimitSec * 1000 : undefined;
+        const size = kind.shuffleSize?.(current(ctx));
+        ctx.play.shuffle = size ? shuffled(size) : undefined;
       },
       close(ctx) {
         if (ctx.play.phase !== 'asking') throw new AppError('Answers are not open.');
@@ -103,7 +118,9 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       },
       reveal(ctx) {
         if (ctx.play.phase === 'ready') throw new AppError('Start the round first.');
-        const [best] = ranked(ctx);
+        const all = ranked(ctx);
+        if (ctx.config.partial) return setPartialResult(ctx, all);
+        const [best] = all;
         const won = best && (kind.closest || best.correct);
         setRoundResult(ctx.play, won ? (ctx.teamOf(best.playerId) ?? null) : null);
       },
@@ -115,7 +132,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
         if (play.phase !== 'asking') throw new AppError('Answers are closed.');
         if (play.deadline && now > play.deadline + DEADLINE_GRACE_MS) throw new AppError("Time's up.");
         if (play.answers[playerId]) throw new AppError('You already answered.');
-        const value = kind.value(data?.value, current(ctx));
+        const value = kind.value(data?.value, current(ctx), play);
         play.answers[playerId] = { value, at: pressTime(data?.pressedAt, now, play.openedAt) };
       },
     },
@@ -128,29 +145,53 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       const mine = viewer.playerId ? play.answers[viewer.playerId] : undefined;
       const answers: AnswerView[] | undefined =
         host || revealed
-          ? ranked(ctx).map((a) => ({ playerId: a.playerId, value: a.value, correct: a.correct, diff: a.diff }))
+          ? ranked(ctx).map((a) => ({ playerId: a.playerId, value: a.value, correct: a.correct, diff: a.diff, score: a.score }))
           : undefined;
       return {
         type: kind.type,
         ...roundsView(ctx, rounds(config)),
         question:
           q && shown
-            ? { prompt: q.prompt, media: q.media, answer: host || revealed ? kind.answerText(q) : undefined }
+            ? { prompt: q.prompt, media: q.media, answer: host || revealed ? kind.answerText(q, play) : undefined }
             : undefined,
         deadline: play.deadline,
         answeredCount: Object.keys(play.answers).length,
         myAnswer: mine?.value,
         answers,
-        ...(shown ? kind.extraView(q, host || revealed) : {}),
+        ...(shown ? kind.extraView(q, host || revealed, play, config) : {}),
       } as GameView;
     },
   };
+}
+
+/** A random order of 0..n-1 that is not the identity (so the items never start sorted). */
+export function shuffled(n: number, random = Math.random): number[] {
+  const list = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  if (n > 1 && list.every((v, i) => v === i)) list.push(list.shift()!);
+  return list;
+}
+
+/** Partial scoring: every team gets its best answer's score as points; the team with the most wins the round. */
+function setPartialResult(ctx: GameContext<AnswersConfig, AnswersPlay>, all: Ranked[]): void {
+  const points: Record<string, number> = {};
+  for (const a of all) {
+    const team = ctx.teamOf(a.playerId);
+    if (team) points[team] = Math.max(points[team] ?? 0, a.score ?? 0);
+  }
+  const [top, second] = Object.entries(points).sort((a, b) => b[1] - a[1]);
+  const winner = top && top[1] > 0 && (!second || second[1] < top[1]) ? top[0] : null;
+  setRoundResult(ctx.play, winner, points);
 }
 
 type ChoiceQ = ChoiceConfig['questions'][number];
 type EstimateQ = EstimateConfig['questions'][number];
 type TextQ = TextConfig['questions'][number];
 type MapQ = MapConfig['questions'][number];
+type OrderQ = OrderConfig['questions'][number];
 
 /** Everyone picks an option in time; the earliest correct answer wins the round for its team. */
 export const choiceGame = answersGame<ChoiceConfig>({
@@ -223,4 +264,39 @@ export const mapGame = answersGame<MapConfig>({
     aspect: q?.aspect ?? 1,
     ...(showAnswer && q ? { target: q.answer, ...(q.label ? { label: q.label } : {}) } : {}),
   }),
+});
+
+/** A permutation of 0..n-1 sent by a player, or an error. */
+function permutation(raw: unknown, n: number): number[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const ok = list.length === n && list.every((v) => Number.isInteger(v) && v >= 0 && v < n) && new Set(list).size === n;
+  if (!ok) throw new AppError('Put every item in order.');
+  return list as number[];
+}
+
+/** Everyone puts the items in order; most items in the right place wins (or every team scores them, `partial`). */
+export const orderGame = answersGame<OrderConfig>({
+  type: 'order',
+  closest: true,
+  shuffleSize: (q: OrderQ) => q.items.length,
+  config: (c) => ({ partial: c.partial === true }),
+  value: (raw, q: OrderQ) => permutation(raw, q.items.length),
+  judge(a, q: OrderQ, play) {
+    const shuffle = play.shuffle ?? q.items.map((_, i) => i);
+    // a.value: shown positions in the chosen order; shuffle maps them to item indices; item k belongs at place k.
+    const score = (a.value as number[]).filter((shown, place) => shuffle[shown] === place).length;
+    return { score, diff: q.items.length - score, correct: score === q.items.length };
+  },
+  compare: (a, b) => (a.diff ?? 0) - (b.diff ?? 0) || byTime(a, b),
+  // The right order is shown as a list (`solution`), not as an answer line.
+  answerText: () => undefined,
+  extraView(q: OrderQ | undefined, showAnswer, play, config) {
+    if (!q) return { partial: config.partial };
+    const shuffle = play.shuffle ?? q.items.map((_, i) => i);
+    return {
+      partial: config.partial,
+      items: shuffle.map((i) => ({ text: q.items[i].text, ...(q.items[i].media ? { media: q.items[i].media } : {}) })),
+      ...(showAnswer ? { solution: q.items.map((_, k) => shuffle.indexOf(k)), values: shuffle.map((i) => q.items[i].value) } : {}),
+    };
+  },
 });
