@@ -45,11 +45,18 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - While offline, the offline bar spans the top at `z-50` (above the host's sticky header), and the phone and host pages are dimmed and can't be tapped (`offlineClass`). Inputs keep what was typed.
   - Tried in the browser by dropping the page's sends and by pointing new sockets at a dead port.
 
-### A2. Phone screens going dark (UX) – S
+### A2. Phone screens going dark (UX) – S ✅
 - **Where:** `frontend/src/core/ui/wake-lock.ts:9`. `navigator.wakeLock` only exists on https or localhost, and phones open `http://<LAN-IP>`.
 - **Fix:**
   - At the least, show a hint on the join screen to turn off auto-lock or keep the screen on.
   - Better: a muted looping video started on the join tap (the usual fallback for this).
+- **As built:**
+  - `useWakeLock` returns how the screen is kept on: `"lock"` (Wake Lock API: the TV on localhost), `"video"` (fallback) or `"none"`.
+  - The fallback records a 2-second video of a 16 px canvas in the browser (MediaRecorder, mp4 or webm), so no video file ships with the app and nothing had to be downloaded. Where recording isn't possible it plays the live canvas stream.
+  - The video is muted, looping and inline, 4 px in a corner and nearly invisible. It is (re)started on every tap and whenever the tab becomes visible, since browsers may only start it after a tap.
+  - Without the Wake Lock API, the join screen asks players to keep the page open and turn off auto-lock.
+  - Tried in the desktop browser over `http://<LAN-IP>`: no Wake Lock API, the video plays and loops, the hint shows. On localhost the API is used and no video is added.
+  - **Still to check on real phones** (iPhone and Android): whether the video really keeps the screen on. This is part of the LAN rehearsal.
 
 ### A3. An error in a timer must not stop the server (stability) – S
 - **Where:**

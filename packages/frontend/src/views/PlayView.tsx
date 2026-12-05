@@ -10,7 +10,7 @@ import { gameProps } from "@/features/games/game-props";
 import { JokerRequest } from "@/features/games/joker";
 import type { ShowClient } from "@/core/live/show-client";
 import { storage, useShow } from "@/core/live/show-client";
-import { useWakeLock } from "@/core/ui/wake-lock";
+import { type KeepAwake, useWakeLock } from "@/core/ui/wake-lock";
 
 const PLAYER_KEY = "quizzem.playerId";
 /** Prefills the join form, e.g. after the host switched to a show without your team. */
@@ -20,7 +20,7 @@ export function PlayView(): JSX.Element {
   const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY) }));
   const { state, me, send } = show;
   const props = gameProps(show);
-  useWakeLock();
+  const keepAwake = useWakeLock();
 
   // Remember who we are, so a reload or reconnect keeps the player.
   useEffect(() => {
@@ -37,7 +37,7 @@ export function PlayView(): JSX.Element {
         ) : me?.playerId && props ? (
           <Controller {...props} send={send} />
         ) : (
-          <JoinForm state={state} onJoin={(name, teamId) => {
+          <JoinForm state={state} keepAwake={keepAwake} onJoin={(name, teamId) => {
               storage.set(NAME_KEY, name.trim());
               send("join", { name, teamId });
             }} />
@@ -47,7 +47,7 @@ export function PlayView(): JSX.Element {
   );
 }
 
-function JoinForm(props: { state: ShowState; onJoin: (name: string, teamId: string) => void }) {
+function JoinForm(props: { state: ShowState; keepAwake: KeepAwake; onJoin: (name: string, teamId: string) => void }) {
   const [name, setName] = useState(() => storage.get(NAME_KEY) ?? "");
   return (
     <form className="m-auto flex w-full max-w-sm flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
@@ -72,6 +72,12 @@ function JoinForm(props: { state: ShowState; onJoin: (name: string, teamId: stri
           Join {team.name}
         </button>
       ))}
+      {/* The phone can't promise to stay on over plain http (see useWakeLock). */}
+      {props.keepAwake !== "lock" && (
+        <p className="rounded-lg bg-muted px-3 py-2 text-center text-sm">
+          💡 Keep this page open tonight and turn off auto-lock (Settings → Display), so your screen doesn't go dark in the middle of a buzz.
+        </p>
+      )}
     </form>
   );
 }

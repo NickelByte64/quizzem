@@ -46,7 +46,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **19 Joker** – once per team: double points or a stand-in → [19-joker.md](19-joker.md)
 - [ ] **20 Review** – stability, UX, security, performance before the first game night → [20-review.md](20-review.md)
   - [x] A1 Offline feedback on phones and host
-  - [ ] A2 Phone screens going dark
+  - [x] A2 Phone screens going dark
   - [ ] A3 Timer errors must not stop the server
   - [ ] A4 Host undo and confirmations
   - [ ] A5 Host PIN brute force
