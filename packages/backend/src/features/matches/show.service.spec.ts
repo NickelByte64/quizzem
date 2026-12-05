@@ -347,3 +347,55 @@ describe('limits against a flooding phone', () => {
     expect(() => show.command({ role: 'host' }, { command: 'constructor' })).toThrow('not part of this game');
   });
 });
+
+describe('player secrets', () => {
+  let show: ShowService;
+  beforeEach(() => {
+    show = new ShowService();
+    show.load(initialState(testShow));
+  });
+
+  it('only the phone with the secret is that player; no view ever contains a secret', () => {
+    const ann = show.join('Ann', 'a');
+    const secret = show.secretOf(ann.id)!;
+    expect(secret).toMatch(/^[0-9a-f]{32}$/);
+    expect(show.claimPlayer(ann.id, secret)).toBe(true);
+    expect(show.claimPlayer(ann.id, undefined)).toBe(false); // the id alone (public) is not enough
+    expect(show.claimPlayer(ann.id, 'guess')).toBe(false);
+    expect(show.claimPlayer('nobody', secret)).toBe(false);
+    for (const role of ['host', 'screen', 'player'] as const) expect(JSON.stringify(show.viewFor({ role }))).not.toContain(secret);
+  });
+
+  it('rejoining with the same name and team takes over your own offline seat (new secret), never a playing one', () => {
+    const ann = show.join('Ann', 'a');
+    const old = show.secretOf(ann.id);
+    expect(show.join('ann', 'a').id).not.toBe(ann.id); // still online: a new player
+    show.setConnected(ann.id, false);
+    const back = show.join('ANN ', 'a');
+    expect(back.id).toBe(ann.id);
+    expect(back.connected).toBe(true);
+    expect(show.secretOf(ann.id)).not.toBe(old);
+    expect(show.claimPlayer(ann.id, old)).toBe(false);
+    show.setConnected(ann.id, false);
+    expect(show.join('Ann', 'b').id).not.toBe(ann.id); // other team: someone else
+  });
+
+  it('players of older saves get a secret on their first hello; removing a player drops it', () => {
+    const state = initialState(testShow, [{ id: 'p1', name: 'Old', teamId: 'a', connected: false }]);
+    delete state.playerSecrets;
+    show.load(state);
+    expect(show.claimPlayer('p1', undefined)).toBe(true);
+    const secret = show.secretOf('p1')!;
+    expect(show.claimPlayer('p1', undefined)).toBe(false);
+    expect(show.claimPlayer('p1', secret)).toBe(true);
+    show.removePlayer('p1');
+    expect(show.secretOf('p1')).toBeUndefined();
+  });
+
+  it('a new match keeps the secrets of the players it keeps', () => {
+    const ann = show.join('Ann', 'a');
+    const secrets = show.getState().playerSecrets!;
+    const next = initialState(testShow, [ann], { ...secrets, gone: 'x' });
+    expect(next.playerSecrets).toEqual({ [ann.id]: secrets[ann.id] });
+  });
+});

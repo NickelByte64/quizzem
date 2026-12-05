@@ -9,7 +9,7 @@ interface Msg<E extends string, D> {
 
 /** Client → server. Send `hello` first after every (re)connect. */
 export type ClientMessage =
-  | Msg<'hello', { role: Role; playerId?: string; pin?: string }>
+  | Msg<'hello', { role: Role; playerId?: string; secret?: string; pin?: string }>
   | Msg<'join', { name: string; teamId: string }>
   /** Clock sync: server answers `time:pong` right away. `t0` = client clock. */
   | Msg<'time:ping', { t0: number }>

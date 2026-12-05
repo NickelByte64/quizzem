@@ -100,9 +100,11 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
     if (data?.role !== 'host' && data?.role !== 'screen' && data?.role !== 'player') return;
 
+    // The player id is public: only the phone with the matching secret is that player (else: the join form).
     const playerId =
-      data.role === 'player' && data.playerId && this.show.hasPlayer(data.playerId) ? data.playerId : undefined;
-    session.me = { role: data.role, playerId };
+      data.role === 'player' && typeof data.playerId === 'string' && this.show.claimPlayer(data.playerId, data.secret) ? data.playerId : undefined;
+    const secret = playerId && this.show.secretOf(playerId);
+    session.me = { role: data.role, playerId, ...(secret ? { secret } : {}) };
     if (playerId) this.show.setConnected(playerId, true);
     this.sendState(client, session.me);
   }
@@ -114,6 +116,15 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       this.countJoin(this.session(client).address);
       const player = this.show.join(data?.name, data?.teamId);
       me.playerId = player.id;
+      me.secret = this.show.secretOf(player.id);
+      // A taken-over seat: the old phone's secret is invalid now, so it goes back to the join form.
+      for (const [other, session] of this.sessions) {
+        if (other !== client && session.me?.playerId === player.id) {
+          session.me.playerId = undefined;
+          session.me.secret = undefined;
+          this.sendState(other, session.me);
+        }
+      }
       // join() broadcast before the id was known: resend so this client sees itself joined.
       this.sendState(client, me);
     });
@@ -184,7 +195,10 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.run(client, 'host', () => {
       // Their phones fall back to the join form.
       for (const session of this.sessions.values()) {
-        if (session.me?.playerId === data?.playerId) session.me.playerId = undefined;
+        if (session.me?.playerId === data?.playerId) {
+          session.me.playerId = undefined;
+          session.me.secret = undefined;
+        }
       }
       this.show.removePlayer(data?.playerId);
     });
@@ -204,7 +218,10 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
     // Players whose team is not in the new show are gone: their phones go back to the join form.
     for (const session of this.sessions.values()) {
-      if (session.me?.playerId && !this.show.hasPlayer(session.me.playerId)) session.me.playerId = undefined;
+      if (session.me?.playerId && !this.show.hasPlayer(session.me.playerId)) {
+        session.me.playerId = undefined;
+        session.me.secret = undefined;
+      }
     }
     this.broadcast();
   }

@@ -47,6 +47,8 @@ export interface MatchState {
   jokers?: Record<string, string>;
   /** Teams whose phones asked for their joker on the current game. */
   jokerRequests?: string[];
+  /** playerId → secret of that player's phone (never sent to anyone else). Players of older saves have none yet. */
+  playerSecrets?: Record<string, string>;
 }
 
 /**

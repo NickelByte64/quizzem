@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { GameDef, GameSummary, JokerSetting, JokerState, MatchStatus, Player, ShowState, ShowTeam } from '@quizzem/shared';
 import { type GameContext, type Viewer, setRoundResult } from '../games/engine.js';
@@ -28,13 +28,14 @@ export function newGame(def: PlayableGame, points: number): MatchGame {
  * Fresh state for a new match of `show` (resolved: questions and tasks inline). Game n is worth n points.
  * The match keeps this copy, so editing the show or the question bank never changes a running or past match.
  */
-export function initialState(show: PlayableShow, players: Player[] = []): MatchState {
+export function initialState(show: PlayableShow, players: Player[] = [], playerSecrets: Record<string, string> = {}): MatchState {
   if (show.teams.length === 0 || show.games.length === 0) throw new AppError(`Show "${show.title}" needs teams and games.`);
   return {
     version: STATE_VERSION,
     title: show.title,
     teams: show.teams.map((t) => ({ ...t, score: 0 })),
     players,
+    playerSecrets: Object.fromEntries(players.flatMap((p) => (playerSecrets[p.id] ? [[p.id, playerSecrets[p.id]]] : []))),
     games: show.games.map((g, i) => newGame(g, i + 1)),
     currentGameIndex: 0,
     ...(show.joker && show.joker.kind !== 'off' ? { joker: { kind: show.joker.kind, untilGame: show.joker.untilGame }, jokers: {} } : {}),
@@ -193,11 +194,44 @@ export class ShowService {
     const trimmed = typeof name === 'string' ? name.trim().slice(0, 24) : '';
     if (!trimmed) throw new AppError('Please enter a name.');
     this.team(teamId);
+    // Back from a new browser (or after clearing it): take over your own seat instead of a ghost duplicate.
+    // Only an offline one, so nobody can take over a player who is still playing.
+    const same = this.state.players.find((p) => !p.connected && p.teamId === teamId && p.name.toLowerCase() === trimmed.toLowerCase());
+    if (same) {
+      same.connected = true;
+      this.newSecret(same.id); // the old phone's secret no longer works
+      this.changed();
+      return same;
+    }
     if (this.state.players.length >= MAX_PLAYERS) throw new AppError('The game is full.');
     const player: Player = { id: randomUUID(), name: trimmed, teamId: teamId as string, connected: true };
     this.state.players.push(player);
+    this.newSecret(player.id);
     this.changed();
     return player;
+  }
+
+  /** The secret to give a player's own phone (after join). */
+  secretOf(playerId: string): string | undefined {
+    return this.state.playerSecrets?.[playerId];
+  }
+
+  /**
+   * A phone says it is `playerId`: true if its secret matches. Player ids are public (everyone's state lists them),
+   * so the id alone must not be enough. A player from an older save has no secret yet: the first phone gets one.
+   */
+  claimPlayer(playerId: string, secret: unknown): boolean {
+    if (!this.hasPlayer(playerId)) return false;
+    const known = this.state.playerSecrets?.[playerId];
+    if (!known) {
+      this.newSecret(playerId);
+      return true;
+    }
+    return typeof secret === 'string' && secret === known;
+  }
+
+  private newSecret(playerId: string): void {
+    this.state.playerSecrets = { ...this.state.playerSecrets, [playerId]: randomBytes(16).toString('hex') };
   }
 
   setConnected(playerId: string, connected: boolean): void {
@@ -209,6 +243,7 @@ export class ShowService {
 
   removePlayer(playerId: unknown): void {
     this.state.players = this.state.players.filter((p) => p.id !== playerId);
+    if (typeof playerId === 'string' && this.state.playerSecrets) delete this.state.playerSecrets[playerId];
     this.changed();
   }
 

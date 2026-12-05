@@ -89,6 +89,8 @@ export interface ShowState {
 /** Who the receiving connection is. */
 export interface Me {
   role: Role;
-  /** Set for a player who has joined. */
+  /** Set for a player who has joined. Public: everyone sees all player ids. */
   playerId?: string;
+  /** Only ever sent to this player's own connections: proves on reconnect that it is really them (the id is public). */
+  secret?: string;
 }

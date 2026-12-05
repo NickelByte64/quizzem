@@ -185,7 +185,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - 2 tests. 141 backend tests pass.
   - **Still open:** the original file is public during reveals.
 
-### B6. Acting as another player (security, fairness) – M
+### B6. Acting as another player (security, fairness) – M ✅
 - **Where:**
   - Every player's id goes to all clients (`show.service.ts:330`).
   - The id is also the only thing needed to reconnect as that player (`show.gateway.ts:76-79`).
@@ -194,6 +194,14 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - **Fix:**
   - A secret token per player, given out on join and needed for `hello`; only a public id is sent around.
   - Let a returning player take over an offline player with the same name and team.
+- **As built:**
+  - `MatchState.playerSecrets` (playerId → 128-bit random secret) is saved with the match but never part of any view. Only the player's own connections get theirs, as `Me.secret`.
+  - The phone stores it (`quizzem.playerSecret`) and sends it with `hello`. `ShowService.claimPlayer` accepts a player id only with its secret; otherwise the phone gets the join form.
+  - Players of older saves have no secret yet: the first phone to say hello gets one.
+  - Joining with the same name (any case) and team as an **offline** player takes over that seat with a new secret. The old secret stops working, and any other connection still on that seat goes back to the join form. A player who is online is never taken over.
+  - A new match keeps the secrets of the players it keeps. Removing a player drops their secret.
+  - Upgrade note: a phone that reconnects to the new server while still running the old page doesn't save its secret, so after a reload it has to rejoin under the same name and team. That gives it back its seat.
+  - 4 tests. 153 backend tests pass. Tried live: a socket with only Mia's (public) id got the join form, and rejoining as Mia/Red took over her seat and kept it after a reload.
 
 ### B7. Limits against a flooding phone (security, performance) – S/M ✅
 - **Unlimited joins:** joins have no cap, and fake players carry over into the next match (`show.service.ts:159`, `match.service.ts:95`).

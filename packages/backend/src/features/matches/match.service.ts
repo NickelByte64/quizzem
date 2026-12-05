@@ -93,9 +93,10 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     if (!show) throw new AppError('Show not found.');
     const teams = new Set(show.teams.map((t) => t.id));
     const players = this.show.getState().players.filter((p) => teams.has(p.teamId));
+    const secrets = this.show.getState().playerSecrets ?? {};
     await this.flush();
     if (this.matchId) await this.matches.end(this.matchId, summarize(this.show.getState()));
-    await this.startMatch(show.id, players);
+    await this.startMatch(show.id, players, secrets);
   }
 
   /** Writes pending changes now. */
@@ -108,10 +109,10 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     await this.saving;
   }
 
-  private async startMatch(showId: string, players: MatchState['players'] = []): Promise<void> {
+  private async startMatch(showId: string, players: MatchState['players'] = [], secrets: Record<string, string> = {}): Promise<void> {
     const show = await this.shows.get(showId);
     if (!show) throw new Error(`Show ${showId} not found.`);
-    const match = await this.matches.create(show.id, initialState(show, players));
+    const match = await this.matches.create(show.id, initialState(show, players, secrets));
     this.matchId = match.id;
     this.showId = show.id;
     this.show.load(match.state);

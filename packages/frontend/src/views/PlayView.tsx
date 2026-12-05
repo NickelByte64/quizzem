@@ -13,11 +13,13 @@ import { storage, useShow } from "@/core/live/show-client";
 import { type KeepAwake, useWakeLock } from "@/core/ui/wake-lock";
 
 const PLAYER_KEY = "quizzem.playerId";
+/** Proves on reconnect that this phone is that player (ids are public). */
+const SECRET_KEY = "quizzem.playerSecret";
 /** Prefills the join form, e.g. after the host switched to a show without your team. */
 const NAME_KEY = "quizzem.name";
 
 export function PlayView(): JSX.Element {
-  const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY) }));
+  const show = useShow(() => ({ role: "player", playerId: storage.get(PLAYER_KEY), secret: storage.get(SECRET_KEY) }));
   const { state, me, send } = show;
   const props = gameProps(show);
   const keepAwake = useWakeLock();
@@ -25,7 +27,8 @@ export function PlayView(): JSX.Element {
   // Remember who we are, so a reload or reconnect keeps the player.
   useEffect(() => {
     if (me?.playerId) storage.set(PLAYER_KEY, me.playerId);
-  }, [me?.playerId]);
+    if (me?.secret) storage.set(SECRET_KEY, me.secret);
+  }, [me?.playerId, me?.secret]);
 
   return (
     <>
