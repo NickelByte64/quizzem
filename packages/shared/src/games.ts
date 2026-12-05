@@ -1,4 +1,4 @@
-import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, OrderQuestion, Point, RevealKind, TextQuestion } from './questions.js';
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, Item, MapQuestion, MatchQuestion, OrderQuestion, Point, RevealKind, TextQuestion } from './questions.js';
 import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
@@ -63,6 +63,14 @@ export interface OrderConfig {
   winRule: WinRule;
 }
 
+export interface MatchConfig {
+  questions: MatchQuestion[];
+  timeLimitSec: number;
+  /** Every team scores a point per correct pair (else the best team wins the round). */
+  partial: boolean;
+  winRule: WinRule;
+}
+
 export interface PhysicalConfig {
   /** From the task library; `id` missing = new task. */
   task: TaskInput;
@@ -89,6 +97,7 @@ export interface GameConfigs {
   text: TextConfig;
   map: MapConfig;
   order: OrderConfig;
+  match: MatchConfig;
   physical: PhysicalConfig;
   board: BoardConfig;
 }
@@ -157,12 +166,12 @@ export type AnswerValue = string | number | number[];
 
 export interface AnswerView {
   playerId: string;
-  /** choice: option index; estimate: number; text: string; map: [x, y]; order: item indices as shown, in the chosen order. */
+  /** choice: option index; estimate: number; text: string; map: [x, y]; order: item indices as shown, in the chosen order; match: per left item, the shown right item. */
   value: AnswerValue;
   correct?: boolean;
   /** estimate: distance to the answer; map: distance in % of the map width; order: items in the wrong place. */
   diff?: number;
-  /** order: items in the right place. */
+  /** order: items in the right place; match: correct pairs. */
   score?: number;
 }
 
@@ -257,7 +266,18 @@ export interface OrderView extends AnswersViewBase {
   partial: boolean;
 }
 
-export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | MapView | OrderView | PhysicalView | BoardView;
+/** Matching game: the left items in order, the right items shuffled (the same for everyone). */
+export interface MatchView extends AnswersViewBase {
+  type: 'match';
+  left?: Item[];
+  /** Shuffled; answers refer to these positions. */
+  right?: Item[];
+  /** Per left item, the position of its partner in `right` (host, or after reveal). */
+  solution?: number[];
+  partial: boolean;
+}
+
+export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | MapView | OrderView | MatchView | PhysicalView | BoardView;
 
 // ---- Commands for the current game ----
 

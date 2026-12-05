@@ -1,28 +1,16 @@
-import type { AnswerView, Item, OrderView } from "@quizzem/shared";
+import type { AnswerView, OrderView } from "@quizzem/shared";
 import { useState } from "react";
-import { mediaUrl } from "@/core/api/media";
 import { Button } from "@/core/ui/button";
 import { ItemButtons } from "@/core/ui/fields";
 import { move } from "@/core/ui/list-ops";
 import { cn } from "@/core/ui/utils";
 import { AnswerList, Countdown, type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
 import { myTeam } from "@/features/games/helpers";
+import { ItemCard } from "@/features/games/item-card";
 
 /** Order game ("Wann war das?"): put the shuffled items in the right order. */
 
 const formatOrder = (view: OrderView) => (a: AnswerView) => `${a.score ?? 0} of ${view.items?.length ?? 0} in the right place`;
-
-/** One item: picture and/or text, plus its value once revealed. */
-function ItemCard({ item, value, big, className }: { item?: Item; value?: string; big?: boolean; className?: string }) {
-  if (!item) return null;
-  return (
-    <div className={cn("flex flex-1 items-center gap-3 rounded-lg border-2 px-3 py-2", big ? "text-3xl" : "text-lg", className)}>
-      {item.media?.kind === "image" && <img src={mediaUrl(item.media)} alt="" className={cn("rounded object-contain", big ? "h-20" : "h-12")} />}
-      <span className="flex-1 font-semibold">{item.text}</span>
-      {value && <span className="rounded bg-green-600 px-2 font-bold text-white tabular-nums">{value}</span>}
-    </div>
-  );
-}
 
 /** The right order, one item after another (screen: they slide in one by one). */
 function Solution({ view, big }: { view: OrderView; big?: boolean }) {

@@ -36,6 +36,8 @@ export function ConfigForm({ def, onChange }: { def: GameDef; onChange: (def: Ga
       return <AnswersForm type="map" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "order":
       return <AnswersForm type="order" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
+    case "match":
+      return <AnswersForm type="match" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "physical":
       return <PhysicalForm config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "board":
@@ -199,7 +201,7 @@ function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: 
 }
 
 /** Choice, estimate, free text, map guess and order game: time limit, questions, win rule. */
-function AnswersForm<T extends "choice" | "estimate" | "text" | "map" | "order">(props: {
+function AnswersForm<T extends "choice" | "estimate" | "text" | "map" | "order" | "match">(props: {
   type: T;
   config: GameConfigs[T];
   onChange: (c: GameConfigs[T]) => void;
@@ -216,7 +218,7 @@ function AnswersForm<T extends "choice" | "estimate" | "text" | "map" | "order">
       {"partial" in config && (
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={config.partial} onChange={(e) => onChange({ ...config, partial: e.target.checked })} />
-          Every team scores a point per item in the right place (otherwise the best team wins the round)
+          Every team scores a point per {props.type === "match" ? "correct pair" : "item in the right place"} (otherwise the best team wins the round)
         </label>
       )}
       <WinRuleField

@@ -3,12 +3,13 @@ import type {
   ChoiceQuestion,
   EstimateQuestion,
   MapQuestion,
+  MatchQuestion,
   OrderQuestion,
   QuestionBody,
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
-import { DEFAULT_SNIPPETS, LEVELS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type Reveal, type RevealKind } from "@quizzem/shared";
+import { DEFAULT_SNIPPETS, LEVELS, MAX_MATCH_PAIRS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type Reveal, type RevealKind } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
 import { ItemButtons, NumberInput, Select, TextInput } from "@/core/ui/fields";
 import { move, remove, replace } from "@/core/ui/list-ops";
@@ -47,6 +48,8 @@ function ContentFields({ type, value, set }: { type: QuestionType; value: Questi
       return <MapFields q={value as MapQuestion} set={set} />;
     case "order":
       return <OrderFields q={value as OrderQuestion} set={set} />;
+    case "match":
+      return <MatchFields q={value as MatchQuestion} set={set} />;
     default:
       return <TextFields q={value as TextQuestion} set={set} />;
   }
@@ -102,6 +105,42 @@ function OrderFields({ q, set }: { q: OrderQuestion; set: (q: OrderQuestion) => 
       {q.items.length < MAX_ORDER_ITEMS && (
         <Button size="sm" variant="outline" className="self-start" onClick={() => set({ ...q, items: [...q.items, { text: "" }] })}>
           + Item
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** Matching game: pairs that belong together; text and/or a picture on each side. */
+function MatchFields({ q, set }: { q: MatchQuestion; set: (q: MatchQuestion) => void }) {
+  type Pair = MatchQuestion["pairs"][number];
+  const setSide = (i: number, side: "left" | "right", item: Pair["left"]) => set({ ...q, pairs: replace(q.pairs, i, { ...q.pairs[i], [side]: item }) });
+  return (
+    <>
+      <TextInput value={q.prompt} onChange={(prompt) => set({ ...q, prompt })} placeholder='Question, e.g. "Who leads which country?"' maxLength={1000} />
+      <p className="text-xs opacity-60">Pairs that belong together. Players get the right side shuffled.</p>
+      {q.pairs.map((pair, i) => (
+        <div key={i} className="flex flex-col gap-1 rounded border border-dashed p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <TextInput value={pair.left.text} onChange={(text) => setSide(i, "left", { ...pair.left, text })} placeholder="Left, e.g. Macron" maxLength={200} className="min-w-32 flex-1" />
+            <span>↔</span>
+            <TextInput value={pair.right.text} onChange={(text) => setSide(i, "right", { ...pair.right, text })} placeholder="Right, e.g. France" maxLength={200} className="min-w-32 flex-1" />
+            <ItemButtons
+              index={i}
+              count={q.pairs.length}
+              onMove={(to) => set({ ...q, pairs: move(q.pairs, i, to) })}
+              onRemove={q.pairs.length > 3 ? () => set({ ...q, pairs: remove(q.pairs, i) }) : undefined}
+            />
+          </div>
+          <div className="flex flex-wrap gap-4">
+            <MediaField value={pair.left.media} onChange={(media) => setSide(i, "left", { ...pair.left, media })} />
+            <MediaField value={pair.right.media} onChange={(media) => setSide(i, "right", { ...pair.right, media })} />
+          </div>
+        </div>
+      ))}
+      {q.pairs.length < MAX_MATCH_PAIRS && (
+        <Button size="sm" variant="outline" className="self-start" onClick={() => set({ ...q, pairs: [...q.pairs, { left: { text: "" }, right: { text: "" } }] })}>
+          + Pair
         </Button>
       )}
     </>

@@ -8,6 +8,7 @@ export const QUESTION_LABELS: Record<QuestionType, string> = {
   text: "Free text",
   map: "Map guess",
   order: "Order game",
+  match: "Matching game",
 };
 
 /** A new, empty question with its library id. */
@@ -20,6 +21,7 @@ export function blankQuestion<T extends QuestionType>(type: T, meta: { categoryI
     // No answer spot yet (outside the map): the editor asks to place it.
     map: { id: newId(), prompt: "", answer: { x: -1, y: -1 }, label: undefined, aspect: 1, level: 1 },
     order: { id: newId(), prompt: "", items: [{ text: "" }, { text: "" }, { text: "" }], level: 1 },
+    match: { id: newId(), prompt: "", pairs: [0, 1, 2].map(() => ({ left: { text: "" }, right: { text: "" } })), level: 1 },
   };
   return { ...blanks[type], ...meta };
 }

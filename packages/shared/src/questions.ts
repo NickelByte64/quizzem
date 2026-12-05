@@ -6,7 +6,7 @@ import { clampedInt, idSchema, mediaRefSchema, optionalText, text } from './core
  * Inside a game config a question has no `type` (the game's type is its type).
  */
 
-export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'order'] as const;
+export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'map', 'order', 'match'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 const base = {
@@ -49,6 +49,22 @@ const items = (min: number, max: number, what: string) =>
     .pipe(z.array(z.any()).min(min, `needs at least ${min} ${what}.`).max(max, `at most ${max} ${what}.`));
 
 export const MAX_ORDER_ITEMS = 6;
+export const MAX_MATCH_PAIRS = 8;
+
+const filled = (item: Item) => !!(item.text || item.media);
+/** Pairs for the matching game; pairs with an empty side are dropped. */
+const pairs = z
+  .array(z.unknown())
+  .catch([])
+  .transform((list) =>
+    list.flatMap((v) => {
+      const raw = (v && typeof v === 'object' ? v : {}) as { left?: unknown; right?: unknown };
+      const left = itemSchema.safeParse(raw.left);
+      const right = itemSchema.safeParse(raw.right);
+      return left.success && right.success && filled(left.data) && filled(right.data) ? [{ left: left.data, right: right.data }] : [];
+    }),
+  )
+  .pipe(z.array(z.object({ left: itemSchema, right: itemSchema })).min(3, 'needs at least 3 pairs.').max(MAX_MATCH_PAIRS, `at most ${MAX_MATCH_PAIRS} pairs.`));
 
 /**
  * Gradual reveal of a buzzer question's media.
@@ -119,6 +135,12 @@ export const questionBodySchemas = {
     .superRefine((q, ctx) => {
       if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Oldest first".' });
     }),
+  /** Matching game: pairs that belong together (e.g. head of state → country). */
+  match: z
+    .object({ ...base, pairs })
+    .superRefine((q, ctx) => {
+      if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Who leads which country?".' });
+    }),
 } satisfies Record<QuestionType, z.ZodType>;
 
 export type QuestionBody<T extends QuestionType = QuestionType> = z.output<(typeof questionBodySchemas)[T]>;
@@ -128,6 +150,7 @@ export type EstimateQuestion = QuestionBody<'estimate'>;
 export type TextQuestion = QuestionBody<'text'>;
 export type MapQuestion = QuestionBody<'map'>;
 export type OrderQuestion = QuestionBody<'order'>;
+export type MatchQuestion = QuestionBody<'match'>;
 
 /** A bank question: body + its type. */
 export type Question = { [T in QuestionType]: QuestionBody<T> & { id: string; type: T } }[QuestionType];

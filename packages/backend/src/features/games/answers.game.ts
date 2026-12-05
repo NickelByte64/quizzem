@@ -5,6 +5,7 @@ import type {
   EstimateConfig,
   GameView,
   MapConfig,
+  MatchConfig,
   OrderConfig,
   QuestionBase,
   TextConfig,
@@ -44,7 +45,7 @@ interface AnswersConfig {
 
 /** What differs between multiple choice, estimate, free text and map guess. */
 interface Kind<C extends AnswersConfig> {
-  type: 'choice' | 'estimate' | 'text' | 'map' | 'order';
+  type: 'choice' | 'estimate' | 'text' | 'map' | 'order' | 'match';
   /** Closest answer wins (estimate, map) instead of the earliest correct one. */
   closest?: boolean;
   /** Items to shuffle each round (order, matching); the shuffle is in `play.shuffle`. */
@@ -192,6 +193,7 @@ type EstimateQ = EstimateConfig['questions'][number];
 type TextQ = TextConfig['questions'][number];
 type MapQ = MapConfig['questions'][number];
 type OrderQ = OrderConfig['questions'][number];
+type MatchQ = MatchConfig['questions'][number];
 
 /** Everyone picks an option in time; the earliest correct answer wins the round for its team. */
 export const choiceGame = answersGame<ChoiceConfig>({
@@ -267,10 +269,10 @@ export const mapGame = answersGame<MapConfig>({
 });
 
 /** A permutation of 0..n-1 sent by a player, or an error. */
-function permutation(raw: unknown, n: number): number[] {
+function permutation(raw: unknown, n: number, message = 'Put every item in order.'): number[] {
   const list = Array.isArray(raw) ? raw : [];
   const ok = list.length === n && list.every((v) => Number.isInteger(v) && v >= 0 && v < n) && new Set(list).size === n;
-  if (!ok) throw new AppError('Put every item in order.');
+  if (!ok) throw new AppError(message);
   return list as number[];
 }
 
@@ -297,6 +299,33 @@ export const orderGame = answersGame<OrderConfig>({
       partial: config.partial,
       items: shuffle.map((i) => ({ text: q.items[i].text, ...(q.items[i].media ? { media: q.items[i].media } : {}) })),
       ...(showAnswer ? { solution: q.items.map((_, k) => shuffle.indexOf(k)), values: shuffle.map((i) => q.items[i].value) } : {}),
+    };
+  },
+});
+
+/** Everyone pairs the left items with the shuffled right items; most correct pairs wins (or every team scores them, `partial`). */
+export const matchGame = answersGame<MatchConfig>({
+  type: 'match',
+  closest: true,
+  shuffleSize: (q: MatchQ) => q.pairs.length,
+  config: (c) => ({ partial: c.partial === true }),
+  value: (raw, q: MatchQ) => permutation(raw, q.pairs.length, 'Pair every item.'),
+  judge(a, q: MatchQ, play) {
+    const shuffle = play.shuffle ?? q.pairs.map((_, i) => i);
+    // a.value[i]: the shown right item picked for left item i; shuffle maps it to its pair.
+    const score = (a.value as number[]).filter((shown, i) => shuffle[shown] === i).length;
+    return { score, diff: q.pairs.length - score, correct: score === q.pairs.length };
+  },
+  compare: (a, b) => (a.diff ?? 0) - (b.diff ?? 0) || byTime(a, b),
+  answerText: () => undefined,
+  extraView(q: MatchQ | undefined, showAnswer, play, config) {
+    if (!q) return { partial: config.partial };
+    const shuffle = play.shuffle ?? q.pairs.map((_, i) => i);
+    return {
+      partial: config.partial,
+      left: q.pairs.map((p) => p.left),
+      right: shuffle.map((i) => q.pairs[i].right),
+      ...(showAnswer ? { solution: q.pairs.map((_, i) => shuffle.indexOf(i)) } : {}),
     };
   },
 });

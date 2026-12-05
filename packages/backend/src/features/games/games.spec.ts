@@ -1,4 +1,4 @@
-import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView, MapView, OrderView } from '@quizzem/shared';
+import type { AnswerView, BoardView, BuzzerView, ChoiceView, GameType, GameView, MapView, MatchView, OrderView } from '@quizzem/shared';
 import { AppError, ShowService, initialState } from '../matches/show.service.js';
 import { ANSWER_GRACE_MS, BUZZ_WINDOW_MS } from './buzzer.game.js';
 import { shuffled } from './answers.game.js';
@@ -386,6 +386,37 @@ describe('order game', () => {
     player(bob, 'answer', { value: right });
     host('reveal');
     expect(view<OrderView>()).toMatchObject({ results: ['b'], points: { a: 2, b: 4 }, partial: true });
+  });
+});
+
+describe('matching game', () => {
+  const pairs = [
+    { left: { text: 'Macron' }, right: { text: 'France' } },
+    { left: { text: 'Scholz' }, right: { text: 'Germany' } },
+    { left: { text: 'Meloni' }, right: { text: 'Italy' } },
+  ];
+  const config = { questions: [{ prompt: 'Who leads which country?', pairs }] };
+
+  it('needs 3 complete pairs', () => {
+    expect(() => setup('match', { questions: [{ prompt: 'P', pairs: [...pairs.slice(0, 2), { left: { text: 'X' }, right: { text: '' } }] }] })).toThrow('at least 3 pairs');
+  });
+
+  it('shows the left side in order, the right side shuffled; scores correct pairs', () => {
+    const { host, player, view, ann, bob, play } = setup('match', config);
+    host('start');
+    const shuffle = play().shuffle as number[];
+    const v = view<MatchView>('player', ann);
+    expect(v.left?.map((i) => i.text)).toEqual(['Macron', 'Scholz', 'Meloni']);
+    expect(v.right?.map((i) => i.text)).toEqual(shuffle.map((i) => pairs[i].right.text));
+    expect(v.solution).toBeUndefined();
+    const right = pairs.map((_, i) => shuffle.indexOf(i));
+    expect(() => player(ann, 'answer', { value: [right[0], right[0], right[1]] })).toThrow('Pair every item');
+    player(ann, 'answer', { value: [right[1], right[0], right[2]] }); // 1 right
+    player(bob, 'answer', { value: right }); // all right
+    host('reveal');
+    const done = view<MatchView>('screen');
+    expect(done).toMatchObject({ results: ['b'], solution: right });
+    expect(done.answers?.map((a) => a.score)).toEqual([3, 1]);
   });
 });
 
