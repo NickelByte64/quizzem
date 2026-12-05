@@ -1,4 +1,4 @@
-import { FREE_ATTEMPTS, checkHostPin, resetPinAttempts } from './pin-attempts.js';
+import { FREE_ATTEMPTS, checkHostPin, isLoopback, resetPinAttempts } from './pin-attempts.js';
 
 describe('host PIN guessing', () => {
   const ip = '192.168.1.50';
@@ -43,5 +43,12 @@ describe('host PIN guessing', () => {
       if (last.ok === false && last.locked) now += 16 * 60_000; // wait out any lock
     }
     expect(last).toMatchObject({ locked: true, message: 'Too many wrong PINs. Try again in 900 s.' });
+  });
+});
+
+describe('loopback', () => {
+  it("knows the host's own computer in IPv4, IPv6 and mapped form", () => {
+    expect(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map(isLoopback)).toEqual([true, true, true]);
+    expect(['192.168.1.5', '::ffff:192.168.1.5', undefined].map(isLoopback)).toEqual([false, false, false]);
   });
 });

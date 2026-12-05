@@ -45,6 +45,11 @@ export function checkHostPin(address: string | undefined, pin: unknown, now = Da
   return { ok: false, message: 'Wrong PIN.', locked: false };
 }
 
+/** The host's own computer (also: every client behind the dev proxy). */
+export function isLoopback(address: string | undefined): boolean {
+  return ['127.0.0.1', '::1'].includes(normalize(address));
+}
+
 /** For tests. */
 export function resetPinAttempts(): void {
   attempts.clear();

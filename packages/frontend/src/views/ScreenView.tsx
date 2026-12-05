@@ -4,6 +4,8 @@ import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } fro
 import { CurrentGame } from "@/features/games/CurrentGame";
 import { gameProps } from "@/features/games/game-props";
 import { useShow } from "@/core/live/show-client";
+import { hostPin, setHostPin } from "@/core/api/host-pin";
+import { PinForm } from "@/core/ui/pin-form";
 import { useScreenSounds } from "@/features/games/use-screen-sounds";
 import { useWakeLock } from "@/core/ui/wake-lock";
 import { SoundButton } from "@/core/ui/effects";
@@ -27,8 +29,11 @@ function useLanIp(): string | undefined {
 }
 
 export function ScreenView(): JSX.Element {
-  const show = useShow(() => ({ role: "screen" }));
+  // The PIN is only needed on another device than the host's computer (a TV browser); entered once, then saved.
+  const show = useShow(() => ({ role: "screen", pin: hostPin() }));
   const { state, status } = show;
+  const [askPin, setAskPin] = useState(false);
+  if (!state && !askPin && show.error && /PIN/.test(show.error)) setAskPin(true);
   useWakeLock();
   useScreenSounds(state, show.client);
   const props = gameProps(show);
@@ -40,6 +45,18 @@ export function ScreenView(): JSX.Element {
     <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">
       <ConnectionBadge status={status} />
       <SoundButton />
+      {!state && askPin && (
+        <div className="m-auto flex flex-col items-center gap-3">
+          <p className="max-w-sm text-center opacity-80">This screen is not on the host's computer: enter the host PIN once.</p>
+          <PinForm
+            message={show.error}
+            onSubmit={(pin) => {
+              setHostPin(pin);
+              show.client.hello();
+            }}
+          />
+        </div>
+      )}
       {state && (
         <>
           <div className="flex w-full items-start justify-between gap-6">

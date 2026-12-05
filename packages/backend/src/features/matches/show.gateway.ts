@@ -11,7 +11,7 @@ import {
 import type { ClientData, Me, ServerMessage } from '@quizzem/shared';
 import type { IncomingMessage } from 'node:http';
 import type { Server, WebSocket } from 'ws';
-import { checkHostPin } from '../../core/auth/pin-attempts.js';
+import { checkHostPin, isLoopback } from '../../core/auth/pin-attempts.js';
 import { MatchService } from './match.service.js';
 import { AppError, ShowService } from './show.service.js';
 
@@ -91,7 +91,9 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('hello')
   hello(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'hello'>): void {
     const session = this.session(client);
-    if (data?.role === 'host') {
+    // The screen sees what phones must not (memorize content, originals during reveals, upcoming pictures):
+    // from another device than the host's computer it needs the PIN too.
+    if (data?.role === 'host' || (data?.role === 'screen' && !isLoopback(session.address))) {
       const check = checkHostPin(session.address, data.pin);
       if (!check.ok) {
         session.me = undefined;

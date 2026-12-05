@@ -193,6 +193,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - While a gradual reveal runs (blur, zoom, pixelate, reversed audio, snippets), phones get no media ref at all, so they have no `/media/:id` link to open. They show "👀 Watch the screen", as before. Once the reveal is done, they get the media again.
   - The screen still gets the original, which it needs for the effect.
   - Remaining gap: a player who opens `/screen` on their phone (no login) sees the media id there. Closing it would need a login for the screen or a separately prepared reveal file.
+- **As built (screen login):** a screen opened from another device (not the host computer) now needs the host PIN, the same check and lockout as the host page; the TV on the host laptop opens without one. So `/screen` on a phone no longer shows the reveal media. (`isLoopback` in `pin-attempts.ts`, the screen's `hello` in `show.gateway.ts`, the PIN form in `ScreenView`.)
   - 1 test. 154 backend tests pass.
 
 ### B6. Acting as another player (security, fairness) – M ✅
