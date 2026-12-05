@@ -1,4 +1,5 @@
 export * from './core.js';
+export * from './categories.js';
 export * from './questions.js';
 export * from './tasks.js';
 export * from './shows.js';

@@ -58,6 +58,30 @@
       }
     },
     {
+      "title": "Category Board",
+      "description": "Pick a category and a level. Harder questions bring more points.",
+      "type": "board",
+      "config": {
+        "categories": [
+          { "id": "category-science", "name": "Science", "color": "#2563eb", "emoji": "🔬" },
+          { "id": "category-nature", "name": "Nature", "color": "#16a34a", "emoji": "🌿" },
+          { "id": "category-music", "name": "Music", "color": "#db2777", "emoji": "🎵" }
+        ],
+        "points": [1, 2, 3],
+        "questions": [
+          { "prompt": "What is H2O better known as?", "answer": "Water", "categoryId": "category-science", "level": 1 },
+          { "prompt": "Which gas do plants take in from the air?", "answer": "Carbon dioxide", "categoryId": "category-science", "level": 2 },
+          { "prompt": "What is the chemical symbol for gold?", "answer": "Au", "categoryId": "category-science", "level": 3 },
+          { "prompt": "What do bees make?", "answer": "Honey", "categoryId": "category-nature", "level": 1 },
+          { "prompt": "What is the largest ocean on Earth?", "answer": "The Pacific", "categoryId": "category-nature", "level": 2 },
+          { "prompt": "How many hearts does an octopus have?", "answer": "Three", "categoryId": "category-nature", "level": 3 },
+          { "prompt": "Which instrument has black and white keys?", "answer": "Piano", "categoryId": "category-music", "level": 1 },
+          { "prompt": "How many keys does a standard piano have?", "answer": "88", "categoryId": "category-music", "level": 2 },
+          { "prompt": "How many symphonies did Beethoven complete?", "answer": "Nine", "categoryId": "category-music", "level": 3 }
+        ]
+      }
+    },
+    {
       "title": "Stack the Cups",
       "description": "Physical game – fastest tower wins.",
       "type": "physical",

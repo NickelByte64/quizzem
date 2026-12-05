@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Knex } from 'knex';
-import { strToU8, unzipSync, zipSync } from 'fflate';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import type { BoardConfig } from '@quizzem/shared';
 import { DiskMediaStore } from '../../core/media/media-store.js';
 import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
 import { KnexMediaRepository } from '../media/media.repository.js';
@@ -21,9 +22,10 @@ describe.each(DIALECTS)('show archive (%s)', (dialect) => {
     dir = mkdtempSync(join(tmpdir(), 'quizzem-'));
     process.env.QUIZZEM_DATA_DIR = dir;
     db = await testDb(dialect);
-    shows = library(db).shows;
+    const lib = library(db);
+    shows = lib.shows;
     media = new MediaService(new DiskMediaStore(), new KnexMediaRepository(db));
-    archive = new ShowArchiveService(shows, media);
+    archive = new ShowArchiveService(shows, media, lib.categories);
   });
   afterEach(async () => {
     await closeTestDb(db);
@@ -87,6 +89,39 @@ describe.each(DIALECTS)('show archive (%s)', (dialect) => {
     };
     const old = await archive.import(zipSync({ 'show.json': strToU8(JSON.stringify(v1)) }));
     expect(old.games[0].config).toMatchObject({ task: { title: 'Run', instructions: 'Go!', timer: 'countdown', seconds: 30 }, rounds: 2 });
+  });
+
+  it('categories travel with the show and are matched by name on import', async () => {
+    const lib = library(db);
+    const quiz = await lib.categories.create({ name: 'Pub quiz', color: '#111111' });
+    const show = await shows.create({
+      title: 'Board',
+      teams: [{ id: 'red', name: 'Red', color: '#ff0000' }],
+      games: [
+        {
+          title: 'Board',
+          type: 'board',
+          config: {
+            categories: [{ id: 'category-science', name: 'Science' }, { id: quiz.id, name: 'Pub quiz' }],
+            points: [1, 2, 3],
+            questions: [{ prompt: 'Q', answer: 'A', categoryId: quiz.id, level: 2 }],
+          },
+        },
+      ],
+    });
+    const { data } = await archive.export(show.id);
+    const json = JSON.parse(strFromU8(unzipSync(data)['show.json'])) as { categories: { name: string }[] };
+    expect(json.categories.map((c) => c.name)).toEqual(['Science', 'Pub quiz']);
+
+    // As if on another installation: "Pub quiz" is gone here (→ created anew), Science exists.
+    await lib.categories.delete(quiz.id);
+    await db('categories').where({ id: quiz.id }).update({ name: 'Renamed' });
+    const copy = await archive.import(data);
+    const config = copy.games[0].config as BoardConfig;
+    expect(config.categories.map((c) => c.name)).toEqual(['Science', 'Pub quiz']);
+    expect(config.categories[0].id).toBe('category-science');
+    expect(config.categories[1].id).not.toBe(quiz.id);
+    expect(config.questions[0]).toMatchObject({ categoryId: config.categories[1].id, level: 2 });
   });
 
   it('rejects files that are not show archives', async () => {

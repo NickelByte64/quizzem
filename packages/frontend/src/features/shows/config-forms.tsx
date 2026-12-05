@@ -1,7 +1,20 @@
-import type { BuzzerConfig, GameConfigs, GameDef, PhysicalConfig, QuestionBody, QuestionType, WinRule } from "@quizzem/shared";
+import {
+  type BoardConfig,
+  type BuzzerConfig,
+  type BuzzerQuestion,
+  type Category,
+  type GameConfigs,
+  type GameDef,
+  LEVELS,
+  type PhysicalConfig,
+  type QuestionBody,
+  type QuestionType,
+  type WinRule,
+} from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
 import { Field, ItemButtons, NumberInput, Select } from "@/core/ui/fields";
 import { move, remove, replace } from "@/core/ui/list-ops";
+import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
 import { QuestionPicker } from "@/features/questions/QuestionPicker";
 import { blankQuestion } from "@/features/questions/model";
 import { QuestionFields } from "@/features/questions/question-fields";
@@ -20,7 +33,140 @@ export function ConfigForm({ def, onChange }: { def: GameDef; onChange: (def: Ga
       return <AnswersForm type="text" config={def.config} onChange={(config) => onChange({ ...def, config })} />;
     case "physical":
       return <PhysicalForm config={def.config} onChange={(config) => onChange({ ...def, config })} />;
+    case "board":
+      return <BoardForm config={def.config} onChange={(config) => onChange({ ...def, config })} />;
   }
+}
+
+const MAX_BOARD_CATEGORIES = 8;
+
+/** Category board: points per level, then one column per category with a buzzer question per level. */
+function BoardForm({ config, onChange }: { config: BoardConfig; onChange: (c: BoardConfig) => void }) {
+  const all = useCategories() ?? [];
+  const unused = all.filter((c) => !config.categories.some((used) => used.id === c.id));
+  const toCategory = ({ id, name, color, emoji }: Category): Category => ({ id, name, color, ...(emoji ? { emoji } : {}) });
+
+  function setCategory(index: number, id: string) {
+    const next = all.find((c) => c.id === id);
+    const old = config.categories[index];
+    if (!next || !old) return;
+    onChange({
+      ...config,
+      categories: replace(config.categories, index, toCategory(next)),
+      questions: config.questions.map((q) => (q.categoryId === old.id ? { ...q, categoryId: next.id } : q)),
+    });
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-3">
+        {LEVELS.map((level, i) => (
+          <Field key={level} label={`${levelLabel(level)}: points`}>
+            <NumberInput
+              value={config.points[i] ?? level}
+              min={0}
+              max={10000}
+              step={1}
+              onChange={(n) => onChange({ ...config, points: replace(LEVELS.map((l, j) => config.points[j] ?? l), i, n) })}
+            />
+          </Field>
+        ))}
+      </div>
+      <p className="text-xs opacity-60">A correct answer earns the cell's points. The team with the most points wins this game.</p>
+      {config.categories.map((category, c) => (
+        <div key={category.id} className="flex flex-col gap-2 rounded border p-2" style={{ borderColor: category.color }}>
+          <div className="flex items-center gap-2">
+            <Select
+              value={category.id}
+              onChange={(id) => setCategory(c, id)}
+              options={[[category.id, categoryLabel(category)], ...unused.map((u): [string, string] => [u.id, categoryLabel(u)])]}
+              className="flex-1"
+            />
+            <ItemButtons
+              index={c}
+              count={config.categories.length}
+              onMove={(to) => onChange({ ...config, categories: move(config.categories, c, to) })}
+              onRemove={() =>
+                onChange({
+                  ...config,
+                  categories: remove(config.categories, c),
+                  questions: config.questions.filter((q) => q.categoryId !== category.id),
+                })
+              }
+            />
+          </div>
+          {LEVELS.map((level, i) => (
+            <BoardCellForm key={level} config={config} category={category} level={level} points={config.points[i] ?? level} onChange={onChange} />
+          ))}
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={unused.length === 0 || config.categories.length >= MAX_BOARD_CATEGORIES}
+          onClick={() => unused[0] && onChange({ ...config, categories: [...config.categories, toCategory(unused[0])] })}
+        >
+          + Category
+        </Button>
+        <a className="text-xs underline opacity-60" href="/host/categories">
+          Manage categories
+        </a>
+      </div>
+      <p className="text-xs opacity-60">Questions live in the question bank with their category and level: editing one here changes it everywhere.</p>
+    </>
+  );
+}
+
+function BoardCellForm(props: { config: BoardConfig; category: Category; level: number; points: number; onChange: (c: BoardConfig) => void }) {
+  const { config, category, level, onChange } = props;
+  const index = config.questions.findIndex((q) => q.categoryId === category.id && q.level === level);
+  const question = config.questions[index];
+  const add = (q: BuzzerQuestion) => onChange({ ...config, questions: [...config.questions, { ...q, categoryId: category.id, level }] });
+  return (
+    <div className="flex gap-2 rounded border border-dashed p-2">
+      <span className="w-20 shrink-0 pt-1.5 text-sm font-semibold opacity-70">
+        {levelLabel(level)}
+        <br />
+        <span className="text-xs font-normal">
+          {props.points} {props.points === 1 ? "point" : "points"}
+        </span>
+      </span>
+      {question ? (
+        <>
+          <div className="flex flex-1 flex-col gap-2">
+            <QuestionFields
+              type="buzzer"
+              value={question}
+              meta={false}
+              onChange={(next) => onChange({ ...config, questions: replace(config.questions, index, next) })}
+            />
+          </div>
+          <button
+            type="button"
+            title="Remove from the board (stays in the bank)"
+            className="size-8 shrink-0 rounded border text-sm text-destructive hover:bg-muted"
+            onClick={() => onChange({ ...config, questions: remove(config.questions, index) })}
+          >
+            ✕
+          </button>
+        </>
+      ) : (
+        <div className="flex flex-1 flex-wrap items-start gap-2">
+          <Button size="sm" variant="outline" onClick={() => add(blankQuestion("buzzer", { categoryId: category.id, level }))}>
+            + Question
+          </Button>
+          <QuestionPicker
+            type="buzzer"
+            category={category.id}
+            level={level}
+            used={config.questions.flatMap((q) => (q.id ? [q.id] : []))}
+            onPick={add}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function BuzzerForm({ config, onChange }: { config: BuzzerConfig; onChange: (c: BuzzerConfig) => void }) {

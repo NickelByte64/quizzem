@@ -9,7 +9,7 @@ import { MIGRATION_NAMES } from './migrations/index.js';
 describe.each(DIALECTS)('migrations (%s)', (dialect) => {
   it('create every table and are recorded', async () => {
     const db = await testDb(dialect);
-    for (const table of ['shows', 'teams', 'games', 'matches', 'media', 'questions', 'tasks']) {
+    for (const table of ['shows', 'teams', 'games', 'matches', 'media', 'questions', 'tasks', 'categories']) {
       expect(await db.schema.hasTable(table)).toBe(true);
     }
     expect(await db('knex_migrations').orderBy('id').pluck('name')).toEqual(MIGRATION_NAMES);

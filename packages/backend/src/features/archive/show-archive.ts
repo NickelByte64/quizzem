@@ -1,15 +1,17 @@
 import { BadRequestException, Injectable, NotFoundException, PayloadTooLargeException } from '@nestjs/common';
-import type { MediaRef, ShowDoc } from '@quizzem/shared';
+import type { Category, MediaRef, ShowDoc } from '@quizzem/shared';
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { CategoriesService } from '../categories/categories.service.js';
 import { MAX_MEDIA_BYTES, MediaService, mediaKind, toRef } from '../media/media.service.js';
 import { ShowsService } from '../shows/shows.service.js';
 
 /**
  * Bump when the file format changes; import must keep reading older versions.
  * v2: physical games hold `task: { title, instructions, timer, seconds }` (v1: those fields in the config).
+ * v3: `categories` used by questions and boards (matched by name on import); questions have `categoryId` and `level`.
  * Questions and tasks are inline without ids: an import always creates new ones.
  */
-export const ARCHIVE_VERSION = 2;
+export const ARCHIVE_VERSION = 3;
 export const MAX_ARCHIVE_BYTES = 500 * 1024 * 1024;
 const MAX_UNPACKED_BYTES = 1024 * 1024 * 1024;
 const MEDIA_FILE = /^media\/[0-9a-f]{64}\.[a-z0-9]{1,8}$/;
@@ -21,6 +23,8 @@ interface ArchiveJson {
   title: string;
   teams: unknown;
   games: unknown;
+  /** v3: categories the questions and boards use. */
+  categories?: Category[];
   /** Media id used in the games → its file in the zip. */
   media: Record<string, { file: string; mime: string; name?: string }>;
 }
@@ -30,6 +34,7 @@ export class ShowArchiveService {
   constructor(
     private readonly shows: ShowsService,
     private readonly media: MediaService,
+    private readonly categories: CategoriesService,
   ) {}
 
   async export(showId: string): Promise<{ filename: string; data: Uint8Array }> {
@@ -51,6 +56,7 @@ export class ShowArchiveService {
       title: show.title,
       teams: show.teams,
       games: withoutIds(show.games),
+      categories: await this.categories.resolve(usedCategories(show.games)),
       media,
     };
     zip['show.json'] = strToU8(JSON.stringify(json, null, 2));
@@ -72,7 +78,8 @@ export class ShowArchiveService {
       refs.set(oldId, toRef(await this.media.upload([content], mime, name)));
     }
     const games = remapMedia(json.games, (ref) => refs.get(ref.id));
-    const show = await this.shows.importShow({ title: json.title, teams: json.teams, games });
+    const categories = Array.isArray(json.categories) ? json.categories : [];
+    const show = await this.shows.importShow({ title: json.title, teams: json.teams, games }, categories);
     await this.media.setShow([...refs.values()].map((r) => r.id), show.id);
     return show;
   }
@@ -137,6 +144,17 @@ export function remapMedia(value: unknown, fn: (ref: MediaRef) => MediaRef | und
     }
   }
   return out;
+}
+
+/** Category ids of the games' questions and boards. */
+function usedCategories(games: ShowDoc['games']): string[] {
+  const ids = new Set<string>();
+  for (const game of games) {
+    const config = game.config as { questions?: { categoryId?: string }[]; categories?: Category[] };
+    for (const c of config.categories ?? []) ids.add(c.id);
+    for (const q of config.questions ?? []) if (q.categoryId) ids.add(q.categoryId);
+  }
+  return [...ids];
 }
 
 /** Games without their own, their questions' and their task's ids. */

@@ -7,7 +7,7 @@ import type { RoundsPlay } from './match-state.js';
 /** After the first buzz arrives, wait this long for presses that were earlier but on a slower network. */
 export const BUZZ_WINDOW_MS = 150;
 
-interface BuzzerPlay extends RoundsPlay {
+export interface BuzzerPlay extends RoundsPlay {
   buzzer: Buzzer;
   lockedTeams: string[];
   openedAt: number;
@@ -92,7 +92,7 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
   player: {
     buzz(ctx, playerId, data) {
       const teamId = ctx.teamOf(playerId);
-      if (ctx.play.buzzer.status !== 'open' || !teamId || ctx.play.lockedTeams.includes(teamId)) return;
+      if (ctx.play.phase !== 'asking' || ctx.play.buzzer.status !== 'open' || !teamId || ctx.play.lockedTeams.includes(teamId)) return;
       if (pending(ctx).has(playerId)) return;
       pending(ctx).set(playerId, pressTime(data?.pressedAt, ctx.now(), ctx.play.openedAt));
       if (!ctx.scratch.deciding) {

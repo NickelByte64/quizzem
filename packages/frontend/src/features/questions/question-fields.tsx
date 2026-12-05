@@ -6,24 +6,58 @@ import type {
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
+import { LEVELS } from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
-import { NumberInput, TextInput } from "@/core/ui/fields";
+import { NumberInput, Select, TextInput } from "@/core/ui/fields";
 import { remove, replace } from "@/core/ui/list-ops";
+import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
 import { MediaField } from "@/features/media/media-field";
 
-/** Edits one question's content. Used in the show editor and the question bank. */
-export function QuestionFields<T extends QuestionType>(props: { type: T; value: QuestionBody<T>; onChange: (q: QuestionBody<T>) => void }) {
+/**
+ * Edits one question's content. Used in the show editor and the question bank.
+ * `meta: false` hides category and level (a board cell sets them).
+ */
+export function QuestionFields<T extends QuestionType>(props: {
+  type: T;
+  value: QuestionBody<T>;
+  onChange: (q: QuestionBody<T>) => void;
+  meta?: boolean;
+}) {
   const set = props.onChange as (q: QuestionBody) => void;
-  switch (props.type) {
+  return (
+    <>
+      <ContentFields type={props.type} value={props.value} set={set} />
+      {props.meta !== false && <CategoryLevelFields q={props.value} set={set} />}
+    </>
+  );
+}
+
+function ContentFields({ type, value, set }: { type: QuestionType; value: QuestionBody; set: (q: QuestionBody) => void }) {
+  switch (type) {
     case "buzzer":
-      return <BuzzerFields q={props.value as BuzzerQuestion} set={set} />;
+      return <BuzzerFields q={value as BuzzerQuestion} set={set} />;
     case "choice":
-      return <ChoiceFields q={props.value as ChoiceQuestion} set={set} />;
+      return <ChoiceFields q={value as ChoiceQuestion} set={set} />;
     case "estimate":
-      return <EstimateFields q={props.value as EstimateQuestion} set={set} />;
+      return <EstimateFields q={value as EstimateQuestion} set={set} />;
     default:
-      return <TextFields q={props.value as TextQuestion} set={set} />;
+      return <TextFields q={value as TextQuestion} set={set} />;
   }
+}
+
+const LEVEL_OPTIONS = LEVELS.map((l): [string, string] => [String(l), levelLabel(l)]);
+
+/** Category (from `/host/categories`) and difficulty. */
+function CategoryLevelFields({ q, set }: { q: QuestionBody; set: (q: QuestionBody) => void }) {
+  const categories = useCategories();
+  const options: [string, string][] = [["", "No category"], ...(categories ?? []).map((c): [string, string] => [c.id, categoryLabel(c)])];
+  if (q.categoryId && !options.some(([id]) => id === q.categoryId)) options.push([q.categoryId, "(deleted category)"]);
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Select value={q.categoryId ?? ""} onChange={(id) => set({ ...q, categoryId: id || undefined })} options={options} className="w-52" />
+      <Select value={String(q.level ?? 1)} onChange={(l) => set({ ...q, level: Number(l) })} options={LEVEL_OPTIONS} className="w-32" />
+    </div>
+  );
 }
 
 function Prompt<Q extends QuestionBody>({ q, set }: { q: Q; set: (q: Q) => void }) {

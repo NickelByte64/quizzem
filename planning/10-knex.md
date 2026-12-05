@@ -1,6 +1,6 @@
 # 10 – Knex: one schema for SQLite and Postgres
 
-Goal: one set of migrations and queries; SQLite in the one-file app, Postgres in the web app (11). Switch by config.
+Goal: one set of migrations and queries; SQLite in the one-file app, Postgres in the web app (XX). Switch by config.
 
 ## Catch: Knex has no `node:sqlite` driver
 - Knex's SQLite clients need **native addons** (`better-sqlite3`, `sqlite3`)
@@ -40,7 +40,7 @@ Goal: one set of migrations and queries; SQLite in the one-file app, Postgres in
 
 ## Notes
 - Import as `import knex from 'knex'`: Knex is CommonJS, and Node's ESM loader doesn't see its named `knex` export
-- Not yet run against a real Postgres server (comes with 11)
+- Not yet run against a real Postgres server (comes with XX)
 
 ## Sources
 - Knex better-sqlite3 client (driver options, `nativeBinding`): https://knexjs.org/guide/

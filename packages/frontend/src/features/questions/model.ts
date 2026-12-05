@@ -9,12 +9,12 @@ export const QUESTION_LABELS: Record<QuestionType, string> = {
 };
 
 /** A new, empty question with its library id. */
-export function blankQuestion<T extends QuestionType>(type: T): QuestionBody<T> {
+export function blankQuestion<T extends QuestionType>(type: T, meta: { categoryId?: string; level?: number } = {}): QuestionBody<T> {
   const blanks: { [K in QuestionType]: QuestionBody<K> } = {
-    buzzer: { id: newId(), prompt: "", answer: "" },
-    choice: { id: newId(), prompt: "", options: ["", ""], correct: 0 },
-    estimate: { id: newId(), prompt: "", answer: NaN, unit: undefined },
-    text: { id: newId(), prompt: "", answer: undefined },
+    buzzer: { id: newId(), prompt: "", answer: "", level: 1 },
+    choice: { id: newId(), prompt: "", options: ["", ""], correct: 0, level: 1 },
+    estimate: { id: newId(), prompt: "", answer: NaN, unit: undefined, level: 1 },
+    text: { id: newId(), prompt: "", answer: undefined, level: 1 },
   };
-  return blanks[type];
+  return { ...blanks[type], ...meta };
 }

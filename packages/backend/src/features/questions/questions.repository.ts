@@ -26,13 +26,16 @@ export class KnexQuestionRepository extends QuestionRepository {
     super();
   }
 
-  async list({ q, type }: QuestionQuery): Promise<QuestionListItem[]> {
+  async list({ q, type, category, level }: QuestionQuery): Promise<QuestionListItem[]> {
     const query = this.db('questions')
-      .select('id', 'type', 'prompt', 'media_json', 'updated_at')
+      .select('id', 'type', 'prompt', 'media_json', 'category_id', 'level', 'updated_at')
       .whereNull('deleted_at')
       .orderBy('updated_at', 'desc')
       .limit(500);
     if (type) query.where({ type });
+    if (category === 'none') query.whereNull('category_id');
+    else if (category) query.where({ category_id: category });
+    if (level) query.where({ level });
     if (q?.trim()) {
       const pattern = likePattern(q.trim());
       const op = like(this.db);
@@ -43,6 +46,8 @@ export class KnexQuestionRepository extends QuestionRepository {
       type: r.type as QuestionType,
       prompt: r.prompt as string,
       hasMedia: !!r.media_json,
+      ...(r.category_id ? { categoryId: r.category_id as string } : {}),
+      level: Number(r.level),
       updatedAt: Number(r.updated_at),
     }));
   }
@@ -55,9 +60,17 @@ export class KnexQuestionRepository extends QuestionRepository {
   }
 
   async save(id: string, question: QuestionInput): Promise<void> {
-    const { type, prompt, media, id: _id, ...data } = question as QuestionInput & { id?: string };
+    const { type, prompt, media, categoryId, level, id: _id, ...data } = question as QuestionInput & { id?: string };
     const now = Date.now();
-    const fields = { type, prompt, media_json: media ? JSON.stringify(media) : null, data_json: JSON.stringify(data), updated_at: now };
+    const fields = {
+      type,
+      prompt,
+      media_json: media ? JSON.stringify(media) : null,
+      data_json: JSON.stringify(data),
+      category_id: categoryId ?? null,
+      level,
+      updated_at: now,
+    };
     await this.db('questions')
       .insert({ id, ...fields, created_at: now })
       .onConflict('id')
@@ -77,6 +90,8 @@ function toStored(r: Row): StoredQuestion {
     type: r.type as QuestionType,
     prompt: r.prompt as string,
     ...(media ? { media } : {}),
+    ...(r.category_id ? { categoryId: r.category_id as string } : {}),
+    level: Number(r.level),
     updatedAt: Number(r.updated_at),
     deleted: r.deleted_at !== null,
   } as StoredQuestion;

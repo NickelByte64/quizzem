@@ -53,7 +53,7 @@ describe.each(DIALECTS)('ShowsService (%s)', (dialect) => {
     const show = await lib.shows.create(valid);
     const [q] = questionsOf(show);
     expect(q.id).toEqual(expect.any(String));
-    expect(await lib.questions.get(q.id!)).toMatchObject({ type: 'buzzer', prompt: 'Q?', answer: 'A' });
+    expect(await lib.questions.get(q.id!)).toMatchObject({ type: 'buzzer', level: 1, prompt: 'Q?', answer: 'A' });
     const { task } = show.games[2].config as PhysicalConfig;
     expect(await lib.tasks.get(task.id!)).toMatchObject({ title: 'Run', instructions: 'Go!' });
     expect(await lib.questions.list({})).toHaveLength(2);
@@ -69,7 +69,7 @@ describe.each(DIALECTS)('ShowsService (%s)', (dialect) => {
     const b = await lib.shows.create({ ...valid, games: [{ title: 'Again', type: 'buzzer', config: { questions: [q] } }] });
     expect(questionsOf(b)[0].id).toBe(q.id);
 
-    await lib.questions.update(q.id!, { type: 'buzzer', prompt: 'New?', answer: 'B' });
+    await lib.questions.update(q.id!, { type: 'buzzer', level: 1, prompt: 'New?', answer: 'B' });
     expect(questionsOf((await lib.shows.get(a.id))!)[0].prompt).toBe('New?');
     expect(questionsOf((await lib.shows.get(b.id))!)[0].prompt).toBe('New?');
   });

@@ -1,4 +1,5 @@
 import {
+  LEVELS,
   QUESTION_TYPES,
   type QuestionBody,
   type QuestionDoc,
@@ -13,6 +14,7 @@ import { useApi } from "@/core/api/use-api";
 import { Button } from "@/core/ui/button";
 import { Select, TextInput } from "@/core/ui/fields";
 import { HostPage } from "@/core/ui/host-page";
+import { categoryLabel, levelLabel, useCategories } from "@/features/categories/use-categories";
 import { QUESTION_LABELS, blankQuestion } from "./model";
 import { QuestionFields } from "./question-fields";
 
@@ -23,11 +25,15 @@ const FILTERS: [Filter, string][] = [["all", "All types"], ...QUESTION_TYPES.map
 export function QuestionsView(): JSX.Element {
   const [q, setQ] = useState("");
   const [type, setType] = useState<Filter>("all");
+  const [category, setCategory] = useState("");
+  const [level, setLevel] = useState("");
+  const categories = useCategories();
+  const byId = new Map(categories?.map((c) => [c.id, c]));
   const [newType, setNewType] = useState<QuestionType>("buzzer");
   const [editing, setEditing] = useState<string>();
   const [draft, setDraft] = useState<{ type: QuestionType; body: QuestionBody }>();
   const { data, error, reload, run } = useApi<QuestionListItem[]>(
-    `/questions?q=${encodeURIComponent(q)}${type === "all" ? "" : `&type=${type}`}`,
+    `/questions?q=${encodeURIComponent(q)}${type === "all" ? "" : `&type=${type}`}${category ? `&category=${category}` : ""}${level ? `&level=${level}` : ""}`,
   );
 
   return (
@@ -35,6 +41,13 @@ export function QuestionsView(): JSX.Element {
       <div className="flex flex-wrap gap-2">
         <TextInput value={q} onChange={setQ} placeholder="Search questions and answers" className="flex-1" />
         <Select value={type} onChange={setType} options={FILTERS} className="w-44" />
+        <Select
+          value={category}
+          onChange={setCategory}
+          options={[["", "All categories"], ["none", "No category"], ...(categories ?? []).map((c): [string, string] => [c.id, categoryLabel(c)])]}
+          className="w-48"
+        />
+        <Select value={level} onChange={setLevel} options={[["", "All levels"], ...LEVELS.map((l): [string, string] => [String(l), levelLabel(l)])]} className="w-32" />
       </div>
 
       {draft ? (
@@ -72,7 +85,8 @@ export function QuestionsView(): JSX.Element {
             <button type="button" className="flex flex-1 flex-col text-left" onClick={() => setEditing(item.id)}>
               <span className="font-semibold">{item.prompt || "(media only)"}</span>
               <span className="text-xs opacity-60">
-                {QUESTION_LABELS[item.type]}
+                {QUESTION_LABELS[item.type]} · {item.categoryId ? categoryLabel(byId.get(item.categoryId), "(deleted category)") : "No category"} ·{" "}
+                {levelLabel(item.level)}
                 {item.hasMedia && " · media"}
               </span>
             </button>

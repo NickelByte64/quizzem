@@ -1,4 +1,5 @@
 import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, TextQuestion } from './questions.js';
+import type { Category } from './categories.js';
 import type { MediaRef } from './core.js';
 import type { TaskInput, TimerMode } from './tasks.js';
 
@@ -43,12 +44,25 @@ export interface PhysicalConfig {
   winRule: WinRule;
 }
 
+/**
+ * Category board: one column per category, one cell per level (harder = more points).
+ * A cell's question is the board question with that category and level. Played as a buzzer round.
+ */
+export interface BoardConfig {
+  /** Columns, left to right (a copy, so names stay as they were when the match started). */
+  categories: Category[];
+  /** Points per level; index 0 = level 1. */
+  points: number[];
+  questions: BuzzerQuestion[];
+}
+
 export interface GameConfigs {
   buzzer: BuzzerConfig;
   choice: ChoiceConfig;
   estimate: EstimateConfig;
   text: TextConfig;
   physical: PhysicalConfig;
+  board: BoardConfig;
 }
 
 export type GameType = keyof GameConfigs;
@@ -139,7 +153,32 @@ export interface PhysicalView extends RoundsView {
   timer: { mode: TimerMode; seconds: number; running: boolean; startedAt?: number; elapsedMs: number };
 }
 
-export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | PhysicalView;
+export interface BoardCell {
+  level: number;
+  points: number;
+  /** No question for this cell. */
+  empty: boolean;
+  played: boolean;
+  /** Who got the points of a played cell (null = nobody). */
+  teamId?: string | null;
+}
+
+/** Rounds = filled cells, in the order the host picks them. */
+export interface BoardView extends RoundsView {
+  type: 'board';
+  categories: Pick<Category, 'name' | 'color' | 'emoji'>[];
+  /** `cells[category][level - 1]` */
+  cells: BoardCell[][];
+  /** The cell being played this round. */
+  pick?: { category: number; level: number };
+  /** Board points per team id (the game's winner gets the game's match points). */
+  boardPoints: Record<string, number>;
+  question?: QuestionView;
+  buzzer: Buzzer;
+  lockedTeams: string[];
+}
+
+export type GameView = BuzzerView | ChoiceView | EstimateView | TextView | PhysicalView | BoardView;
 
 // ---- Commands for the current game ----
 
@@ -162,6 +201,8 @@ export interface GameCommands {
   timerStart: Empty;
   timerStop: Empty;
   timerReset: Empty;
+  /** Board: play this cell (moves on from a finished round). */
+  pick: { category: number; level: number };
   // player
   /** `pressedAt` = press time on the server clock (clock sync). */
   buzz: { pressedAt?: number };

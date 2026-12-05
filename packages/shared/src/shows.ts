@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { optionalText, text } from './core.js';
+import type { QuestionType } from './questions.js';
 import type { GameConfigs, GameType } from './games.js';
 
 /** Shows as the library and editor see them (REST `/api/shows`). */
@@ -37,7 +38,17 @@ export interface ShowListItem {
   inUse: boolean;
 }
 
-export const GAME_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'physical'] as const satisfies readonly GameType[];
+export const GAME_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'physical', 'board'] as const satisfies readonly GameType[];
+
+/** Which bank questions a game type plays (none: physical). */
+export const GAME_QUESTION_TYPE: Record<GameType, QuestionType | undefined> = {
+  buzzer: 'buzzer',
+  choice: 'choice',
+  estimate: 'estimate',
+  text: 'text',
+  physical: undefined,
+  board: 'buzzer',
+};
 export const MAX_TEAMS = 8;
 export const MAX_GAMES = 50;
 export const TEAM_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#ca8a04', '#9333ea', '#ea580c', '#0891b2', '#db2777'];

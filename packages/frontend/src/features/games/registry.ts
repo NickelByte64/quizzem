@@ -1,6 +1,7 @@
 import type { GameType } from "@quizzem/shared";
 import type { ComponentType } from "react";
 import { AnswersHost, AnswersPlayer, AnswersScreen } from "@/features/games/answers";
+import { BoardHost, BoardPlayer, BoardScreen } from "@/features/games/board";
 import { BuzzerHost, BuzzerPlayer, BuzzerScreen } from "@/features/games/buzzer";
 import type { GameProps } from "@/features/games/common";
 import { PhysicalHost, PhysicalPlayer, PhysicalScreen } from "@/features/games/physical";
@@ -20,4 +21,5 @@ export const GAME_UI: Record<GameType, GameUi> = {
   estimate: { label: "Estimate", ...answers },
   text: { label: "Free text", ...answers },
   physical: { label: "Physical game", Host: PhysicalHost, Screen: PhysicalScreen, Player: PhysicalPlayer },
+  board: { label: "Category board", Host: BoardHost, Screen: BoardScreen, Player: BoardPlayer },
 };

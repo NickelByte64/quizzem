@@ -79,24 +79,27 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
 }
 
 
-/** Host buttons every round-based game shares: start, reveal, next, set winner by hand. */
-export function HostRoundControls(props: GameProps & { revealLabel?: string; children?: ReactNode }) {
+/**
+ * Host buttons every round-based game shares: start, reveal, next, set winner by hand.
+ * `pickMode` (category board): no start/next, picking a cell does that; the winner buttons only while a cell is played.
+ */
+export function HostRoundControls(props: GameProps & { revealLabel?: string; pickMode?: boolean; children?: ReactNode }) {
   const { view, state, game } = props;
   const lastRound = view.rounds !== null && view.round + 1 >= view.rounds;
   const decided = view.results.length > view.round;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        {view.phase === "ready" && <Button onClick={() => game("start", {})}>Start round</Button>}
+        {view.phase === "ready" && !props.pickMode && <Button onClick={() => game("start", {})}>Start round</Button>}
         {props.children}
         {(view.phase === "asking" || view.phase === "judging") && (
           <Button variant="outline" onClick={() => game("reveal", {})}>
             {props.revealLabel ?? "Reveal"}
           </Button>
         )}
-        {decided && !lastRound && <Button onClick={() => game("next", {})}>Next round ›</Button>}
+        {decided && !lastRound && !props.pickMode && <Button onClick={() => game("next", {})}>Next round ›</Button>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className={cn("flex flex-wrap items-center gap-2 text-sm", props.pickMode && view.phase === "ready" && "hidden")}>
         <span className="opacity-60">Round winner:</span>
         {state.teams.map((team) => (
           <button

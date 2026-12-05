@@ -6,21 +6,32 @@ import { Button } from "@/core/ui/button";
 import { TextInput } from "@/core/ui/fields";
 
 /** "+ From bank": search the question bank for questions of `type` and add one (same question, shared with other games). */
-export function QuestionPicker<T extends QuestionType>(props: { type: T; used: string[]; onPick: (q: QuestionBody<T>) => void }) {
+export function QuestionPicker<T extends QuestionType>(props: PickerProps<T>) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        + From bank
+        {props.label ?? "+ From bank"}
       </Button>
     );
   }
   return <PickerPanel {...props} onClose={() => setOpen(false)} />;
 }
 
-function PickerPanel<T extends QuestionType>(props: { type: T; used: string[]; onPick: (q: QuestionBody<T>) => void; onClose: () => void }) {
+interface PickerProps<T extends QuestionType> {
+  type: T;
+  used: string[];
+  onPick: (q: QuestionBody<T>) => void;
+  /** Only questions of this category and level (board cells). */
+  category?: string;
+  level?: number;
+  label?: string;
+}
+
+function PickerPanel<T extends QuestionType>(props: PickerProps<T> & { onClose: () => void }) {
   const [q, setQ] = useState("");
-  const { data, error } = useApi<QuestionListItem[]>(`/questions?type=${props.type}&q=${encodeURIComponent(q)}`);
+  const filter = `${props.category ? `&category=${encodeURIComponent(props.category)}` : ""}${props.level ? `&level=${props.level}` : ""}`;
+  const { data, error } = useApi<QuestionListItem[]>(`/questions?type=${props.type}&q=${encodeURIComponent(q)}${filter}`);
   const available = data?.filter((item) => !props.used.includes(item.id));
 
   async function pick(id: string) {
@@ -37,7 +48,7 @@ function PickerPanel<T extends QuestionType>(props: { type: T; used: string[]; o
         </Button>
       </div>
       {error && <p className="text-sm text-destructive">{error.message}</p>}
-      {available?.length === 0 && <p className="text-sm opacity-60">No other questions of this type.</p>}
+      {available?.length === 0 && <p className="text-sm opacity-60">No other matching questions in the bank.</p>}
       <ul className="flex max-h-60 flex-col overflow-y-auto">
         {available?.map((item) => (
           <li key={item.id}>

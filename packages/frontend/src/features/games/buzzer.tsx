@@ -1,10 +1,13 @@
-import type { BuzzerView } from "@quizzem/shared";
+import type { BoardView, BuzzerView } from "@quizzem/shared";
 import { useState, type PointerEvent } from "react";
 import { Button } from "@/core/ui/button";
 import { type GameProps, HostRoundControls, Question, RoundInfo } from "@/features/games/common";
 import { myTeam, playerName, teamById } from "@/features/games/helpers";
 
-function buzzed(props: GameProps<BuzzerView>) {
+/** Buzzer games: the buzzer quiz and the category board (same buzzer fields). */
+type BuzzView = BuzzerView | BoardView;
+
+function buzzed(props: GameProps<BuzzView>) {
   const { state, view } = props;
   const id = view.buzzer.playerId;
   if (!id) return undefined;
@@ -13,13 +16,23 @@ function buzzed(props: GameProps<BuzzerView>) {
 }
 
 export function BuzzerHost(props: GameProps<BuzzerView>) {
-  const { view, game } = props;
-  const who = buzzed(props);
+  const { view } = props;
   return (
     <div className="flex flex-col gap-3">
       <RoundInfo state={props.state} view={view} />
       <Question question={view.question} slot="Host" props={props} />
       {!view.question && view.rounds === null && <p className="text-center opacity-70">Ask your question out loud.</p>}
+      <BuzzerHostControls {...props} />
+    </div>
+  );
+}
+
+/** Buzzer state, judge and reopen buttons. `pickMode`: the board, where picking a cell starts and ends rounds. */
+export function BuzzerHostControls(props: GameProps<BuzzView> & { pickMode?: boolean }) {
+  const { view, game } = props;
+  const who = buzzed(props);
+  return (
+    <>
       <p className="text-center text-lg">
         Buzzer {view.buzzer.status}
         {who && view.buzzer.status === "locked" && (
@@ -31,7 +44,7 @@ export function BuzzerHost(props: GameProps<BuzzerView>) {
         )}
         {view.lockedTeams.length > 0 && ` · locked out: ${view.lockedTeams.map((t) => teamById(props.state, t)?.name).join(", ")}`}
       </p>
-      <HostRoundControls {...props}>
+      <HostRoundControls {...props} pickMode={props.pickMode}>
         {view.buzzer.status === "locked" && view.phase === "asking" && (
           <>
             <Button onClick={() => game("judge", { correct: true })}>✓ Correct</Button>
@@ -45,22 +58,31 @@ export function BuzzerHost(props: GameProps<BuzzerView>) {
             Reopen buzzer
           </Button>
         )}
-        {view.buzzer.status === "open" && (
+        {view.buzzer.status === "open" && view.phase === "asking" && (
           <Button variant="outline" onClick={() => game("closeBuzzer", {})}>
             Close buzzer
           </Button>
         )}
       </HostRoundControls>
-    </div>
+    </>
   );
 }
 
 export function BuzzerScreen(props: GameProps<BuzzerView>) {
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <RoundInfo state={props.state} view={props.view} />
+      <BuzzerStage {...props} />
+    </div>
+  );
+}
+
+/** Question and who buzzed first, big. */
+export function BuzzerStage(props: GameProps<BuzzView>) {
   const { view } = props;
   const who = buzzed(props);
   return (
-    <div className="flex flex-col items-center gap-6">
-      <RoundInfo state={props.state} view={view} />
+    <>
       <Question question={view.question} slot="Screen" props={props} />
       <div className="flex h-36 items-center">
         {who && view.buzzer.status === "locked" ? (
@@ -72,18 +94,19 @@ export function BuzzerScreen(props: GameProps<BuzzerView>) {
             </p>
           </div>
         ) : (
-          view.buzzer.status === "open" && <p className="animate-pulse text-4xl font-bold tracking-widest uppercase">Buzzer open</p>
+          view.buzzer.status === "open" && view.phase === "asking" && <p className="animate-pulse text-4xl font-bold tracking-widest uppercase">Buzzer open</p>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
-export function BuzzerPlayer(props: GameProps<BuzzerView>) {
+export function BuzzerPlayer(props: GameProps<BuzzView>) {
   const { view, state, me } = props;
   const team = myTeam(state, me);
   const who = buzzed(props);
-  const open = view.buzzer.status === "open";
+  // A round decided by hand (round winner buttons) can leave the buzzer open: only "asking" counts.
+  const open = view.buzzer.status === "open" && view.phase === "asking";
   const lockedOut = !!team && view.lockedTeams.includes(team.id);
   // Pressed while open; the server decides ~150 ms later. Reset whenever the buzzer reopens.
   const [pressed, setPressed] = useState(false);

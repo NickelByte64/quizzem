@@ -1,4 +1,4 @@
-import type { GameConfigs, GameType } from "@quizzem/shared";
+import { DEFAULT_LEVEL_POINTS, type GameConfigs, type GameType } from "@quizzem/shared";
 import { blankQuestion } from "@/features/questions/model";
 import { blankTask } from "@/features/tasks/model";
 
@@ -10,6 +10,7 @@ export function defaultConfig<T extends GameType>(type: T, title = ""): GameConf
     estimate: { questions: [blankQuestion("estimate")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
     text: { questions: [blankQuestion("text")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
     physical: { task: blankTask(title), rounds: 1, winRule: { kind: "firstTo", rounds: 1 } },
+    board: { categories: [], points: [...DEFAULT_LEVEL_POINTS], questions: [] },
   };
   return configs[type];
 }

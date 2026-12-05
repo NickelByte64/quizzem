@@ -2,6 +2,8 @@ import knex, { type Knex } from 'knex';
 import ClientPgLite from 'knex-pglite';
 import { createKnex } from './core/db/knex.js';
 import { migrationSource } from './core/db/migrations/index.js';
+import { KnexCategoryRepository } from './features/categories/categories.repository.js';
+import { CategoriesService } from './features/categories/categories.service.js';
 import { KnexQuestionRepository } from './features/questions/questions.repository.js';
 import { QuestionsService } from './features/questions/questions.service.js';
 import { KnexShowRepository } from './features/shows/shows.repository.js';
@@ -16,7 +18,9 @@ export type Dialect = (typeof DIALECTS)[number];
 /** knex-pglite 0.14 names `.delete()` "DEL" instead of "DELETE", so Knex returns no row count. Real `pg` is fine. */
 class PgLiteClient extends ClientPgLite {
   processResponse(obj: { method?: string }, runner: unknown) {
-    return super.processResponse(obj.method === 'del' ? { ...obj, method: 'delete' } : obj, runner);
+    return (ClientPgLite.prototype as unknown as { processResponse: (o: unknown, r: unknown) => unknown }).processResponse.call(
+      this,
+      obj.method === 'del' ? { ...obj, method: 'delete' } : obj, runner);
   }
 }
 
@@ -40,10 +44,11 @@ export async function closeTestDb(db: Knex): Promise<void> {
   if (db !== postgres) await db.destroy();
 }
 
-/** The library services (questions, tasks, shows) wired by hand on one database, like Nest does. */
+/** The library services (categories, questions, tasks, shows) wired by hand on one database, like Nest does. */
 export function library(db: Knex) {
   const questions = new QuestionsService(new KnexQuestionRepository(db));
   const tasks = new TasksService(new KnexTaskRepository(db));
-  const shows = new ShowsService(new KnexShowRepository(db), questions, tasks);
-  return { questions, tasks, shows };
+  const categories = new CategoriesService(new KnexCategoryRepository(db));
+  const shows = new ShowsService(new KnexShowRepository(db), questions, tasks, categories);
+  return { categories, questions, tasks, shows };
 }

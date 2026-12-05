@@ -8,6 +8,7 @@ const LINKS: [string, string][] = [
   ["/host/shows", "Shows"],
   ["/host/questions", "Questions"],
   ["/host/tasks", "Tasks"],
+  ["/host/categories", "Categories"],
   ["/host/history", "History"],
 ];
 

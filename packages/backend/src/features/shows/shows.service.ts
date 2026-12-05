@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type BoardConfig,
+  type Category,
+  GAME_QUESTION_TYPE,
   type GameDef,
-  type GameType,
   type PhysicalConfig,
-  QUESTION_TYPES,
   type QuestionBody,
-  type QuestionType,
   type ShowDoc,
   type ShowEnvelope,
   type ShowListItem,
@@ -13,12 +13,11 @@ import {
   showInputSchema,
 } from '@quizzem/shared';
 import { AppError, parseOrThrow, within } from '../../core/errors/app-error.js';
+import { CategoriesService } from '../categories/categories.service.js';
 import { gameModule } from '../games/registry.js';
 import { QuestionsService } from '../questions/questions.service.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import { type NewShow, ShowRepository, type StoredGame, type StoredShow } from './shows.repository.js';
-
-const usesQuestions = (type: GameType): type is QuestionType => (QUESTION_TYPES as readonly string[]).includes(type);
 
 /** Starting point for "New show". */
 export function blankShow(): ShowEnvelope {
@@ -44,6 +43,7 @@ export class ShowsService {
     private readonly shows: ShowRepository,
     private readonly questions: QuestionsService,
     private readonly tasks: TasksService,
+    private readonly categories: CategoriesService,
   ) {}
 
   /** The matches feature tells which show the running match plays (it can't be deleted). Keeps the dependency one-way. */
@@ -66,9 +66,18 @@ export class ShowsService {
     return this.resolve(await this.shows.create(await this.store(parseShow(raw))));
   }
 
-  /** Like `create`, but questions and tasks always become new library items (show files, imports). */
-  async importShow(raw: unknown): Promise<ShowDoc> {
-    return this.create(withoutLibraryIds(parseShow(raw)));
+  /**
+   * Like `create`, but questions and tasks always become new library items (show files, imports).
+   * Categories: `categories` (from another installation) are matched by name or created; other unknown ids are dropped.
+   */
+  async importShow(raw: unknown, categories: Category[] = []): Promise<ShowDoc> {
+    const show = withoutLibraryIds(parseShow(raw));
+    const boardCategories = show.games.flatMap((g) => (g.type === 'board' ? list((g.config as Record<string, unknown>)?.categories) : []));
+    const incoming = [...categories, ...boardCategories].filter(isCategory);
+    const map = await this.categories.adopt(incoming);
+    const known = new Set((await this.categories.resolve(categoryIds(show))).map((c) => c.id));
+    for (const id of known) if (!map.has(id) && !incoming.some((c) => c.id === id)) map.set(id, id);
+    return this.create(remapCategories(show, (id) => map.get(id)));
   }
 
   /** undefined if the show doesn't exist. Checks everything before writing anything. */
@@ -101,10 +110,16 @@ export class ShowsService {
     const games: StoredGame[] = [];
     for (const g of checked) {
       const { id, title, description, type } = g;
-      if (usesQuestions(type)) {
+      const questionType = GAME_QUESTION_TYPE[type];
+      if (questionType) {
         const { questions, ...settings } = g.config as { questions: QuestionBody[] };
-        const questionIds = await this.questions.upsertAll(type, questions);
-        games.push({ id, title, description, type, config: { ...settings, questionIds } });
+        const questionIds = await this.questions.upsertAll(questionType, questions);
+        if (type === 'board') {
+          const { categories, ...rest } = settings as Omit<BoardConfig, 'questions'>;
+          games.push({ id, title, description, type, config: { ...rest, categoryIds: categories.map((c) => c.id), questionIds } });
+        } else {
+          games.push({ id, title, description, type, config: { ...settings, questionIds } });
+        }
       } else {
         const { task, ...settings } = g.config as PhysicalConfig;
         const taskId = await this.tasks.upsert(task, title);
@@ -121,11 +136,13 @@ export class ShowsService {
   }
 
   private async resolveGame(g: StoredGame & { id: string }): Promise<GameDef> {
-    const { questionIds, taskId, ...settings } = g.config as { questionIds?: unknown; taskId?: unknown };
+    const { questionIds, taskId, categoryIds, ...settings } = g.config as { questionIds?: unknown; taskId?: unknown; categoryIds?: unknown };
     const base = { id: g.id, title: g.title, ...(g.description ? { description: g.description } : {}), type: g.type };
-    if (usesQuestions(g.type)) {
-      const ids = Array.isArray(questionIds) ? questionIds.filter((id): id is string => typeof id === 'string') : [];
-      return { ...base, config: { ...settings, questions: await this.questions.resolve(g.type, ids) } } as GameDef;
+    const questionType = GAME_QUESTION_TYPE[g.type];
+    if (questionType) {
+      const questions = await this.questions.resolve(questionType, strings(questionIds));
+      const categories = g.type === 'board' ? { categories: await this.categories.resolve(strings(categoryIds)) } : {};
+      return { ...base, config: { ...settings, ...categories, questions } } as GameDef;
     }
     const task = typeof taskId === 'string' ? await this.tasks.resolve(taskId) : undefined;
     return { ...base, config: { ...settings, task: task ?? { title: g.title, instructions: '', timer: 'none', seconds: 60 } } } as GameDef;
@@ -134,6 +151,48 @@ export class ShowsService {
 
 export function parseShow(raw: unknown): ShowEnvelope {
   return parseOrThrow(showInputSchema, raw);
+}
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((id): id is string => typeof id === 'string') : []);
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+function isCategory(v: unknown): v is Category {
+  const c = v as Partial<Category> | null;
+  return !!c && typeof c.id === 'string' && typeof c.name === 'string' && !!c.name.trim();
+}
+
+/** Every category id a show uses (its questions' and boards'). */
+function categoryIds(show: ShowEnvelope): string[] {
+  const ids = new Set<string>();
+  for (const g of show.games) {
+    const config = (g.config ?? {}) as Record<string, unknown>;
+    for (const q of list(config.questions)) if (typeof (q as { categoryId?: unknown })?.categoryId === 'string') ids.add((q as { categoryId: string }).categoryId);
+    for (const c of list(config.categories)) if (typeof (c as { id?: unknown })?.id === 'string') ids.add((c as { id: string }).id);
+  }
+  return [...ids];
+}
+
+/** Replaces category ids in questions and boards via `fn`; undefined drops them. */
+function remapCategories(show: ShowEnvelope, fn: (id: string) => string | undefined): ShowEnvelope {
+  return {
+    ...show,
+    games: show.games.map((g) => {
+      const config = (g.config && typeof g.config === 'object' ? g.config : {}) as Record<string, unknown>;
+      const questions = list(config.questions).map((q) => {
+        const { categoryId, ...rest } = (q && typeof q === 'object' ? q : {}) as { categoryId?: unknown };
+        const id = typeof categoryId === 'string' ? fn(categoryId) : undefined;
+        return id ? { ...rest, categoryId: id } : rest;
+      });
+      const categories = list(config.categories).flatMap((c) => {
+        const id = isCategory(c) ? fn(c.id) : undefined;
+        return id ? [{ ...(c as Category), id }] : [];
+      });
+      return {
+        ...g,
+        config: { ...config, ...(Array.isArray(config.questions) ? { questions } : {}), ...(Array.isArray(config.categories) ? { categories } : {}) },
+      };
+    }),
+  };
 }
 
 /** Drops question and task ids: they get created anew. */

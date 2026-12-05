@@ -14,6 +14,10 @@ const base = {
   id: idSchema.optional().catch(undefined),
   prompt: text(1000),
   media: mediaRefSchema.optional().catch(undefined),
+  /** From `/api/categories`; none = uncategorized. */
+  categoryId: idSchema.optional().catch(undefined),
+  /** Difficulty 1–3 (see LEVELS). */
+  level: clampedInt(1, 1, 3),
 };
 
 const needsPrompt = <T extends { prompt: string; media?: unknown }>(q: T, ctx: z.RefinementCtx) => {
@@ -72,6 +76,8 @@ export interface QuestionListItem {
   type: QuestionType;
   prompt: string;
   hasMedia: boolean;
+  categoryId?: string;
+  level: number;
   updatedAt: number;
 }
 
@@ -79,6 +85,9 @@ export interface QuestionListItem {
 export interface QuestionQuery {
   q?: string;
   type?: QuestionType;
+  /** A category id, or `none` for uncategorized questions. */
+  category?: string;
+  level?: number;
 }
 
 export type QuestionDoc = Question & { updatedAt: number };

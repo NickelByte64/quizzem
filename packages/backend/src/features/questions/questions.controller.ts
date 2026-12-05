@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import {
+  LEVELS,
   QUESTION_TYPES,
   type QuestionDoc,
   type QuestionInput,
@@ -17,12 +18,20 @@ import { QuestionsService } from './questions.service.js';
 export class QuestionsController {
   constructor(private readonly questions: QuestionsService) {}
 
-  /** `?q=` searches text and answers, `?type=` filters. */
+  /** `?q=` searches text and answers; `?type=`, `?category=` (an id or `none`) and `?level=` filter. */
   @Get()
-  list(@Query('q') q?: unknown, @Query('type') type?: unknown): Promise<QuestionListItem[]> {
+  list(
+    @Query('q') q?: unknown,
+    @Query('type') type?: unknown,
+    @Query('category') category?: unknown,
+    @Query('level') level?: unknown,
+  ): Promise<QuestionListItem[]> {
+    const lvl = Number(level);
     return this.questions.list({
       q: typeof q === 'string' ? q : undefined,
       type: QUESTION_TYPES.includes(type as QuestionType) ? (type as QuestionType) : undefined,
+      category: typeof category === 'string' && category ? category.slice(0, 64) : undefined,
+      level: (LEVELS as readonly number[]).includes(lvl) ? lvl : undefined,
     });
   }
 

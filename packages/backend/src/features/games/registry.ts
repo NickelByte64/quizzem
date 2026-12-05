@@ -1,6 +1,7 @@
 import type { GameType } from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
 import { choiceGame, estimateGame, textGame } from './answers.game.js';
+import { boardGame } from './board.game.js';
 import { buzzerGame } from './buzzer.game.js';
 import type { GameModule } from './engine.js';
 import { physicalGame } from './physical.game.js';
@@ -11,6 +12,7 @@ const MODULES: Record<GameType, GameModule> = {
   estimate: estimateGame,
   text: textGame,
   physical: physicalGame,
+  board: boardGame,
 };
 
 export function isGameType(type: unknown): type is GameType {

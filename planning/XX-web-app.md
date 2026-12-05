@@ -1,4 +1,4 @@
-# 11 – Web app (optional)
+# XX – Web app (optional)
 
 Hosted version: anyone opens a URL, hosts a show, friends join with a room code.
 Only if wanted after the desktop app (08). The rules from 02 keep this mostly additive.

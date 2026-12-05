@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { CategoriesView } from "@/features/categories/CategoriesView";
 import { HistoryView } from "@/features/history/HistoryView";
 import { QuestionsView } from "@/features/questions/QuestionsView";
 import { ShowEditorView } from "@/features/shows/ShowEditor";
@@ -19,6 +20,8 @@ export function App(): JSX.Element {
       return <QuestionsView />;
     case "/host/tasks":
       return <TasksView />;
+    case "/host/categories":
+      return <CategoriesView />;
     case "/host/history":
       return <HistoryView />;
     case "/host":

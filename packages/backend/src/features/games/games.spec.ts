@@ -1,4 +1,4 @@
-import type { AnswerView, ChoiceView, GameType, GameView } from '@quizzem/shared';
+import type { AnswerView, BoardView, ChoiceView, GameType, GameView } from '@quizzem/shared';
 import { AppError, ShowService, initialState } from '../matches/show.service.js';
 import { BUZZ_WINDOW_MS } from './buzzer.game.js';
 import { gameLeader } from './engine.js';
@@ -186,6 +186,62 @@ describe('free text', () => {
     host('reveal');
     expect(view()).toMatchObject({ results: ['b'] });
     expect(view<GameView & { answers: AnswerView[] }>().answers.map((a) => a.value)).toEqual(['right', 'wrong']);
+  });
+});
+
+describe('category board', () => {
+  const sci = { id: 'cat-science', name: 'Science', color: '#2563eb' };
+  const nat = { id: 'cat-nature', name: 'Nature', color: '#16a34a' };
+  const q = (categoryId: string, level: number) => ({ prompt: `${categoryId} ${level}?`, answer: 'yes', categoryId, level });
+  const config = { categories: [sci, nat], points: [10, 20, 30], questions: [q(sci.id, 1), q(sci.id, 3), q(nat.id, 2)] };
+
+  function buzzAndJudge(s: ReturnType<typeof setup>, playerId: string, correct: boolean) {
+    s.player(playerId, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+    s.host('judge', { correct });
+  }
+
+  it('cells come from the questions; harder cells are worth more', () => {
+    const { view } = setup('board', config);
+    const v = view<BoardView>();
+    expect(v.rounds).toBe(3);
+    expect(v.categories.map((c) => c.name)).toEqual(['Science', 'Nature']);
+    expect(v.cells[0].map((c) => [c.points, c.empty])).toEqual([
+      [10, false],
+      [20, true],
+      [30, false],
+    ]);
+    expect(v.question).toBeUndefined();
+  });
+
+  it('picking a cell plays it as a buzzer round; a correct answer earns its points', () => {
+    const s = setup('board', config);
+    s.host('pick', { category: 0, level: 3 });
+    expect(s.view<BoardView>('player', s.bob)).toMatchObject({
+      pick: { category: 0, level: 3 },
+      question: { prompt: 'cat-science 3?' },
+      buzzer: { status: 'open' },
+    });
+    expect(s.view<BoardView>('player', s.bob).question?.answer).toBeUndefined();
+    expect(() => s.host('pick', { category: 1, level: 2 })).toThrow('Finish this cell');
+    buzzAndJudge(s, s.ann, true);
+    expect(s.view<BoardView>()).toMatchObject({ boardPoints: { a: 30, b: 0 }, phase: 'revealed' });
+    expect(s.view<BoardView>().cells[0][2]).toMatchObject({ played: true, teamId: 'a' });
+
+    expect(() => s.host('pick', { category: 0, level: 3 })).toThrow('played already');
+    expect(() => s.host('pick', { category: 0, level: 2 })).toThrow('No question');
+
+    // Picking the next cell moves on by itself; a wrong answer locks the team out.
+    s.host('pick', { category: 1, level: 2 });
+    expect(s.view<BoardView>()).toMatchObject({ round: 1, phase: 'asking' });
+    buzzAndJudge(s, s.ann, false);
+    buzzAndJudge(s, s.bob, true);
+    expect(s.view<BoardView>().boardPoints).toEqual({ a: 30, b: 20 });
+    expect(s.view<BoardView>().gameLeaderTeamId).toBeUndefined(); // 10 points left, lead is 10
+
+    s.host('pick', { category: 0, level: 1 });
+    s.host('reveal'); // nobody
+    expect(s.view<BoardView>()).toMatchObject({ boardPoints: { a: 30, b: 20 }, gameLeaderTeamId: 'a' });
   });
 });
 
