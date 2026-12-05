@@ -1,0 +1,162 @@
+import type { AnswerView, GameCommands, GameView, Me, QuestionView, ShowState } from "@quizzem/shared";
+import type { ReactNode } from "react";
+import { Button } from "@/core/ui/button";
+import { cn } from "@/core/ui/utils";
+import { teamById, useTick } from "@/features/games/helpers";
+import type { MediaAction } from "@/features/games/helpers";
+import { QuestionMedia } from "@/features/games/media";
+
+/** What every game component gets. */
+export interface GameProps<V extends GameView = GameView> {
+  state: ShowState;
+  view: V;
+  me: Me;
+  /** Sends a command for the current game. */
+  game: <K extends keyof GameCommands>(command: K, data: GameCommands[K]) => void;
+  /** Now on the server clock (falls back to the local clock before the first sync). */
+  serverNow: () => number;
+  /** Server time of an event timestamp (e.g. a touch), for fair press times; undefined before sync. */
+  serverTime: (perfTimestamp?: number) => number | undefined;
+  /** Host: play/pause the question's audio/video on the screen. */
+  media: (action: MediaAction) => void;
+}
+
+export function Countdown({ deadline, serverNow, big }: { deadline?: number; serverNow: () => number; big?: boolean }) {
+  useTick();
+  if (!deadline) return null;
+  const left = Math.max(0, Math.ceil((deadline - serverNow()) / 1000));
+  return (
+    <span className={cn("font-bold tabular-nums", big ? "text-6xl" : "text-2xl", left <= 5 && "text-destructive")}>
+      {left > 0 ? `${left}s` : "Time's up"}
+    </span>
+  );
+}
+
+/** "Round 2 of 3" plus one chip per finished round in the winner's color. */
+export function RoundInfo({ state, view }: { state: ShowState; view: GameView }) {
+  const leader = teamById(state, view.gameLeaderTeamId);
+  const rule = view.winRule.kind === "firstTo" ? `first to ${view.winRule.rounds}` : "most rounds wins";
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+      <span className="opacity-70">
+        Round {view.round + 1}
+        {view.rounds ? ` of ${view.rounds}` : ""} · {rule}
+      </span>
+      {view.results.map((teamId, i) => {
+        const team = teamById(state, teamId);
+        return (
+          <span
+            key={i}
+            title={team?.name ?? "Nobody"}
+            className="size-4 rounded-full border animate-in zoom-in duration-500"
+            style={{ backgroundColor: team?.color ?? "transparent" }}
+          />
+        );
+      })}
+      {leader && (
+        <span className="rounded px-2 py-0.5 font-semibold text-white" style={{ backgroundColor: leader.color }}>
+          {leader.name} wins the game
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function Question({ question, slot, props }: { question?: QuestionView; slot: "Host" | "Screen" | "Player"; props: GameProps }) {
+  if (!question) return null;
+  const big = slot === "Screen";
+  return (
+    <div className="flex flex-col items-center gap-3 text-center">
+      {question.prompt && <p className={cn("font-heading font-bold", big ? "text-5xl" : "text-xl")}>{question.prompt}</p>}
+      {question.media && <QuestionMedia media={question.media} slot={slot} playback={props.state.playback} onAction={props.media} />}
+      {question.answer !== undefined && (
+        <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>
+          {question.answer}
+        </p>
+      )}
+    </div>
+  );
+}
+
+
+/** Host buttons every round-based game shares: start, reveal, next, set winner by hand. */
+export function HostRoundControls(props: GameProps & { revealLabel?: string; children?: ReactNode }) {
+  const { view, state, game } = props;
+  const lastRound = view.rounds !== null && view.round + 1 >= view.rounds;
+  const decided = view.results.length > view.round;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {view.phase === "ready" && <Button onClick={() => game("start", {})}>Start round</Button>}
+        {props.children}
+        {(view.phase === "asking" || view.phase === "judging") && (
+          <Button variant="outline" onClick={() => game("reveal", {})}>
+            {props.revealLabel ?? "Reveal"}
+          </Button>
+        )}
+        {decided && !lastRound && <Button onClick={() => game("next", {})}>Next round ›</Button>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="opacity-60">Round winner:</span>
+        {state.teams.map((team) => (
+          <button
+            key={team.id}
+            type="button"
+            className={cn("rounded px-2 py-1 text-white", view.results[view.round] === team.id && "ring-2 ring-foreground")}
+            style={{ backgroundColor: team.color }}
+            onClick={() => game("setResult", { teamId: team.id })}
+          >
+            {team.name}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={cn("rounded border px-2 py-1", view.results[view.round] === null && "ring-2 ring-foreground")}
+          onClick={() => game("setResult", { teamId: null })}
+        >
+          Nobody
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Everyone's answers, best first. `onJudge` adds right/wrong buttons (free text). */
+export function AnswerList(props: {
+  state: ShowState;
+  answers?: AnswerView[];
+  format?: (a: AnswerView) => ReactNode;
+  onJudge?: (playerId: string, correct: boolean) => void;
+  big?: boolean;
+}) {
+  const { state, answers } = props;
+  if (!answers?.length) return null;
+  return (
+    <ul className={cn("flex w-full max-w-xl flex-col gap-1", props.big && "text-2xl")}>
+      {answers.map((a) => {
+        const player = state.players.find((p) => p.id === a.playerId);
+        const team = teamById(state, player?.teamId);
+        return (
+          <li key={a.playerId} className="flex items-center gap-3 rounded border px-3 py-1">
+            <span className="w-28 truncate font-semibold" style={{ color: team?.color }}>
+              {player?.name ?? "?"}
+            </span>
+            <span className="flex-1">{props.format ? props.format(a) : String(a.value)}</span>
+            {a.correct === true && <span className="text-green-600">✓</span>}
+            {a.correct === false && <span className="text-destructive">✗</span>}
+            {props.onJudge && (
+              <span className="flex gap-1">
+                <Button size="xs" variant="outline" onClick={() => props.onJudge!(a.playerId, true)}>
+                  ✓
+                </Button>
+                <Button size="xs" variant="outline" onClick={() => props.onJudge!(a.playerId, false)}>
+                  ✗
+                </Button>
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

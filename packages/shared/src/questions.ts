@@ -1,0 +1,84 @@
+import { z } from 'zod';
+import { clampedInt, idSchema, mediaRefSchema, optionalText, text } from './core.js';
+
+/**
+ * Question bank (REST `/api/questions`). A question belongs to one game type and can be used in many games.
+ * Inside a game config a question has no `type` (the game's type is its type).
+ */
+
+export const QUESTION_TYPES = ['buzzer', 'choice', 'estimate', 'text'] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+const base = {
+  /** Missing = new question (the server creates it in the bank). */
+  id: idSchema.optional().catch(undefined),
+  prompt: text(1000),
+  media: mediaRefSchema.optional().catch(undefined),
+};
+
+const needsPrompt = <T extends { prompt: string; media?: unknown }>(q: T, ctx: z.RefinementCtx) => {
+  if (!q.prompt && !q.media) ctx.addIssue({ code: 'custom', message: 'needs a text or media.' });
+};
+
+/** A number, or a string holding one. Not Number('') = 0: an empty field must not become the answer 0. */
+const numberLike = z
+  .unknown()
+  .optional()
+  .transform((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v.trim().replace(',', '.')) : NaN))
+  .pipe(z.number({ error: 'the answer must be a number.' }));
+
+/** Per-type question content, as stored in game configs. */
+export const questionBodySchemas = {
+  buzzer: z.object({ ...base, answer: text(500) }).superRefine(needsPrompt),
+  choice: z
+    .object({
+      ...base,
+      options: z
+        .array(z.unknown())
+        .catch([])
+        .transform((list) => list.map((o) => (typeof o === 'string' ? o.trim().slice(0, 200) : '')).filter(Boolean))
+        .pipe(z.array(z.string()).min(2, 'needs at least 2 options.').max(6, 'at most 6 options.')),
+      correct: clampedInt(0, 0, 5),
+    })
+    .transform((q) => ({ ...q, correct: Math.min(q.correct, q.options.length - 1) }))
+    .superRefine(needsPrompt),
+  estimate: z.object({ ...base, answer: numberLike, unit: optionalText(20) }).superRefine(needsPrompt),
+  text: z.object({ ...base, answer: optionalText(500) }).superRefine(needsPrompt),
+} satisfies Record<QuestionType, z.ZodType>;
+
+export type QuestionBody<T extends QuestionType = QuestionType> = z.output<(typeof questionBodySchemas)[T]>;
+export type BuzzerQuestion = QuestionBody<'buzzer'>;
+export type ChoiceQuestion = QuestionBody<'choice'>;
+export type EstimateQuestion = QuestionBody<'estimate'>;
+export type TextQuestion = QuestionBody<'text'>;
+
+/** A bank question: body + its type. */
+export type Question = { [T in QuestionType]: QuestionBody<T> & { id: string; type: T } }[QuestionType];
+export type QuestionInput = { [T in QuestionType]: QuestionBody<T> & { type: T } }[QuestionType];
+
+/** What `POST/PUT /api/questions` accept. */
+export const questionInputSchema = z
+  .object({ type: z.enum(QUESTION_TYPES, { error: 'unknown question type.' }) })
+  .loose()
+  .transform((raw, ctx): QuestionInput => {
+    const parsed = questionBodySchemas[raw.type].safeParse(raw);
+    if (parsed.success) return { ...parsed.data, type: raw.type } as QuestionInput;
+    for (const issue of parsed.error.issues) ctx.addIssue({ ...issue, code: 'custom', message: issue.message } as never);
+    return z.NEVER;
+  });
+
+export interface QuestionListItem {
+  id: string;
+  type: QuestionType;
+  prompt: string;
+  hasMedia: boolean;
+  updatedAt: number;
+}
+
+/** `GET /api/questions?q=&type=` */
+export interface QuestionQuery {
+  q?: string;
+  type?: QuestionType;
+}
+
+export type QuestionDoc = Question & { updatedAt: number };

@@ -1,15 +1,15 @@
 import type { ShowListItem, ShowState } from "@quizzem/shared";
-import { api } from "@/lib/api";
+import { api } from "@/core/api/api";
 import { useState, type JSX, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { ConnectionBadge, ErrorToast, FinalScores, GameHeader, MatchBanner } from "@/components/show-parts";
-import { CurrentGame } from "@/games/CurrentGame";
-import { gameProps } from "@/lib/game-props";
-import { currentGame } from "@/lib/show-helpers";
-import { cn } from "@/lib/utils";
-import { hostPin, setHostPin } from "@/lib/host-pin";
-import { useShow } from "@/lib/show-client";
-import { PinForm } from "@/components/pin-form";
+import { Button } from "@/core/ui/button";
+import { ConnectionBadge, ErrorToast, FinalScores, GameHeader, MatchBanner } from "@/features/games/show-parts";
+import { CurrentGame } from "@/features/games/CurrentGame";
+import { gameProps } from "@/features/games/game-props";
+import { currentGame } from "@/features/games/show-helpers";
+import { cn } from "@/core/ui/utils";
+import { hostPin, setHostPin } from "@/core/api/host-pin";
+import { useShow } from "@/core/live/show-client";
+import { PinForm } from "@/core/ui/pin-form";
 
 export function HostView(): JSX.Element {
   const show = useShow(() => ({ role: "host", pin: hostPin() }));
@@ -48,6 +48,8 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
           <h1 className="font-heading truncate text-xl font-bold sm:text-2xl">{state.title}</h1>
           <nav className="flex shrink-0 flex-wrap justify-end gap-x-3 text-sm underline">
             <a href="/host/shows">Shows</a>
+            <a href="/host/questions">Questions</a>
+            <a href="/host/tasks">Tasks</a>
             <a href="/host/history">History</a>
             <a href="/screen" target="_blank">
               Screen

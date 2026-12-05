@@ -4,11 +4,11 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
-import { serveFrontend } from './app/frontend.js';
-import { lanIps } from './app/lan.js';
-import { isProduction, isSea } from './app/runtime.js';
+import { serveFrontend } from './core/app/frontend.js';
+import { lanIps } from './core/app/lan.js';
+import { isProduction, isSea } from './core/app/runtime.js';
 import { AppModule } from './app.module.js';
-import { hostPin } from './show/host-pin.js';
+import { hostPin } from './core/auth/host-pin.js';
 
 const logger = new Logger('Quizzem');
 

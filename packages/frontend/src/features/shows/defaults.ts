@@ -1,0 +1,17 @@
+import type { GameConfigs, GameType } from "@quizzem/shared";
+import { blankQuestion } from "@/features/questions/model";
+import { blankTask } from "@/features/tasks/model";
+
+/** Config a game gets when the editor switches it to `type`. `title` names a new physical task. */
+export function defaultConfig<T extends GameType>(type: T, title = ""): GameConfigs[T] {
+  const configs: GameConfigs = {
+    buzzer: { questions: [], winRule: { kind: "firstTo", rounds: 3 } },
+    choice: { questions: [blankQuestion("choice")], timeLimitSec: 20, winRule: { kind: "mostAfterAll" } },
+    estimate: { questions: [blankQuestion("estimate")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
+    text: { questions: [blankQuestion("text")], timeLimitSec: 30, winRule: { kind: "mostAfterAll" } },
+    physical: { task: blankTask(title), rounds: 1, winRule: { kind: "firstTo", rounds: 1 } },
+  };
+  return configs[type];
+}
+
+export { TEAM_COLORS } from "@quizzem/shared";

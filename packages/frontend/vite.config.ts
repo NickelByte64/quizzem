@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -15,6 +16,8 @@ export default defineConfig({
   resolve: {
     // Resolve the "@/*" alias from tsconfig "paths"
     tsconfigPaths: true,
+    // Shared schemas (Zod) straight from source: no build step for the frontend.
+    alias: { "@quizzem/shared": fileURLToPath(new URL("../shared/src/index.ts", import.meta.url)) },
   },
   server: {
     // Reachable from phones on the LAN; /ws and /api go to the backend.

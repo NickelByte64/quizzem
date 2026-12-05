@@ -1,18 +1,24 @@
 import type { JSX } from "react";
-import { ShowEditorView } from "@/editor/ShowEditor";
-import { HistoryView } from "@/views/HistoryView";
+import { HistoryView } from "@/features/history/HistoryView";
+import { QuestionsView } from "@/features/questions/QuestionsView";
+import { ShowEditorView } from "@/features/shows/ShowEditor";
+import { ShowsView } from "@/features/shows/ShowsView";
+import { TasksView } from "@/features/tasks/TasksView";
 import { HostView } from "@/views/HostView";
 import { PlayView } from "@/views/PlayView";
 import { ScreenView } from "@/views/ScreenView";
-import { ShowsView } from "@/views/ShowsView";
 
-/** Tiny path switch; a router can come once there are more pages. */
+/** Tiny path switch. Pages: live views (`views/`) and the host's library (`features/`). */
 export function App(): JSX.Element {
   const editing = /^\/host\/shows\/([\w-]+)$/.exec(location.pathname);
   if (editing) return <ShowEditorView id={editing[1]} />;
   switch (location.pathname) {
     case "/host/shows":
       return <ShowsView />;
+    case "/host/questions":
+      return <QuestionsView />;
+    case "/host/tasks":
+      return <TasksView />;
     case "/host/history":
       return <HistoryView />;
     case "/host":

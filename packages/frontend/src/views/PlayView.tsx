@@ -1,12 +1,12 @@
 import type { ShowState } from "@quizzem/shared";
 import { useEffect, useState, type JSX } from "react";
-import { ConnectionBadge, ErrorToast, FinalScores, GameHeader } from "@/components/show-parts";
-import { type GameProps } from "@/games/common";
-import { myTeam } from "@/games/helpers";
-import { CurrentGame } from "@/games/CurrentGame";
-import { gameProps } from "@/lib/game-props";
-import { storage, useShow } from "@/lib/show-client";
-import { useWakeLock } from "@/lib/wake-lock";
+import { ConnectionBadge, ErrorToast, FinalScores, GameHeader } from "@/features/games/show-parts";
+import { type GameProps } from "@/features/games/common";
+import { myTeam } from "@/features/games/helpers";
+import { CurrentGame } from "@/features/games/CurrentGame";
+import { gameProps } from "@/features/games/game-props";
+import { storage, useShow } from "@/core/live/show-client";
+import { useWakeLock } from "@/core/ui/wake-lock";
 
 const PLAYER_KEY = "quizzem.playerId";
 /** Prefills the join form, e.g. after the host switched to a show without your team. */

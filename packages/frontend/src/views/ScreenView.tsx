@@ -1,12 +1,12 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState, type JSX } from "react";
-import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } from "@/components/show-parts";
-import { CurrentGame } from "@/games/CurrentGame";
-import { gameProps } from "@/lib/game-props";
-import { useShow } from "@/lib/show-client";
-import { useScreenSounds } from "@/lib/use-screen-sounds";
-import { useWakeLock } from "@/lib/wake-lock";
-import { SoundButton } from "@/components/effects";
+import { ConnectionBadge, FinalScores, GameHeader, MatchBanner, Scoreboard } from "@/features/games/show-parts";
+import { CurrentGame } from "@/features/games/CurrentGame";
+import { gameProps } from "@/features/games/game-props";
+import { useShow } from "@/core/live/show-client";
+import { useScreenSounds } from "@/features/games/use-screen-sounds";
+import { useWakeLock } from "@/core/ui/wake-lock";
+import { SoundButton } from "@/core/ui/effects";
 
 /** Where phones join. On localhost, swap in this PC's LAN address (from the backend). */
 function joinUrl(lanIp: string | undefined): string {

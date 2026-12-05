@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { optionalText, text } from './core.js';
 import type { GameConfigs, GameType } from './games.js';
 
 /** Shows as the library and editor see them (REST `/api/shows`). */
@@ -33,4 +35,50 @@ export interface ShowListItem {
   updatedAt: number;
   /** The running match plays this show: can't be deleted. */
   inUse: boolean;
+}
+
+export const GAME_TYPES = ['buzzer', 'choice', 'estimate', 'text', 'physical'] as const satisfies readonly GameType[];
+export const MAX_TEAMS = 8;
+export const MAX_GAMES = 50;
+export const TEAM_COLORS = ['#dc2626', '#2563eb', '#16a34a', '#ca8a04', '#9333ea', '#ea580c', '#0891b2', '#db2777'];
+const COLOR = /^#[0-9a-f]{6}$/i;
+
+const required = (max: number, message: string) => text(max).pipe(z.string().min(1, message));
+/** Missing or not a list → empty list (then "add at least one …"). */
+const list = <T extends z.ZodType>(item: T) => z.preprocess((v) => (Array.isArray(v) ? v : []), z.array(item));
+
+/**
+ * The show itself: title, teams, games. Each game's `config` is checked by its game type on the server.
+ * Team ids are only the editor's business: missing or repeated ones are made unique instead of failing.
+ */
+export const showInputSchema = z.object({
+  title: required(100, 'The show needs a title.'),
+  teams: list(z.object({ id: optionalText(40), name: required(40, 'needs a name.'), color: z.unknown().optional() }))
+    .pipe(z.array(z.any()).min(1, 'Add at least one team.').max(MAX_TEAMS, `At most ${MAX_TEAMS} teams.`))
+    .transform((teams): ShowTeam[] => {
+      const ids = new Set<string>();
+      return teams.map((t: { id?: string; name: string; color: unknown }, i) => {
+        let id = t.id;
+        if (!id || ids.has(id)) for (let n = i + 1; !id || ids.has(id); n++) id = `team-${n}`;
+        ids.add(id);
+        const color = typeof t.color === 'string' && COLOR.test(t.color) ? t.color : TEAM_COLORS[i % TEAM_COLORS.length];
+        return { id, name: t.name, color };
+      });
+    }),
+  games: list(
+    z.object({
+      id: optionalText(64),
+      title: required(100, 'needs a title.'),
+      description: optionalText(1000),
+      type: z.enum(GAME_TYPES, { error: 'unknown game type.' }).default('buzzer'),
+      config: z.unknown().optional(),
+    }),
+  ).pipe(z.array(z.any()).min(1, 'Add at least one game.').max(MAX_GAMES, `At most ${MAX_GAMES} games.`)),
+});
+
+/** A checked show whose game configs are not checked yet. */
+export interface ShowEnvelope {
+  title: string;
+  teams: ShowTeam[];
+  games: { id?: string; title: string; description?: string; type: GameType; config: unknown }[];
 }

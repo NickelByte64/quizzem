@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
-import { InfoController } from './app/info.controller.js';
-import { DbModule } from './db/db.module.js';
-import { HistoryController } from './history/history.controller.js';
-import { LibraryModule } from './library/library.module.js';
-import { ShowModule } from './show/show.module.js';
+import { CoreModule } from './core/core.module.js';
+import { ArchiveModule } from './features/archive/archive.module.js';
+import { MatchesModule } from './features/matches/matches.module.js';
+import { MediaModule } from './features/media/media.module.js';
+import { QuestionsModule } from './features/questions/questions.module.js';
+import { ShowsModule } from './features/shows/shows.module.js';
+import { TasksModule } from './features/tasks/tasks.module.js';
 
+/** `core/` (shared infrastructure) + one module per feature. See planning/09-architecture.md. */
 @Module({
-  imports: [DbModule, ShowModule, LibraryModule],
-  controllers: [HistoryController, InfoController],
+  imports: [CoreModule, QuestionsModule, TasksModule, MediaModule, ShowsModule, ArchiveModule, MatchesModule],
 })
 export class AppModule {}

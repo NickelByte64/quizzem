@@ -1,57 +1,44 @@
+import type { BuzzerQuestion, ChoiceQuestion, EstimateQuestion, TextQuestion } from './questions.js';
+import type { MediaRef } from './core.js';
+import type { TaskInput, TimerMode } from './tasks.js';
+
 /** Game types: settings (config) per type and what clients see while playing (views). */
 
 /** How a game with rounds is won. `firstTo`: first team with N round wins. `mostAfterAll`: most round wins after all rounds. */
 export type WinRule = { kind: 'firstTo'; rounds: number } | { kind: 'mostAfterAll' };
 
-export type MediaKind = 'image' | 'audio' | 'video';
-
-/** An uploaded file, served at `/media/:id`. */
-export interface MediaRef {
-  id: string;
-  kind: MediaKind;
-  /** Original file name, for the editor. */
-  name?: string;
-}
-
 /** Base of every question. */
-export interface QuestionBase {
-  prompt: string;
-  media?: MediaRef;
-}
+export type QuestionBase = Pick<BuzzerQuestion, 'id' | 'prompt' | 'media'>;
 
 export interface BuzzerConfig {
   /** Empty: the host asks verbally, rounds are unlimited. */
-  questions: (QuestionBase & { answer: string })[];
+  questions: BuzzerQuestion[];
   winRule: WinRule;
 }
 
 export interface ChoiceConfig {
-  questions: (QuestionBase & { options: string[]; correct: number })[];
+  questions: ChoiceQuestion[];
   /** 0 = no limit. */
   timeLimitSec: number;
   winRule: WinRule;
 }
 
 export interface EstimateConfig {
-  questions: (QuestionBase & { answer: number; unit?: string })[];
+  questions: EstimateQuestion[];
   timeLimitSec: number;
   winRule: WinRule;
 }
 
 export interface TextConfig {
   /** `answer` is a hint for the host, who judges. */
-  questions: (QuestionBase & { answer?: string })[];
+  questions: TextQuestion[];
   timeLimitSec: number;
   winRule: WinRule;
 }
 
-export type TimerMode = 'none' | 'stopwatch' | 'countdown';
-
 export interface PhysicalConfig {
-  instructions: string;
-  timer: TimerMode;
-  /** Countdown length. */
-  seconds: number;
+  /** From the task library; `id` missing = new task. */
+  task: TaskInput;
   rounds: number;
   winRule: WinRule;
 }
