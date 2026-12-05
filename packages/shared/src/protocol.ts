@@ -23,6 +23,10 @@ export type ClientMessage =
   /** Tie at the end: append a copy of this game as tiebreak. */
   | Msg<'host:addTiebreak', { gameId: string }>
   | Msg<'host:removePlayer', { playerId: string }>
+  /** Joker on the current game: play it for a team, take it back (before the game starts), or turn down a phone's request. */
+  | Msg<'host:joker', { teamId: string; action: 'play' | 'cancel' | 'dismiss' }>
+  /** A player asks to play their team's joker on the current game (the host confirms). */
+  | Msg<'joker:request', Record<string, never>>
   /** Audio/video of the current question on the screen. */
   | Msg<'host:media', { action: 'play' | 'pause' | 'restart' }>
   /**

@@ -50,7 +50,7 @@ export function ScreenView(): JSX.Element {
             </div>
           ) : (
             <>
-              <GameHeader state={state} className="[&_h2]:text-6xl" />
+              <GameHeader state={state} className="[&_h2]:text-6xl" big />
               <div className="flex w-full flex-1 flex-col items-center">{props && <CurrentGame slot="Screen" {...props} />}</div>
               {(state.match.decided || state.match.tie) && <MatchBanner state={state} big />}
             </>

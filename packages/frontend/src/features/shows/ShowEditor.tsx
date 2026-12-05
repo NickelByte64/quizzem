@@ -1,4 +1,4 @@
-import type { GameDef, GameType, ShowDoc, ShowInput, ShowTeam } from "@quizzem/shared";
+import type { GameDef, GameType, JokerKind, JokerSetting, ShowDoc, ShowInput, ShowTeam } from "@quizzem/shared";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { LibraryNav } from "@/core/ui/host-page";
 import { PinForm } from "@/core/ui/pin-form";
@@ -9,7 +9,7 @@ import { setHostPin } from "@/core/api/host-pin";
 import { cn } from "@/core/ui/utils";
 import { ConfigForm } from "@/features/shows/config-forms";
 import { defaultConfig, TEAM_COLORS } from "@/features/shows/defaults";
-import { Field, ItemButtons, Select, TextInput } from "@/core/ui/fields";
+import { Field, ItemButtons, NumberInput, Select, TextInput } from "@/core/ui/fields";
 import { move, newKey, remove, replace } from "@/core/ui/list-ops";
 import { UploadPathContext } from "@/core/ui/upload-context";
 
@@ -21,12 +21,14 @@ interface Draft {
   title: string;
   teams: ShowTeam[];
   games: { key: string; def: GameDef }[];
+  joker: JokerSetting;
 }
 
 const toDraft = (show: ShowDoc): Draft => ({
   title: show.title,
   teams: show.teams,
   games: show.games.map((def) => ({ key: newKey(), def })),
+  joker: show.joker,
 });
 const toInput = (draft: Draft): ShowInput => ({ ...draft, games: draft.games.map((g) => g.def) });
 
@@ -169,6 +171,8 @@ function ShowEditor({ show }: { show: ShowDoc }) {
         <p className="text-xs opacity-60">Players keep their team in the next match if it is still here.</p>
       </section>
 
+      <JokerField value={draft.joker} games={draft.games.length} onChange={(joker) => update((d) => ({ ...d, joker }))} />
+
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">
           Games · game n is worth n points · {(n * (n + 1)) / 2} points in total
@@ -259,5 +263,28 @@ function GameCard(props: {
         </div>
       )}
     </div>
+  );
+}
+
+const JOKER_OPTIONS: [JokerKind, string][] = [
+  ["off", "No joker"],
+  ["double", "Double points: the team wins twice the points of one game"],
+  ["standIn", "Stand-in: someone else plays one game for the team"],
+];
+
+/** Joker per team, once per match (Schlag den Star): which kind, and up to which game. */
+function JokerField({ value, games, onChange }: { value: JokerSetting; games: number; onChange: (v: JokerSetting) => void }) {
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border p-4">
+      <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">Joker</h2>
+      <Select value={value.kind} onChange={(kind) => onChange({ ...value, kind })} options={JOKER_OPTIONS} />
+      {value.kind !== "off" && (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          Each team may play it once, before a game starts, up to game
+          <NumberInput value={value.untilGame} min={1} max={Math.max(1, games)} step={1} onChange={(untilGame) => onChange({ ...value, untilGame })} />
+          and not once a team has match point. Phones can ask for it; you confirm.
+        </label>
+      )}
+    </section>
   );
 }

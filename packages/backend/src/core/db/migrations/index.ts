@@ -2,6 +2,7 @@ import type { Knex } from 'knex';
 import * as core from './001-core.js';
 import * as library from './002-library.js';
 import * as categories from './003-categories.js';
+import * as showSettings from './004-show-settings.js';
 
 interface Migration {
   up(db: Knex): Promise<void>;
@@ -17,6 +18,7 @@ const MIGRATIONS: [string, Migration][] = [
   ['001-core', core],
   ['002-library', library],
   ['003-categories', categories],
+  ['004-show-settings', showSettings],
 ];
 
 export const MIGRATION_NAMES = MIGRATIONS.map(([name]) => name);

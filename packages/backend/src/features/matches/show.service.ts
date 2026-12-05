@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { GameDef, GameSummary, MatchStatus, Player, ShowState, ShowTeam } from '@quizzem/shared';
+import type { GameDef, GameSummary, JokerSetting, JokerState, MatchStatus, Player, ShowState, ShowTeam } from '@quizzem/shared';
 import { type GameContext, type Viewer, setRoundResult } from '../games/engine.js';
 import { type MatchGame, type MatchState, STATE_VERSION } from '../games/match-state.js';
 import { gameModule } from '../games/registry.js';
@@ -14,6 +14,7 @@ export interface PlayableShow {
   title: string;
   teams: ShowTeam[];
   games: PlayableGame[];
+  joker?: JokerSetting;
 }
 type PlayableGame = Omit<GameDef, 'config'> & { config: unknown };
 
@@ -36,7 +37,42 @@ export function initialState(show: PlayableShow, players: Player[] = []): MatchS
     players,
     games: show.games.map((g, i) => newGame(g, i + 1)),
     currentGameIndex: 0,
+    ...(show.joker && show.joker.kind !== 'off' ? { joker: { kind: show.joker.kind, untilGame: show.joker.untilGame }, jokers: {} } : {}),
   };
+}
+
+/** Not started yet: no round played, no winner. Jokers are played before a game starts. */
+const untouched = (g: MatchGame) => !g.winnerTeamId && g.play.results.length === 0 && g.play.phase === 'ready' && g.play.round === 0;
+
+/** A joker may still go on this game (ignoring match point, which only rules out more). */
+function jokerGame(state: MatchState, g: MatchGame): boolean {
+  return !!state.joker && !g.tiebreak && state.games.indexOf(g) < state.joker.untilGame && untouched(g);
+}
+
+/** What winning `game` is worth to `teamId`: twice the points with its double joker on it. */
+export function gamePoints(state: MatchState, game: MatchGame, teamId: string): number {
+  const doubled = state.joker?.kind === 'double' && state.jokers?.[teamId] === game.id;
+  return game.points * (doubled ? 2 : 1);
+}
+
+/**
+ * Extra points a team can still get from its double joker (on top of the games' points): the game it is on, if not won yet,
+ * or else the biggest game it could still put it on. `except`: a game assumed to be won by another team.
+ */
+function jokerBonus(state: MatchState, teamId: string, except?: MatchGame): number {
+  if (state.joker?.kind !== 'double') return 0;
+  const used = state.jokers?.[teamId];
+  if (used) {
+    const g = state.games.find((game) => game.id === used);
+    return g && g !== except && !g.winnerTeamId ? g.points : 0;
+  }
+  return Math.max(0, ...state.games.filter((g) => g !== except && jokerGame(state, g)).map((g) => g.points));
+}
+
+/** Teams with their joker on `g`, for the game list. */
+function jokerTeams(state: MatchState, g: MatchGame): { jokerTeamIds?: string[] } {
+  const ids = Object.entries(state.jokers ?? {}).filter(([, gameId]) => gameId === g.id).map(([teamId]) => teamId);
+  return ids.length ? { jokerTeamIds: ids } : {};
 }
 
 /** Schlag-den-Raab standings: who leads, is it decided, is it a tie, who has match point. */
@@ -46,7 +82,8 @@ export function matchStatus(state: MatchState): MatchStatus {
   const [top, second] = sorted;
   const leaderTeamId = top && (!second || top.score > second.score) ? top.id : undefined;
   const finished = remainingPoints === 0;
-  const decided = !!leaderTeamId && sorted.slice(1).every((t) => t.score + remainingPoints < top.score);
+  // Unused double jokers can still add points: count them, or "decided" could be wrong.
+  const decided = !!leaderTeamId && sorted.slice(1).every((t) => t.score + remainingPoints + jokerBonus(state, t.id) < top.score);
   return { remainingPoints, leaderTeamId, decided, finished, tie: finished && !leaderTeamId, matchPointTeamIds: matchPoints(state, remainingPoints, decided) };
 }
 
@@ -56,8 +93,28 @@ function matchPoints(state: MatchState, remainingPoints: number, decided: boolea
   if (decided || state.ended || !game || game.winnerTeamId) return [];
   const left = remainingPoints - game.points;
   return state.teams
-    .filter((team) => state.teams.every((other) => other.id === team.id || other.score + left < team.score + game.points))
+    .filter((team) =>
+      state.teams.every(
+        (other) => other.id === team.id || other.score + left + jokerBonus(state, other.id, game) < team.score + gamePoints(state, game, team.id),
+      ),
+    )
     .map((team) => team.id);
+}
+
+/** Why no joker can be played on the current game right now, or undefined if one can. */
+function jokerBlocked(state: MatchState): string | undefined {
+  const game = state.games[state.currentGameIndex];
+  if (!state.joker) return 'This show has no jokers.';
+  if (game.tiebreak) return 'No jokers in a tiebreak.';
+  if (state.currentGameIndex >= state.joker.untilGame) return `Jokers only up to game ${state.joker.untilGame}.`;
+  if (!untouched(game)) return 'Only before the game starts.';
+  const status = matchStatus(state);
+  if (status.decided || status.matchPointTeamIds.length > 0) return 'No jokers once a team has match point.';
+  return undefined;
+}
+
+function jokerView(state: MatchState, joker: NonNullable<MatchState['joker']>): JokerState {
+  return { ...joker, used: state.jokers ?? {}, requests: state.jokerRequests ?? [], open: !state.ended && !jokerBlocked(state) };
 }
 
 /**
@@ -135,9 +192,47 @@ export class ShowService {
     this.assertRunning();
     const team = this.team(teamId);
     const game = this.currentGame();
-    if (game.winnerTeamId) this.team(game.winnerTeamId).score -= game.points;
+    if (game.winnerTeamId) this.team(game.winnerTeamId).score -= gamePoints(this.state, game, game.winnerTeamId);
     game.winnerTeamId = team.id;
-    team.score += game.points;
+    team.score += gamePoints(this.state, game, team.id);
+    this.changed();
+  }
+
+  /** Host: play a team's joker on the current game, take it back (before the game starts), or turn down its phone's request. */
+  joker(teamId: unknown, action: unknown): void {
+    this.assertRunning();
+    const team = this.team(teamId);
+    const state = this.state;
+    const game = this.currentGame();
+    const requests = state.jokerRequests ?? [];
+    if (action === 'dismiss') {
+      state.jokerRequests = requests.filter((id) => id !== team.id);
+    } else if (action === 'cancel') {
+      if (!state.jokers || state.jokers[team.id] !== game.id) throw new AppError(`${team.name} has no joker on this game.`);
+      if (!untouched(game)) throw new AppError('The game has started; the joker stays.');
+      delete state.jokers[team.id];
+    } else if (action === 'play') {
+      const blocked = jokerBlocked(state);
+      if (blocked) throw new AppError(blocked);
+      if (state.jokers?.[team.id]) throw new AppError(`${team.name} has used its joker already.`);
+      state.jokers = { ...state.jokers, [team.id]: game.id };
+      state.jokerRequests = requests.filter((id) => id !== team.id);
+    } else {
+      throw new AppError('Unknown joker action.');
+    }
+    this.changed();
+  }
+
+  /** A player asks to play their team's joker on the current game (the host confirms). */
+  requestJoker(playerId: string): void {
+    this.assertRunning();
+    const teamId = this.state.players.find((p) => p.id === playerId)?.teamId;
+    if (!teamId) throw new AppError('Join a team first.');
+    const blocked = jokerBlocked(this.state);
+    if (blocked) throw new AppError(blocked);
+    if (this.state.jokers?.[teamId]) throw new AppError('Your team has used its joker already.');
+    const requests = this.state.jokerRequests ?? [];
+    if (!requests.includes(teamId)) this.state.jokerRequests = [...requests, teamId];
     this.changed();
   }
 
@@ -154,6 +249,8 @@ export class ShowService {
     this.resetRoundMemory();
     this.state.currentGameIndex = index;
     this.state.playback = undefined;
+    // Requests are for one game.
+    this.state.jokerRequests = undefined;
     this.changed();
   }
 
@@ -225,6 +322,7 @@ export class ShowService {
       points: g.points,
       winnerTeamId: g.winnerTeamId,
       tiebreak: g.tiebreak,
+      ...jokerTeams(state, g),
     }));
     return {
       title: state.title,
@@ -236,6 +334,7 @@ export class ShowService {
       match: matchStatus(state),
       playback: state.playback ?? { playing: false, rev: 0 },
       ended: !!state.ended,
+      ...(state.joker ? { joker: jokerView(state, state.joker) } : {}),
     };
   }
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalText, text } from './core.js';
+import { clampedInt, optionalText, text } from './core.js';
 import type { QuestionType } from './questions.js';
 import type { GameConfigs, GameType } from './games.js';
 
@@ -17,11 +17,27 @@ export type GameDef = {
   [T in GameType]: { id?: string; title: string; description?: string; type: T; config: GameConfigs[T] };
 }[GameType];
 
+/**
+ * Joker per team, once per match: `double` = twice the points if the team wins that game;
+ * `standIn` = someone else plays that game for the team (the host arranges it, the app shows it).
+ */
+export const JOKER_KINDS = ['off', 'double', 'standIn'] as const;
+export type JokerKind = (typeof JOKER_KINDS)[number];
+
+export interface JokerSetting {
+  kind: JokerKind;
+  /** The last game (1-based) a joker may be played on. */
+  untilGame: number;
+}
+
+export const DEFAULT_JOKER: JokerSetting = { kind: 'off', untilGame: 6 };
+
 /** What the editor saves (`PUT /api/shows/:id`). */
 export interface ShowInput {
   title: string;
   teams: ShowTeam[];
   games: GameDef[];
+  joker: JokerSetting;
 }
 
 export interface ShowDoc extends ShowInput {
@@ -88,11 +104,15 @@ export const showInputSchema = z.object({
       config: z.unknown().optional(),
     }),
   ).pipe(z.array(z.any()).min(1, 'Add at least one game.').max(MAX_GAMES, `At most ${MAX_GAMES} games.`)),
+  joker: z
+    .object({ kind: z.enum(JOKER_KINDS).catch('off'), untilGame: clampedInt(DEFAULT_JOKER.untilGame, 1, MAX_GAMES) })
+    .catch(DEFAULT_JOKER),
 });
 
 /** A checked show whose game configs are not checked yet. */
 export interface ShowEnvelope {
   title: string;
   teams: ShowTeam[];
+  joker: JokerSetting;
   games: { id?: string; title: string; description?: string; type: GameType; config: unknown }[];
 }

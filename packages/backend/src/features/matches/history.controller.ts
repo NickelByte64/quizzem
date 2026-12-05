@@ -30,7 +30,9 @@ export class HistoryController {
         points: g.points,
         winnerTeamId: g.winnerTeamId,
         tiebreak: g.tiebreak,
+        ...jokerTeamIds(state.jokers, g.id),
       })),
+      ...(state.joker ? { joker: state.joker.kind } : {}),
       players: players.map((p) => ({ name: p.name, teamId: p.teamId })),
     };
   }
@@ -52,4 +54,10 @@ function toItem(m: Omit<EndedMatch, 'state'>): MatchListItem {
     teams: m.summary.teams,
     winnerTeamId: m.summary.winnerTeamId,
   };
+}
+
+/** Teams that played their joker on game `gameId`. */
+function jokerTeamIds(jokers: Record<string, string> | undefined, gameId: string): { jokerTeamIds?: string[] } {
+  const ids = Object.entries(jokers ?? {}).filter(([, id]) => id === gameId).map(([teamId]) => teamId);
+  return ids.length ? { jokerTeamIds: ids } : {};
 }

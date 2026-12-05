@@ -3,10 +3,11 @@ import { GAME_UI } from "@/features/games/registry";
 import { currentGame } from "@/features/games/show-helpers";
 import { cn } from "@/core/ui/utils";
 import { Confetti } from "@/core/ui/effects";
+import { JokerBanner } from "@/features/games/joker";
 
 /** Shared display pieces for screen, play and host. */
 
-export function GameHeader({ state, className }: { state: ShowState; className?: string }) {
+export function GameHeader({ state, className, big }: { state: ShowState; className?: string; big?: boolean }) {
   const game = currentGame(state);
   return (
     <div className={cn("text-center", className)}>
@@ -17,6 +18,7 @@ export function GameHeader({ state, className }: { state: ShowState; className?:
       <h2 className="font-heading text-3xl font-bold">{game.title}</h2>
       {game.description && <p className="mt-1 opacity-80">{game.description}</p>}
       <MatchPoint state={state} />
+      <JokerBanner state={state} big={big} />
     </div>
   );
 }
@@ -40,12 +42,18 @@ export function MatchPoint({ state }: { state: ShowState }) {
   );
 }
 
-export function TeamScore({ team, big }: { team: Team; big?: boolean }) {
+/** `joker`: the team still has its joker (a card in the corner). */
+export function TeamScore({ team, big, joker }: { team: Team; big?: boolean; joker?: boolean }) {
   return (
     <div
-      className="flex flex-col items-center rounded-lg px-6 py-3 text-white"
+      className="relative flex flex-col items-center rounded-lg px-6 py-3 text-white"
       style={{ backgroundColor: team.color }}
     >
+      {joker && (
+        <span title="Joker still available" className="absolute -top-2 -right-2 rounded bg-white px-1 text-sm shadow">
+          🃏
+        </span>
+      )}
       <span className={cn("font-semibold", big ? "text-2xl" : "text-sm")}>{team.name}</span>
       {/* Remounts on change: the new score pops in. */}
       <span key={team.score} className={cn("font-heading font-bold tabular-nums animate-in zoom-in-50 duration-500", big ? "text-7xl" : "text-3xl")}>
@@ -59,7 +67,7 @@ export function Scoreboard({ state, big }: { state: ShowState; big?: boolean }) 
   return (
     <div className="flex flex-wrap justify-center gap-4">
       {state.teams.map((team) => (
-        <TeamScore key={team.id} team={team} big={big} />
+        <TeamScore key={team.id} team={team} big={big} joker={!!state.joker && !state.joker.used[team.id]} />
       ))}
     </div>
   );

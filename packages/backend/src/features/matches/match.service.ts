@@ -4,7 +4,7 @@ import {
   Logger,
   type OnModuleInit,
 } from '@nestjs/common';
-import { type MatchState, STATE_VERSION, summarize } from '../games/match-state.js';
+import { type MatchState, migrateState, summarize } from '../games/match-state.js';
 import { readShowFile } from '../shows/show-file.js';
 import { ShowsService } from '../shows/shows.service.js';
 import { MatchRepository } from './match.repository.js';
@@ -36,7 +36,8 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
   async onModuleInit(): Promise<void> {
     this.shows.setInUse(() => this.showId);
     let open = await this.matches.findOpen();
-    if (open && open.state.version !== STATE_VERSION) {
+    const migrated = open && migrateState(open.state);
+    if (open && !migrated) {
       // Saved by an older version of the app: can't continue it, keep it in history.
       this.logger.warn(`Match ${open.id} is from an older version; starting a new one`);
       await this.matches.end(open.id);
@@ -45,7 +46,7 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     } else if (open) {
       this.matchId = open.id;
       this.showId = open.showId;
-      this.show.load(restored(open.state));
+      this.show.load(restored(migrated!));
       this.logger.log(`Continuing match ${open.id} ("${open.state.title}")`);
     } else if (!this.matchId) {
       await this.startMatch(await this.defaultShowId());

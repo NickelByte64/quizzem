@@ -113,7 +113,14 @@ function Detail({ id, onDelete }: { id: string; onDelete: () => void }) {
           {detail.games.map((g, i) => (
             <tr key={i} className={cn("border-b last:border-0", !g.winnerTeamId && early > 0 && "opacity-40")}>
               <td className="py-1 pr-2 opacity-60">{g.tiebreak ? "TB" : i + 1}</td>
-              <td className="py-1">{g.title}</td>
+              <td className="py-1">
+                {g.title}
+                {g.jokerTeamIds?.map((id) => (
+                  <span key={id} className="ml-2 text-xs font-semibold" style={{ color: team(id)?.color }} title={detail.joker === "standIn" ? "Stand-in joker" : "Double points joker"}>
+                    🃏 {team(id)?.name}
+                  </span>
+                ))}
+              </td>
               <td className="py-1 opacity-60">{GAME_UI[g.type]?.label ?? g.type}</td>
               <td className="py-1 text-right">{g.points} pts</td>
               <td className="py-1 pl-3 font-semibold" style={{ color: team(g.winnerTeamId)?.color }}>

@@ -1,7 +1,7 @@
-import type { FinalTeam, GameConfigs, GameType, Phase, Playback, Player, Team } from '@quizzem/shared';
+import type { FinalTeam, GameConfigs, GameType, JokerSetting, Phase, Playback, Player, Team } from '@quizzem/shared';
 
-/** Bump when MatchState changes shape. Open matches of an older version are ended on start. */
-export const STATE_VERSION = 3;
+/** Bump when MatchState changes shape, and migrate in `migrateState` if possible (else open matches are ended on start). */
+export const STATE_VERSION = 4;
 
 /** Round progress every game type shares. `results` holds one entry per finished round, in order. */
 export interface RoundsPlay {
@@ -41,6 +41,22 @@ export interface MatchState {
   playback?: Playback;
   /** Ended by the host; read-only from then on. */
   ended?: boolean;
+  /** The show's joker rule (missing = no jokers). Since version 4. */
+  joker?: { kind: Exclude<JokerSetting['kind'], 'off'>; untilGame: number };
+  /** teamId → id of the game it played its joker on. */
+  jokers?: Record<string, string>;
+  /** Teams whose phones asked for their joker on the current game. */
+  jokerRequests?: string[];
+}
+
+/**
+ * A saved state in the current shape, or undefined if it is too old to continue.
+ * 3 → 4: jokers were added; all new fields are optional, so only the version changes.
+ */
+export function migrateState(state: { version?: number }): MatchState | undefined {
+  if (state.version === STATE_VERSION) return state as MatchState;
+  if (state.version === 3) return { ...(state as Omit<MatchState, 'version'>), version: STATE_VERSION };
+  return undefined;
 }
 
 /** Final scores and the winner (none on a tie). Tolerates states of older versions. */

@@ -3,9 +3,10 @@ import { api } from "@/core/api/api";
 import { useState, type JSX, type ReactNode } from "react";
 import { Button } from "@/core/ui/button";
 import { ConnectionBadge, ErrorToast, FinalScores, GameHeader, MatchBanner } from "@/features/games/show-parts";
+import { JokerHost } from "@/features/games/joker";
 import { CurrentGame } from "@/features/games/CurrentGame";
 import { gameProps } from "@/features/games/game-props";
-import { currentGame } from "@/features/games/show-helpers";
+import { currentGame, gamePointsFor } from "@/features/games/show-helpers";
 import { cn } from "@/core/ui/utils";
 import { hostPin, setHostPin } from "@/core/api/host-pin";
 import { useShow } from "@/core/live/show-client";
@@ -123,10 +124,11 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
                   }}
                   onClick={() => send("host:winGame", { teamId: team.id })}
                 >
-                  {team.name} wins the game (+{game.points}){game.winnerTeamId === team.id && " ✓"}
+                  {team.name} wins the game (+{gamePointsFor(state, team.id)}){game.winnerTeamId === team.id && " ✓"}
                 </button>
               ))}
             </div>
+            <JokerHost state={state} send={send} />
           </Section>
 
           <Section title="Current game">{props && <CurrentGame slot="Host" {...props} />}</Section>

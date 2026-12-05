@@ -5,6 +5,8 @@ import { type GameProps } from "@/features/games/common";
 import { myTeam } from "@/features/games/helpers";
 import { CurrentGame } from "@/features/games/CurrentGame";
 import { gameProps } from "@/features/games/game-props";
+import { JokerRequest } from "@/features/games/joker";
+import type { ShowClient } from "@/core/live/show-client";
 import { storage, useShow } from "@/core/live/show-client";
 import { useWakeLock } from "@/core/ui/wake-lock";
 
@@ -30,7 +32,7 @@ export function PlayView(): JSX.Element {
       {!state ? (
         <p className="m-auto opacity-70">Connecting…</p>
       ) : me?.playerId && props ? (
-        <Controller {...props} />
+        <Controller {...props} send={send} />
       ) : (
         <JoinForm state={state} onJoin={(name, teamId) => {
             storage.set(NAME_KEY, name.trim());
@@ -70,7 +72,7 @@ function JoinForm(props: { state: ShowState; onJoin: (name: string, teamId: stri
   );
 }
 
-function Controller(props: GameProps) {
+function Controller(props: GameProps & { send: ShowClient["send"] }) {
   const { state, me } = props;
   const player = state.players.find((p) => p.id === me.playerId);
   const team = myTeam(state, me);
@@ -91,6 +93,7 @@ function Controller(props: GameProps) {
       ) : (
         <>
           <GameHeader state={state} />
+          <JokerRequest state={state} me={me} send={props.send} />
           <CurrentGame slot="Player" {...props} />
         </>
       )}

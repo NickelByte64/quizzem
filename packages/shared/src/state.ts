@@ -1,4 +1,5 @@
 import type { GameType, GameView } from './games.js';
+import type { JokerKind } from './shows.js';
 
 export type Role = 'host' | 'screen' | 'player';
 
@@ -26,6 +27,20 @@ export interface GameSummary {
   winnerTeamId?: string;
   /** Extra game added to break a tie at the end. */
   tiebreak?: boolean;
+  /** Teams that played their joker on this game. */
+  jokerTeamIds?: string[];
+}
+
+/** The match's joker rule and who has used theirs (see `JokerSetting`). */
+export interface JokerState {
+  kind: Exclude<JokerKind, 'off'>;
+  untilGame: number;
+  /** teamId → id of the game it played its joker on. */
+  used: Record<string, string>;
+  /** Teams whose phones asked to play the joker on the current game (the host confirms). */
+  requests: string[];
+  /** A joker can be played on the current game right now (before it starts, before the cutoff and match point). */
+  open: boolean;
 }
 
 /** Schlag-den-Raab standings. */
@@ -65,6 +80,8 @@ export interface ShowState {
   playback: Playback;
   /** The host ended the match: final scores, nothing can change anymore. */
   ended: boolean;
+  /** Missing: no jokers in this show. */
+  joker?: JokerState;
 }
 
 /** Who the receiving connection is. */

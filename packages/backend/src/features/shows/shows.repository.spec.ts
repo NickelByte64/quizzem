@@ -13,6 +13,7 @@ const newShow: NewShow = {
     { title: 'One', description: 'first', type: 'buzzer', config: {} },
     { title: 'Two', type: 'buzzer', config: {} },
   ],
+  joker: { kind: 'double', untilGame: 4 },
 };
 
 describe.each(DIALECTS)('show and match repositories (%s)', (dialect) => {
@@ -43,7 +44,9 @@ describe.each(DIALECTS)('show and match repositories (%s)', (dialect) => {
   it('updates a show and keeps its own game ids', async () => {
     const show = await shows.create(newShow);
     const [one] = show.games;
+    expect(show.joker).toEqual({ kind: 'double', untilGame: 4 });
     const updated = await shows.update(show.id, {
+      joker: { kind: 'off', untilGame: 6 },
       title: 'Renamed',
       teams: [{ id: 'blue', name: 'Blue', color: '#00f' }],
       games: [

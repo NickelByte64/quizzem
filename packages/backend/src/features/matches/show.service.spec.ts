@@ -1,3 +1,4 @@
+import { migrateState } from '../games/match-state.js';
 import { AppError, type PlayableShow, ShowService, initialState, matchStatus } from './show.service.js';
 
 export const testShow: PlayableShow & { id: string } = {
@@ -118,5 +119,112 @@ describe('ShowService', () => {
       expect(matchStatus(show.getState())).toMatchObject({ leaderTeamId: 'b', decided: true, tie: false });
       expect(() => show.addTiebreak('g1')).toThrow(AppError);
     });
+  });
+});
+
+describe('jokers', () => {
+  // Games worth 1, 2, 3, 4; jokers up to game 3 by default.
+  const physical = (n: number) => ({ id: `g${n}`, title: `G${n}`, type: 'physical' as const, config: {} });
+  const jokerShow = (kind: 'double' | 'standIn', untilGame = 3): PlayableShow => ({
+    ...testShow,
+    games: [1, 2, 3, 4].map(physical),
+    joker: { kind, untilGame },
+  });
+  let show: ShowService;
+  const setup = (kind: 'double' | 'standIn' = 'double', untilGame?: number) => {
+    show = new ShowService();
+    show.load(initialState(jokerShow(kind, untilGame)));
+    return show;
+  };
+  const scores = () => show.getState().teams.map((t) => t.score);
+
+  it('a double joker doubles a win, not a loss; changing the winner moves the right points', () => {
+    setup();
+    show.setGame(1);
+    show.joker('a', 'play');
+    expect(show.viewFor({ role: 'screen' }).games[1].jokerTeamIds).toEqual(['a']);
+    show.winGame('a');
+    expect(scores()).toEqual([4, 0]);
+    show.winGame('b'); // the host corrects the winner
+    expect(scores()).toEqual([0, 2]);
+    show.setGame(2);
+    show.joker('b', 'play');
+    show.winGame('a');
+    expect(scores()).toEqual([3, 2]);
+  });
+
+  it('a stand-in joker is only shown, the points stay the same', () => {
+    setup('standIn');
+    show.joker('b', 'play');
+    show.winGame('b');
+    expect(scores()).toEqual([0, 1]);
+    expect(show.viewFor({ role: 'player' }).joker).toMatchObject({ kind: 'standIn', used: { b: 'g1' } });
+  });
+
+  it('once per team, before the game starts, up to the cutoff, never in a tiebreak', () => {
+    setup('double', 2);
+    show.joker('a', 'play');
+    show.joker('a', 'cancel'); // taken back before the game starts
+    show.joker('a', 'play');
+    expect(() => show.joker('a', 'play')).toThrow('used its joker');
+    show.winGame('a');
+    expect(() => show.joker('a', 'cancel')).toThrow('has started');
+    show.setGame(1);
+    show.command({ role: 'host' }, { command: 'timerStart' });
+    expect(show.viewFor({ role: 'host' }).joker?.open).toBe(false);
+    expect(() => show.joker('b', 'play')).toThrow('before the game starts');
+    show.setGame(2);
+    expect(() => show.joker('b', 'play')).toThrow('up to game 2');
+    expect(() => new ShowService().joker('a', 'play')).toThrow();
+  });
+
+  it('phones ask, the host confirms or turns it down; requests are per game', () => {
+    setup();
+    const ann = show.join('Ann', 'a').id;
+    const bob = show.join('Bob', 'b').id;
+    show.requestJoker(ann);
+    show.requestJoker(bob);
+    expect(show.viewFor({ role: 'host' }).joker?.requests).toEqual(['a', 'b']);
+    show.joker('a', 'play');
+    show.joker('b', 'dismiss');
+    expect(show.viewFor({ role: 'host' }).joker).toMatchObject({ requests: [], used: { a: 'g1' } });
+    expect(() => show.requestJoker(ann)).toThrow('used its joker');
+    show.requestJoker(bob);
+    show.setGame(1);
+    expect(show.viewFor({ role: 'host' }).joker?.requests).toEqual([]);
+  });
+
+  it('counts unused double jokers before calling the match decided; no jokers at match point', () => {
+    setup('double', 4);
+    show.setGame(3);
+    show.winGame('a'); // 4
+    show.setGame(1);
+    show.winGame('a'); // 6; left: games 1 and 3 = 4 points
+    // Without jokers b could reach 4 < 6. With its joker on game 3 it could reach 7.
+    expect(matchStatus(show.getState())).toMatchObject({ decided: false, leaderTeamId: 'a' });
+    // Winning game 3 gives a 9 against b's 1 + 1 (joker on game 1): match point, so no more jokers now.
+    show.setGame(2);
+    expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a']);
+    expect(() => show.joker('b', 'play')).toThrow('match point');
+    // Game 1 too: a would have 7 against b's 0 + 3 + 3 (game 3 with its joker).
+    show.setGame(0);
+    expect(matchStatus(show.getState()).matchPointTeamIds).toEqual(['a']);
+    show.winGame('a'); // 7
+    expect(matchStatus(show.getState())).toMatchObject({ decided: true, finished: false });
+  });
+
+  it('a stand-in joker never changes "decided"', () => {
+    setup('standIn', 4);
+    show.setGame(3);
+    show.winGame('a');
+    show.setGame(1);
+    show.winGame('a'); // 6 vs at most 4
+    expect(matchStatus(show.getState()).decided).toBe(true);
+  });
+
+  it('migrates saved matches from version 3; older ones cannot continue', () => {
+    const v3 = { ...initialState(testShow), version: 3 };
+    expect(migrateState(v3)).toMatchObject({ version: 4, title: 'Test' });
+    expect(migrateState({ version: 2 })).toBeUndefined();
   });
 });

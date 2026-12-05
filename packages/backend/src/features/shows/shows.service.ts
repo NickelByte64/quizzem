@@ -9,6 +9,7 @@ import {
   type ShowDoc,
   type ShowEnvelope,
   type ShowListItem,
+  DEFAULT_JOKER,
   TEAM_COLORS,
   showInputSchema,
 } from '@quizzem/shared';
@@ -28,6 +29,7 @@ export function blankShow(): ShowEnvelope {
       { id: 'blue', name: 'Team Blue', color: TEAM_COLORS[1] },
     ],
     games: [{ title: 'Buzzer round', type: 'buzzer', config: { questions: [] } }],
+    joker: DEFAULT_JOKER,
   };
 }
 
@@ -126,13 +128,13 @@ export class ShowsService {
         games.push({ id, title, description, type, config: { ...settings, taskId } });
       }
     }
-    return { title: show.title, teams: show.teams, games };
+    return { title: show.title, teams: show.teams, games, joker: show.joker };
   }
 
   private async resolve(show: StoredShow): Promise<ShowDoc> {
     const games: GameDef[] = [];
     for (const g of show.games) games.push((await this.resolveGame(g)) as GameDef);
-    return { id: show.id, title: show.title, updatedAt: show.updatedAt, teams: show.teams, games };
+    return { id: show.id, title: show.title, updatedAt: show.updatedAt, teams: show.teams, games, joker: show.joker };
   }
 
   private async resolveGame(g: StoredGame & { id: string }): Promise<GameDef> {
