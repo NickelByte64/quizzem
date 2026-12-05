@@ -198,9 +198,13 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Handlers report whether anything changed, and only then is the state sent.
   - Check names with `Object.hasOwn`.
 
-### B8. Small buzzer fixes – S
+### B8. Small buzzer fixes – S ✅
 - **Stale timer:** `closeBuzzer` doesn't cancel the pending decision (`buzzer.game.ts:230`). Closing and reopening within 150 ms can decide the next buzz too early. Fix: a token, as already used for the answer timer.
 - **Buzz window:** 150 ms (`buzzer.game.ts:8`) is tight for phones in Wi-Fi power saving. 250–300 ms is safer.
+- **As built:**
+  - A `decideToken` that only ever counts up: every opening of the buzzer and every first buzz takes a new one, and a decision timer only decides if its token is still current. After a close and reopen, the next buzz gets the full window.
+  - `BUZZ_WINDOW_MS` 150 → 250.
+  - 1 test. 142 backend tests pass.
 
 ---
 

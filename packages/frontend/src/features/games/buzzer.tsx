@@ -174,7 +174,7 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
   // A round decided by hand (round winner buttons) can leave the buzzer open: only "asking" counts.
   const open = view.buzzer.status === "open" && view.phase === "asking";
   const lockedOut = !!team && view.lockedTeams.includes(team.id);
-  // Pressed while open; the server decides ~150 ms later. Reset whenever the buzzer reopens.
+  // Pressed while open; the server decides ~250 ms later. Reset whenever the buzzer reopens.
   const [pressed, setPressed] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -182,7 +182,7 @@ export function BuzzerPlayer(props: GameProps<BuzzView>) {
     setPressed(false);
   }
 
-  // The server decides ~150 ms after the first buzz. Still open without a winner well after that:
+  // The server decides ~250 ms after the first buzz. Still open without a winner well after that:
   // the buzz got lost (connection dropped), so the button comes back.
   useEffect(() => {
     if (!pressed || !open) return;

@@ -64,6 +64,21 @@ describe('buzzer quiz', () => {
     expect(view()).toMatchObject({ buzzer: { status: 'locked', playerId: ann, leadMs: 30 } });
   });
 
+  it('closing and reopening within the window: the next buzz gets the full window', () => {
+    const { ann, bob, host, player, view } = setup('buzzer', config);
+    host('start');
+    player(ann, 'buzz', { pressedAt: 10_000 });
+    vi.advanceTimersByTime(50);
+    host('closeBuzzer');
+    host('openBuzzer');
+    vi.advanceTimersByTime(50);
+    player(bob, 'buzz', { pressedAt: 10_100 });
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS - 60); // the old decision would fire here
+    expect(view()).toMatchObject({ buzzer: { status: 'open' } });
+    vi.advanceTimersByTime(60);
+    expect(view()).toMatchObject({ buzzer: { status: 'locked', playerId: bob } });
+  });
+
   it('clamps claimed press times to the allowed delay and the opening', () => {
     const { ann, bob, host, player, view } = setup('buzzer', config);
     host('start'); // opened at 10_000
@@ -208,7 +223,7 @@ describe('buzzer: gradual reveal', () => {
     s.host('start');
     expect(s.view<BuzzerView>('screen').question?.reveal).toMatchObject({ kind: 'zoom', seconds: 10, elapsedMs: 0, startedAt: Date.now(), done: false });
     vi.advanceTimersByTime(2000);
-    buzz(s, s.ann); // paused 2150 ms in
+    buzz(s, s.ann); // paused 2000 ms + the buzz window in
     expect(s.view<BuzzerView>().question?.reveal).toMatchObject({ elapsedMs: 2000 + BUZZ_WINDOW_MS, startedAt: undefined });
     vi.advanceTimersByTime(5000);
     s.host('judge', { correct: false }); // reopens: runs again

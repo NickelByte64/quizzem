@@ -4,8 +4,11 @@ import { type Raw, int, obj, questions as readQuestions, winRule } from './confi
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
 import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, showMemorize, skipMemorize } from './memorize.js';
 
-/** After the first buzz arrives, wait this long for presses that were earlier but on a slower network. */
-export const BUZZ_WINDOW_MS = 150;
+/**
+ * After the first buzz arrives, wait this long for presses that were earlier but on a slower network
+ * (phones in Wi-Fi power saving get packets 100–300 ms late).
+ */
+export const BUZZ_WINDOW_MS = 250;
 
 /** An answer timer gets this much extra before it counts as wrong (the host may already be judging). */
 export const ANSWER_GRACE_MS = 300;
@@ -89,10 +92,19 @@ function pending(ctx: Ctx): Map<string, number> {
   return (ctx.scratch.pending ??= new Map<string, number>()) as Map<string, number>;
 }
 
+/** Counts up, never resets: a decision timer of an earlier opening must not match a later one. */
+function nextDecideToken(ctx: Ctx): number {
+  const token = ((ctx.scratch.decideToken as number | undefined) ?? 0) + 1;
+  ctx.scratch.decideToken = token;
+  return token;
+}
+
 function open(ctx: Ctx): void {
   pending(ctx).clear();
   ctx.scratch.answerToken = undefined;
   ctx.scratch.deciding = false;
+  // Closed and reopened within the window: the pending decision belongs to the old opening.
+  nextDecideToken(ctx);
   ctx.play.buzzer = { status: 'open' };
   ctx.play.openedAt = ctx.now();
   resumeReveal(ctx.play, ctx.now());
@@ -261,7 +273,10 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
       pending(ctx).set(playerId, pressTime(data?.pressedAt, ctx.now(), ctx.play.openedAt));
       if (!ctx.scratch.deciding) {
         ctx.scratch.deciding = true;
-        ctx.schedule(BUZZ_WINDOW_MS, () => decide(ctx));
+        const token = nextDecideToken(ctx);
+        ctx.schedule(BUZZ_WINDOW_MS, () => {
+          if (ctx.scratch.decideToken === token) decide(ctx);
+        });
       }
     },
   },
