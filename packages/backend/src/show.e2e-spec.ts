@@ -49,7 +49,7 @@ class Client {
       this.ws.once('error', reject);
     });
     this.ws.on('message', (raw) => {
-      const msg = JSON.parse(String(raw)) as ServerMessage;
+      const msg = JSON.parse((raw as Buffer).toString('utf8')) as ServerMessage;
       if (msg.event === 'state') {
         this.state = msg.data.state;
         this.me = msg.data.me;
