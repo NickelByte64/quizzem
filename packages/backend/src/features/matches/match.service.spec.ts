@@ -1,25 +1,31 @@
-import type { DatabaseSync } from 'node:sqlite';
-import { openDatabase } from '../../core/db/sqlite.js';
-import { library } from '../../testing.js';
-import { SqliteMatchRepository } from './match.repository.js';
+import type { Knex } from 'knex';
+import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
+import { KnexMatchRepository } from './match.repository.js';
 import { MatchService, SAVE_DELAY_MS } from './match.service.js';
 import { ShowService } from './show.service.js';
 
+const booted: MatchService[] = [];
+
 /** One "process": services on a shared database. A second boot = a restart. */
-async function boot(db: DatabaseSync) {
+async function boot(db: Knex) {
   const show = new ShowService();
-  const match = new MatchService(show, library(db).shows, new SqliteMatchRepository(db));
+  const match = new MatchService(show, library(db).shows, new KnexMatchRepository(db));
+  booted.push(match);
   await match.onModuleInit();
   return { show, match };
 }
 
-describe('MatchService', () => {
-  let db: DatabaseSync;
-  beforeEach(() => {
+describe.each(DIALECTS)('MatchService (%s)', (dialect) => {
+  let db: Knex;
+  beforeEach(async () => {
     process.env.SHOW_FILE = 'data/show.json';
-    db = openDatabase(':memory:');
+    db = await testDb(dialect);
   });
-  afterEach(() => db.close());
+  afterEach(async () => {
+    // Pending saves must not outlive the test's database.
+    await Promise.all(booted.splice(0).map((m) => m.flush()));
+    await closeTestDb(db);
+  });
 
   it('imports the starter show into an empty database', async () => {
     const { show } = await boot(db);
@@ -62,8 +68,8 @@ describe('MatchService', () => {
 
     expect(show.getState().teams.every((t) => t.score === 0)).toBe(true);
     expect(show.getState().players).toHaveLength(1);
-    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get()).toEqual({ n: 2 });
-    expect(db.prepare('SELECT COUNT(*) AS n FROM matches WHERE ended_at IS NULL').get()).toEqual({ n: 1 });
+    expect(Number((await db('matches').count('* as n').first())?.n)).toBe(2);
+    expect(Number((await db('matches').whereNull('ended_at').count('* as n').first())?.n)).toBe(1);
   });
 
   it('new match with another show: players of missing teams are removed', async () => {
@@ -93,7 +99,7 @@ describe('MatchService', () => {
     expect(() => show.winGame('blue')).toThrow('The match has ended');
     await expect(match.endMatch()).rejects.toThrow('already ended');
 
-    const repo = new SqliteMatchRepository(db);
+    const repo = new KnexMatchRepository(db);
     const [ended] = await repo.listEnded();
     expect(ended.summary).toMatchObject({ title: 'Quizzem Game Night', winnerTeamId: 'red' });
     expect(ended.summary.teams.find((t) => t.id === 'red')?.score).toBe(1);

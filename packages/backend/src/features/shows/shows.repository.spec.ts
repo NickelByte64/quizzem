@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
-import { openDatabase } from '../../core/db/sqlite.js';
-import { SqliteMatchRepository } from '../matches/match.repository.js';
-import { type NewShow, SqliteShowRepository } from './shows.repository.js';
+import type { Knex } from 'knex';
+import { DIALECTS, closeTestDb, testDb } from '../../testing.js';
+import { KnexMatchRepository } from '../matches/match.repository.js';
+import { KnexShowRepository, type NewShow } from './shows.repository.js';
 
 const newShow: NewShow = {
   title: 'Night',
@@ -15,16 +15,16 @@ const newShow: NewShow = {
   ],
 };
 
-describe('SQLite repositories', () => {
-  let db: DatabaseSync;
-  let shows: SqliteShowRepository;
-  let matches: SqliteMatchRepository;
-  beforeEach(() => {
-    db = openDatabase(':memory:');
-    shows = new SqliteShowRepository(db);
-    matches = new SqliteMatchRepository(db);
+describe.each(DIALECTS)('show and match repositories (%s)', (dialect) => {
+  let db: Knex;
+  let shows: KnexShowRepository;
+  let matches: KnexMatchRepository;
+  beforeEach(async () => {
+    db = await testDb(dialect);
+    shows = new KnexShowRepository(db);
+    matches = new KnexMatchRepository(db);
   });
-  afterEach(() => db.close());
+  afterEach(() => closeTestDb(db));
 
   it('stores and reads a show in order', async () => {
     const created = await shows.create(newShow);
@@ -88,7 +88,7 @@ describe('SQLite repositories', () => {
     expect(await shows.delete(show.id)).toBe(false);
     expect(await shows.get(show.id)).toBeUndefined();
     expect(await shows.list()).toEqual([]);
-    expect(db.prepare('SELECT COUNT(*) AS n FROM matches').get()).toEqual({ n: 1 });
+    expect(Number((await db('matches').count('* as n').first())?.n)).toBe(1);
   });
 
   it('finds the latest open match and saves its state', async () => {

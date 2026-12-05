@@ -1,11 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
 import type { MediaRef, QuestionDoc, QuestionInput, QuestionListItem, QuestionQuery, QuestionType } from '@quizzem/shared';
-import { SQLITE } from '../../core/db/sqlite.js';
+import { KNEX, like, likePattern } from '../../core/db/knex.js';
 
 export type StoredQuestion = QuestionDoc & { deleted: boolean };
 
-/** Storage interface; abstract class so it doubles as the Nest DI token. Async so a Postgres version fits. */
+/** Storage interface; abstract class so it doubles as the Nest DI token. */
 export abstract class QuestionRepository {
   /** Newest first; without deleted ones. */
   abstract list(query: QuestionQuery): Promise<QuestionListItem[]>;
@@ -19,62 +19,53 @@ export abstract class QuestionRepository {
 
 type Row = Record<string, unknown>;
 
+/** SQLite or Postgres via Knex. */
 @Injectable()
-export class SqliteQuestionRepository extends QuestionRepository {
-  constructor(@Inject(SQLITE) private readonly db: DatabaseSync) {
+export class KnexQuestionRepository extends QuestionRepository {
+  constructor(@Inject(KNEX) private readonly db: Knex) {
     super();
   }
 
   async list({ q, type }: QuestionQuery): Promise<QuestionListItem[]> {
-    const where = ['deleted_at IS NULL'];
-    const params: string[] = [];
-    if (type) {
-      where.push('type = ?');
-      params.push(type);
-    }
+    const query = this.db('questions')
+      .select('id', 'type', 'prompt', 'media_json', 'updated_at')
+      .whereNull('deleted_at')
+      .orderBy('updated_at', 'desc')
+      .limit(500);
+    if (type) query.where({ type });
     if (q?.trim()) {
-      const like = `%${q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      where.push(`(prompt LIKE ? ESCAPE '\\' OR data_json LIKE ? ESCAPE '\\')`);
-      params.push(like, like);
+      const pattern = likePattern(q.trim());
+      const op = like(this.db);
+      query.where((w) => w.whereRaw(`prompt ${op} ? ESCAPE '\\'`, [pattern]).orWhereRaw(`data_json ${op} ? ESCAPE '\\'`, [pattern]));
     }
-    return this.db
-      .prepare(
-        `SELECT id, type, prompt, media_json, updated_at FROM questions WHERE ${where.join(' AND ')} ORDER BY updated_at DESC LIMIT 500`,
-      )
-      .all(...params)
-      .map((r) => ({
-        id: r.id as string,
-        type: r.type as QuestionType,
-        prompt: r.prompt as string,
-        hasMedia: !!r.media_json,
-        updatedAt: r.updated_at as number,
-      }));
+    return (await query).map((r: Row) => ({
+      id: r.id as string,
+      type: r.type as QuestionType,
+      prompt: r.prompt as string,
+      hasMedia: !!r.media_json,
+      updatedAt: Number(r.updated_at),
+    }));
   }
 
   async getMany(ids: string[]): Promise<Map<string, StoredQuestion>> {
-    const stmt = this.db.prepare('SELECT * FROM questions WHERE id = ?');
     const found = new Map<string, StoredQuestion>();
-    for (const id of new Set(ids)) {
-      const row = stmt.get(id);
-      if (row) found.set(id, toStored(row));
-    }
+    if (ids.length === 0) return found;
+    for (const row of await this.db('questions').whereIn('id', [...new Set(ids)])) found.set(row.id as string, toStored(row as Row));
     return found;
   }
 
   async save(id: string, question: QuestionInput): Promise<void> {
     const { type, prompt, media, id: _id, ...data } = question as QuestionInput & { id?: string };
     const now = Date.now();
-    this.db
-      .prepare(
-        `INSERT INTO questions (id, type, prompt, media_json, data_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET type = excluded.type, prompt = excluded.prompt, media_json = excluded.media_json,
-           data_json = excluded.data_json, updated_at = excluded.updated_at, deleted_at = NULL`,
-      )
-      .run(id, type, prompt, media ? JSON.stringify(media) : null, JSON.stringify(data), now, now);
+    const fields = { type, prompt, media_json: media ? JSON.stringify(media) : null, data_json: JSON.stringify(data), updated_at: now };
+    await this.db('questions')
+      .insert({ id, ...fields, created_at: now })
+      .onConflict('id')
+      .merge({ ...fields, deleted_at: null });
   }
 
   async delete(id: string): Promise<boolean> {
-    return this.db.prepare('UPDATE questions SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL').run(Date.now(), id).changes > 0;
+    return (await this.db('questions').where({ id }).whereNull('deleted_at').update({ deleted_at: Date.now() })) > 0;
   }
 }
 
@@ -86,7 +77,7 @@ function toStored(r: Row): StoredQuestion {
     type: r.type as QuestionType,
     prompt: r.prompt as string,
     ...(media ? { media } : {}),
-    updatedAt: r.updated_at as number,
+    updatedAt: Number(r.updated_at),
     deleted: r.deleted_at !== null,
   } as StoredQuestion;
 }

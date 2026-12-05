@@ -1,33 +1,33 @@
 import { join } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
 import { Global, Inject, Injectable, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
+import type { Knex } from 'knex';
 import { dataDir } from './data-dir.js';
-import { SQLITE, openDatabase } from './sqlite.js';
+import { KNEX, dbConfig, openDatabase } from './knex.js';
 
 /** Closes the database last (savers flush in `beforeApplicationShutdown`). */
 @Injectable()
 class DatabaseCloser implements OnApplicationShutdown {
-  constructor(@Inject(SQLITE) private readonly db: DatabaseSync) {}
+  constructor(@Inject(KNEX) private readonly db: Knex) {}
 
-  onApplicationShutdown(): void {
-    if (this.db.isOpen) this.db.close();
+  async onApplicationShutdown(): Promise<void> {
+    await this.db.destroy();
   }
 }
 
-/** The open database, for the repositories of every feature. */
+/** The database (Knex: SQLite file, or Postgres with `DATABASE_URL`), for the repositories of every feature. */
 @Global()
 @Module({
   providers: [
     {
-      provide: SQLITE,
-      useFactory: () => {
-        const path = process.env.QUIZZEM_DB ?? join(dataDir(), 'quizzem.db');
-        new Logger('Database').log(`Using ${path}`);
-        return openDatabase(path);
+      provide: KNEX,
+      useFactory: async () => {
+        const config = dbConfig(process.env.QUIZZEM_DB ?? join(dataDir(), 'quizzem.db'));
+        new Logger('Database').log('postgres' in config ? 'Using Postgres (DATABASE_URL)' : `Using ${config.sqlite}`);
+        return openDatabase(config);
       },
     },
     DatabaseCloser,
   ],
-  exports: [SQLITE],
+  exports: [KNEX],
 })
 export class DbModule {}

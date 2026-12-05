@@ -1,33 +1,32 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Knex } from 'knex';
 import { strToU8, unzipSync, zipSync } from 'fflate';
-import { openDatabase } from '../../core/db/sqlite.js';
 import { DiskMediaStore } from '../../core/media/media-store.js';
-import { library } from '../../testing.js';
-import { SqliteMediaRepository } from '../media/media.repository.js';
+import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
+import { KnexMediaRepository } from '../media/media.repository.js';
 import { MediaService } from '../media/media.service.js';
 import type { ShowsService } from '../shows/shows.service.js';
 import { ShowArchiveService, mediaRefs, remapMedia } from './show-archive.js';
 
-describe('show archive', () => {
-  let db: DatabaseSync;
+describe.each(DIALECTS)('show archive (%s)', (dialect) => {
+  let db: Knex;
   let dir: string;
   let shows: ShowsService;
   let media: MediaService;
   let archive: ShowArchiveService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), 'quizzem-'));
     process.env.QUIZZEM_DATA_DIR = dir;
-    db = openDatabase(':memory:');
+    db = await testDb(dialect);
     shows = library(db).shows;
-    media = new MediaService(new DiskMediaStore(), new SqliteMediaRepository(db));
+    media = new MediaService(new DiskMediaStore(), new KnexMediaRepository(db));
     archive = new ShowArchiveService(shows, media);
   });
-  afterEach(() => {
-    db.close();
+  afterEach(async () => {
+    await closeTestDb(db);
     rmSync(dir, { recursive: true, force: true });
     delete process.env.QUIZZEM_DATA_DIR;
   });

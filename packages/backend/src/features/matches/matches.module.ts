@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ShowsModule } from '../shows/shows.module.js';
 import { HistoryController } from './history.controller.js';
-import { MatchRepository, SqliteMatchRepository } from './match.repository.js';
+import { MatchRepository, KnexMatchRepository } from './match.repository.js';
 import { MatchService } from './match.service.js';
 import { ShowGateway } from './show.gateway.js';
 import { ShowService } from './show.service.js';
@@ -10,6 +10,6 @@ import { ShowService } from './show.service.js';
 @Module({
   imports: [ShowsModule],
   controllers: [HistoryController],
-  providers: [{ provide: MatchRepository, useClass: SqliteMatchRepository }, ShowService, MatchService, ShowGateway],
+  providers: [{ provide: MatchRepository, useClass: KnexMatchRepository }, ShowService, MatchService, ShowGateway],
 })
 export class MatchesModule {}

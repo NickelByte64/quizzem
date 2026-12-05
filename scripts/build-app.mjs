@@ -41,6 +41,17 @@ await build({
     '@nestjs/platform-socket.io',
     '@fastify/*',
     'class-transformer/storage',
+    // Knex loads a driver only for the client in use: SQLite runs on node:sqlite, Postgres on pg.
+    'better-sqlite3',
+    'sqlite3',
+    'mysql',
+    'mysql2',
+    'oracledb',
+    'tedious',
+    'pg-native',
+    'pg-query-stream',
+    'mariadb',
+    'mariadb/*',
   ],
 });
 

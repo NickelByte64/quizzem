@@ -1,15 +1,14 @@
-import type { DatabaseSync } from 'node:sqlite';
-import { openDatabase } from '../../core/db/sqlite.js';
-import { library } from '../../testing.js';
+import type { Knex } from 'knex';
+import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
 
-describe('QuestionsService', () => {
-  let db: DatabaseSync;
+describe.each(DIALECTS)('QuestionsService (%s)', (dialect) => {
+  let db: Knex;
   let lib: ReturnType<typeof library>;
-  beforeEach(() => {
-    db = openDatabase(':memory:');
+  beforeEach(async () => {
+    db = await testDb(dialect);
     lib = library(db);
   });
-  afterEach(() => db.close());
+  afterEach(() => closeTestDb(db));
 
   it('CRUD, search and filter', async () => {
     const q = await lib.questions.create({ type: 'estimate', prompt: 'How tall is 50% of it?', answer: 330, unit: 'm' });

@@ -34,6 +34,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
 - [x] **07 Polish** – animations, sounds, robust reconnect, presenter remote → [07-polish.md](07-polish.md)
 - [x] **08 Ship** – backend serves frontend, one-file app per OS → [08-ship.md](08-ship.md)
 - [x] **09 Architecture** – core + feature modules, Zod schemas, question bank, tasks → [09-architecture.md](09-architecture.md)
-- [ ] **10 Web app** (optional) – rooms, accounts, Postgres, S3 → [10-web-app.md](10-web-app.md)
+- [x] **10 Knex** – one schema + migrations for SQLite (app) and Postgres (web) → [10-knex.md](10-knex.md)
+- [ ] **11 Web app** (optional) – rooms, accounts, Postgres, S3 → [11-web-app.md](11-web-app.md)
 
 Order: 03 → 04 → 05 (each needs the one before). 06 fits anywhere after 02.

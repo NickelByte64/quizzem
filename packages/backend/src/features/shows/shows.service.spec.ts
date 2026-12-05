@@ -1,8 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { Knex } from 'knex';
 import type { BuzzerConfig, PhysicalConfig, ShowDoc } from '@quizzem/shared';
-import { openDatabase } from '../../core/db/sqlite.js';
 import { AppError } from '../../core/errors/app-error.js';
-import { library } from '../../testing.js';
+import { DIALECTS, closeTestDb, library, testDb } from '../../testing.js';
 import { blankShow } from './shows.service.js';
 
 const valid = {
@@ -20,14 +19,14 @@ const valid = {
 
 const questionsOf = (show: ShowDoc, game = 0) => (show.games[game].config as BuzzerConfig).questions;
 
-describe('ShowsService', () => {
-  let db: DatabaseSync;
+describe.each(DIALECTS)('ShowsService (%s)', (dialect) => {
+  let db: Knex;
   let lib: ReturnType<typeof library>;
-  beforeEach(() => {
-    db = openDatabase(':memory:');
+  beforeEach(async () => {
+    db = await testDb(dialect);
     lib = library(db);
   });
-  afterEach(() => db.close());
+  afterEach(() => closeTestDb(db));
 
   it('trims, fills defaults and makes team ids unique', async () => {
     const show = await lib.shows.create(valid);
@@ -60,7 +59,7 @@ describe('ShowsService', () => {
     expect(await lib.questions.list({})).toHaveLength(2);
 
     // The stored game only holds ids.
-    const stored = db.prepare('SELECT config_json FROM games WHERE show_id = ? ORDER BY position').all(show.id);
+    const stored = await db('games').select('config_json').where({ show_id: show.id }).orderBy('position');
     expect(JSON.parse(stored[0].config_json as string)).toEqual({ questionIds: [q.id], winRule: expect.any(Object) });
   });
 
