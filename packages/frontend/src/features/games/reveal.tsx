@@ -9,7 +9,7 @@ import { revealShown } from "@/features/games/reveal-helpers";
 
 /** The picture, revealed over time (screen). */
 export function RevealPicture({ media, reveal, serverNow }: { media: MediaRef; reveal: RevealView; serverNow: () => number }) {
-  const now = useServerNow(serverNow, 100);
+  const now = useServerNow(serverNow, reveal.done ? null : 100);
   const shown = revealShown(reveal, now);
   const hidden = 1 - shown;
   if (reveal.kind === "pixelate") return <PixelatedImage src={mediaUrl(media)} shown={shown} />;
@@ -29,6 +29,9 @@ export function RevealPicture({ media, reveal, serverNow }: { media: MediaRef; r
   );
 }
 
+/** Wide enough for a TV; a bigger canvas only costs time on every redraw (10 per second). */
+const MAX_CANVAS_SIDE = 1280;
+
 /** Coarse blocks that get finer: draws the picture small, then scales it up without smoothing. */
 function PixelatedImage({ src, shown }: { src: string; shown: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -41,12 +44,13 @@ function PixelatedImage({ src, shown }: { src: string; shown: number }) {
   }, [src]);
 
   // From ~8 blocks across to full detail; squared so it stays blocky for a while.
-  const blocks = Math.round(8 + (image?.naturalWidth ?? 800) * shown * shown);
+  const blocks = Math.round(8 + Math.min(image?.naturalWidth ?? 800, MAX_CANVAS_SIDE) * shown * shown);
   useEffect(() => {
     const el = canvas.current;
     if (!el || !image) return;
-    el.width = image.naturalWidth;
-    el.height = image.naturalHeight;
+    const scale = Math.min(1, MAX_CANVAS_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    el.width = Math.round(image.naturalWidth * scale);
+    el.height = Math.round(image.naturalHeight * scale);
     const ctx = el.getContext("2d");
     if (!ctx) return;
     const w = Math.min(image.naturalWidth, blocks);
@@ -72,6 +76,10 @@ export function ReverseAudio({ media, playback }: { media: MediaRef; playback: P
   const offset = useRef(0);
   const startedAt = useRef(0);
 
+  // The media id that could not be decoded (an old browser, a broken file).
+  const [failedId, setFailedId] = useState<string>();
+  const failed = failedId === media.id;
+
   useEffect(() => {
     let cancelled = false;
     const audio = (ctx.current ??= new AudioContext());
@@ -81,11 +89,21 @@ export function ReverseAudio({ media, playback }: { media: MediaRef; playback: P
       .then((decoded) => {
         for (let c = 0; c < decoded.numberOfChannels; c++) decoded.getChannelData(c).reverse();
         if (!cancelled) setBuffer(decoded);
-      });
+      })
+      .catch(() => !cancelled && setFailedId(media.id));
     return () => {
       cancelled = true;
     };
   }, [media]);
+
+  // Browsers allow only a few audio contexts per page: close it when the question is done.
+  useEffect(
+    () => () => {
+      void ctx.current?.close().catch(() => undefined);
+      ctx.current = undefined;
+    },
+    [],
+  );
 
   useEffect(() => {
     offset.current = 0;
@@ -118,7 +136,7 @@ export function ReverseAudio({ media, playback }: { media: MediaRef; playback: P
   return (
     <div className="relative flex flex-col items-center">
       <span className={cn("text-8xl", playback.playing && "animate-pulse")}>🔊</span>
-      <span className="text-xl opacity-70">{buffer ? "Played backwards" : "Loading…"}</span>
+      <span className="text-xl opacity-70">{buffer ? "Played backwards" : failed ? "This audio can't be played here." : "Loading…"}</span>
       {blocked && (
         <button
           type="button"

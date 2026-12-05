@@ -273,13 +273,21 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - Move both into `common.tsx`.
 - **As built:** one `roundResultText` in `helpers.ts` (used by answers, order, matching and map), and `ArrangeHost` / `ArrangeScreen` in `common.tsx` for the order and matching games (each passes its own solution, item board and score text). Also `buttonVariants` moved to `button-variants.ts`, so the frontend lint has no warnings left.
 
-### C5. Performance details – S each
+### C5. Performance details – S each ✅
 - **Bundle:** one 486 KB chunk (149 KB gzipped), served without compression, so phones also load the editor. Fix: gzip/brotli, and `lazy()` for the `/host/*` editor pages.
 - **Pixelate reveal:** its canvas is the image's full size and is redrawn every 100 ms (`reveal.tsx:44-60`). Fix: cap it at about 1280 px.
 - **Reversed audio:** opens a new `AudioContext` per question and never closes it, and has no `.catch` (`reveal.tsx:75-88`).
 - **Countdown timers on phones:** they tick even with no deadline (`helpers.ts:21`, `buzzer.tsx:34`, `common.tsx:27`).
 - **SQLite:** add `PRAGMA synchronous = NORMAL` (safe with WAL). The WAL file itself is fine: it is limited to about 4 MB and cleaned up on shutdown.
 - **Show import/export:** blocks the server for seconds with big files (`show-archive.ts`). Don't do it during a show, or switch to async.
+- **As built:**
+  - The app serves its pages brotli- or gzip-compressed (Node's own zlib; hashed assets are compressed once and kept). Measured: the main script 225 KB → 60 KB (brotli) / 70 KB (gzip).
+  - Every page is its own chunk (`lazy()` in `App.tsx`): phones no longer load the editor.
+  - Pixelate reveal: canvas at most 1280 px.
+  - Reversed audio: the `AudioContext` is closed when the question ends, and a file that can't be decoded says so instead of "Loading…" forever.
+  - `useServerNow(…, null)` stops ticking: countdowns without a deadline, a finished reveal, the "worth n points" line outside a running reveal, and a physical game without a timer.
+  - SQLite: `PRAGMA synchronous = NORMAL`.
+  - Show export/import zip and unzip in 1 MB pieces with a pause for the server in between (fflate's streaming API); a test checks that the event loop keeps turning during a 3.5 MB round trip.
 
 ### C6. More security hardening (small for the LAN case) – S
 - **Origin/Host check:** the WebSocket accepts any origin and any Host header (`show.gateway.ts:24`). A web page open on the host laptop could connect to `ws://localhost`. Fix: `verifyClient` with an allowlist of localhost and the LAN IPs.

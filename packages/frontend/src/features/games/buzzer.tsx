@@ -31,9 +31,10 @@ function stolenBy(props: GameProps<BuzzView>): string | undefined {
 
 /** Gradual reveal: "worth 3 points" while it runs (early points on). */
 function Worth({ props, big }: { props: GameProps<BuzzView>; big?: boolean }) {
-  const now = useServerNow(props.serverNow, 250);
   const reveal = props.view.question?.reveal;
-  if (!reveal || reveal.done || reveal.earlyPoints <= 1 || props.view.phase !== "asking") return null;
+  const running = !!reveal && !reveal.done && reveal.earlyPoints > 1 && props.view.phase === "asking";
+  const now = useServerNow(props.serverNow, running ? 250 : null);
+  if (!reveal || !running) return null;
   const n = revealWorth(reveal, now);
   return (
     <p className={cn("font-semibold", big ? "text-3xl" : "text-lg")}>

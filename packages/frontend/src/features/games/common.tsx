@@ -25,7 +25,7 @@ export interface GameProps<V extends GameView = GameView> {
 }
 
 export function Countdown({ deadline, serverNow, big }: { deadline?: number; serverNow: () => number; big?: boolean }) {
-  const now = useServerNow(serverNow);
+  const now = useServerNow(serverNow, deadline ? 200 : null);
   if (!deadline) return null;
   const left = Math.max(0, Math.ceil((deadline - now) / 1000));
   return (

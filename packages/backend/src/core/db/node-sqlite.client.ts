@@ -26,6 +26,8 @@ export class NodeSqliteClient extends (ClientBetterSQLite3 as new (config: unkno
     db.exec('PRAGMA foreign_keys = ON');
     // Crash-safe and lets reads run during writes.
     if (filename !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+    // With WAL still safe against corruption; a power cut can lose only the last moment's writes. Fewer disk syncs.
+    db.exec('PRAGMA synchronous = NORMAL');
     return db;
   }
 

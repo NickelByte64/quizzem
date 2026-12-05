@@ -22,16 +22,19 @@ export function roundResultText({ view, state, me }: { view: RoundsView; state: 
 }
 
 /**
- * Server time, refreshed every `ms`. Kept in state: the React Compiler memoizes `serverNow()` calls in render,
- * so a component that only re-renders on a timer would otherwise show a stale time.
+ * Server time, refreshed every `ms` (`null`: not now, e.g. no deadline; saves re-renders on phones). Kept in state:
+ * the React Compiler memoizes `serverNow()` calls in render, so a component that only re-renders on a timer would
+ * otherwise show a stale time.
  */
-export function useServerNow(serverNow: () => number, ms = 200): number {
+export function useServerNow(serverNow: () => number, ms: number | null = 200): number {
   const latest = useRef(serverNow);
   useEffect(() => {
     latest.current = serverNow;
   });
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
+    if (ms === null) return;
+    setNow(latest.current());
     const id = window.setInterval(() => setNow(latest.current()), ms);
     return () => window.clearInterval(id);
   }, [ms]);

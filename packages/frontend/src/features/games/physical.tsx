@@ -11,7 +11,7 @@ function timerMs(view: PhysicalView, now: number): number {
 }
 
 function Clock({ view, serverNow, big }: { view: PhysicalView; serverNow: () => number; big?: boolean }) {
-  const now = useServerNow(serverNow, 100);
+  const now = useServerNow(serverNow, view.timer.mode === "none" ? null : 100);
   if (view.timer.mode === "none") return null;
   const ms = timerMs(view, now);
   const m = Math.floor(ms / 60_000);

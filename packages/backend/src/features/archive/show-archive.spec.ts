@@ -73,6 +73,29 @@ describe.each(DIALECTS)('show archive (%s)', (dialect) => {
     expect((await media.get(ref.id))?.showId).toBe(copy.id);
   });
 
+  it('big media go through in pieces, and the server keeps running meanwhile', async () => {
+    const big = Buffer.alloc(3.5 * 1024 * 1024, 7);
+    const clip = await media.upload([big], 'video/mp4', 'clip.mp4');
+    const show = await shows.create({
+      title: 'Big',
+      teams: [{ id: 'red', name: 'Red', color: '#ff0000' }],
+      games: [{ title: 'G', type: 'buzzer', config: { questions: [{ prompt: 'Q', answer: 'A', media: { id: clip.id, kind: 'video' } }] } }],
+    });
+    let ticks = 0;
+    let running = true;
+    const tick = () => {
+      ticks++;
+      if (running) setImmediate(tick);
+    };
+    setImmediate(tick);
+    const { data } = await archive.export(show.id);
+    const copy = await archive.import(data);
+    running = false;
+    expect(ticks).toBeGreaterThan(4);
+    const [ref] = mediaRefs(copy.games);
+    expect(Buffer.from(await media.store.read((await media.get(ref.id))!.file)).equals(big)).toBe(true);
+  });
+
   it('questions and tasks get new ids on import; v1 physical configs still load', async () => {
     const { show } = await showWithImage();
     const copy = await archive.import((await archive.export(show.id)).data);

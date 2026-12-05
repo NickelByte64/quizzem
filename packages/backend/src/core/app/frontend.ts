@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 import { isSea, seaAsset } from './runtime.js';
@@ -16,6 +17,34 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+/** Worth compressing (fonts and pictures already are). */
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
+
+/**
+ * The best encoding the browser accepts. Phones on the Wi-Fi load ~150 KB instead of ~500 KB of JavaScript.
+ * Content-hashed assets are compressed once and kept (brotli at full strength); index.html is small and done each time.
+ */
+const compressed = new Map<string, Buffer>();
+function encode(req: Request, file: File): { data: Buffer; encoding?: 'br' | 'gzip' } {
+  const data = file.data();
+  if (!COMPRESSIBLE.has(extname(file.path)) || data.length < 1024) return { data };
+  const accepts = req.header('accept-encoding') ?? '';
+  const offered = accepts.split(',').map((e) => e.split(';')[0].trim());
+  const encoding = offered.includes('br') ? 'br' : offered.includes('gzip') ? 'gzip' : undefined;
+  if (!encoding) return { data };
+  const immutable = file.path.startsWith('/assets/');
+  const key = `${encoding}:${file.path}`;
+  let out = immutable ? compressed.get(key) : undefined;
+  if (!out) {
+    out =
+      encoding === 'br'
+        ? brotliCompressSync(data, { params: { [constants.BROTLI_PARAM_QUALITY]: immutable ? 11 : 5, [constants.BROTLI_PARAM_SIZE_HINT]: data.length } })
+        : gzipSync(data, { level: 9 });
+    if (immutable) compressed.set(key, out);
+  }
+  return { data: out, encoding };
+}
 
 /** Paths the backend answers itself. */
 const BACKEND = /^\/(api|media|ws)(\/|$)/;
@@ -34,7 +63,10 @@ export function serveFrontend(app: NestExpressApplication): string | undefined {
     res.type(TYPES[extname(file.path)] ?? 'application/octet-stream');
     // Vite puts a content hash in asset names: cache them forever, index.html never.
     res.setHeader('Cache-Control', file.path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
-    res.send(file.data());
+    const { data, encoding } = encode(req, file);
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (encoding) res.setHeader('Content-Encoding', encoding);
+    res.send(data);
   });
   return isSea() ? 'embedded' : (process.env.QUIZZEM_WEB_DIR ?? 'frontend/dist');
 }

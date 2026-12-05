@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException, PayloadTooLargeException } from '@nestjs/common';
 import type { Category, MediaRef, ShowDoc } from '@quizzem/shared';
-import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
+import { strFromU8, strToU8, Unzip, UnzipInflate, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
 import { CategoriesService } from '../categories/categories.service.js';
 import { MAX_MEDIA_BYTES, MediaService, mediaKind, toRef } from '../media/media.service.js';
 import { ShowsService } from '../shows/shows.service.js';
@@ -15,6 +15,12 @@ export const ARCHIVE_VERSION = 3;
 export const MAX_ARCHIVE_BYTES = 500 * 1024 * 1024;
 const MAX_UNPACKED_BYTES = 1024 * 1024 * 1024;
 const MEDIA_FILE = /^media\/[0-9a-f]{64}\.[a-z0-9]{1,8}$/;
+/**
+ * Zipping and unzipping run in pieces of this size, with a pause for the server in between: a show with a few
+ * hundred MB of media would otherwise hold up the running match (timers, buzzers) for seconds.
+ */
+const PIECE_BYTES = 1024 * 1024;
+const breathe = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /** `show.json` in a `.zip`. Media files sit next to it as `media/<sha256>.<ext>`. */
 interface ArchiveJson {
@@ -40,14 +46,16 @@ export class ShowArchiveService {
   async export(showId: string): Promise<{ filename: string; data: Uint8Array }> {
     const show = await this.shows.get(showId);
     if (!show) throw new NotFoundException('Show not found.');
-    const zip: Zippable = {};
+    const zip = new ZipWriter();
     const media: ArchiveJson['media'] = {};
+    const written = new Set<string>();
     for (const ref of mediaRefs(show.games)) {
       const m = await this.media.get(ref.id);
       if (!m || media[m.id]) continue;
       const file = `media/${m.file}`;
-      // Images/audio/video are compressed already.
-      zip[file] ??= [await this.media.store.read(m.file), { level: 0 }];
+      // Images/audio/video are compressed already: stored as they are.
+      if (!written.has(file)) await zip.add(file, await this.media.store.read(m.file), false);
+      written.add(file);
       media[m.id] = { file, mime: m.mime, ...(m.name ? { name: m.name } : {}) };
     }
     const json: ArchiveJson = {
@@ -59,13 +67,13 @@ export class ShowArchiveService {
       categories: await this.categories.resolve(usedCategories(show.games)),
       media,
     };
-    zip['show.json'] = strToU8(JSON.stringify(json, null, 2));
-    return { filename: `${fileName(show.title)}.zip`, data: zipSync(zip) };
+    await zip.add('show.json', strToU8(JSON.stringify(json, null, 2)), true);
+    return { filename: `${fileName(show.title)}.zip`, data: zip.finish() };
   }
 
   /** Always creates a new show (new ids). Media with the same content is stored once. */
   async import(data: Uint8Array): Promise<ShowDoc> {
-    const files = unpack(data);
+    const files = await unpack(data);
     const json = parseJson(files['show.json']);
 
     // New media rows; old id → new ref. Unknown or broken references are dropped.
@@ -88,24 +96,83 @@ export class ShowArchiveService {
   }
 }
 
-function unpack(data: Uint8Array): Record<string, Uint8Array> {
-  let total = 0;
-  try {
-    return unzipSync(data, {
-      // Only read what we use; never trust paths for anything but this lookup (no writes by name).
-      filter: (f) => {
-        if (f.name !== 'show.json' && !MEDIA_FILE.test(f.name)) return false;
-        total += f.originalSize;
-        if (f.originalSize > MAX_MEDIA_BYTES || total > MAX_UNPACKED_BYTES) {
-          throw new PayloadTooLargeException('The show file is too big.');
-        }
-        return true;
-      },
-    });
-  } catch (err) {
-    if (err instanceof PayloadTooLargeException) throw err;
-    throw new BadRequestException('Not a valid show file (.zip).');
+/** A zip built piece by piece (see PIECE_BYTES). */
+class ZipWriter {
+  private readonly chunks: Uint8Array[] = [];
+  private error: Error | null = null;
+  private readonly zip = new Zip((err, chunk) => {
+    if (err) this.error = err;
+    else this.chunks.push(chunk);
+  });
+
+  async add(name: string, data: Uint8Array, compress: boolean): Promise<void> {
+    const entry = compress ? new ZipDeflate(name, { level: 6 }) : new ZipPassThrough(name);
+    this.zip.add(entry);
+    if (!data.length) entry.push(data, true);
+    for (let at = 0; at < data.length; at += PIECE_BYTES) {
+      entry.push(data.subarray(at, at + PIECE_BYTES), at + PIECE_BYTES >= data.length);
+      await breathe();
+    }
+    if (this.error) throw this.error;
   }
+
+  finish(): Uint8Array {
+    this.zip.end();
+    if (this.error) throw this.error;
+    return concat(this.chunks);
+  }
+}
+
+function concat(chunks: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
+/** The files we use from an uploaded zip, unpacked piece by piece. */
+async function unpack(data: Uint8Array): Promise<Record<string, Uint8Array>> {
+  // The streaming reader skips anything it doesn't recognize, so check that this is a zip at all ("PK", then 3 4 or 5 6).
+  const zipStart = data[0] === 0x50 && data[1] === 0x4b && ((data[2] === 3 && data[3] === 4) || (data[2] === 5 && data[3] === 6));
+  if (!zipStart) throw new BadRequestException('Not a valid show file (.zip).');
+  const files: Record<string, Uint8Array> = {};
+  let total = 0;
+  let failure: unknown;
+  const fail = (err: unknown) => (failure ??= err);
+  const unzip = new Unzip((file) => {
+    // Only read what we use; never trust paths for anything but this lookup (no writes by name).
+    if (file.name !== 'show.json' && !MEDIA_FILE.test(file.name)) return;
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    file.ondata = (err, chunk, final) => {
+      if (err) return fail(err);
+      size += chunk.length;
+      total += chunk.length;
+      if (size > MAX_MEDIA_BYTES || total > MAX_UNPACKED_BYTES) {
+        file.terminate();
+        return fail(new PayloadTooLargeException('The show file is too big.'));
+      }
+      parts.push(chunk);
+      if (final) files[file.name] = concat(parts);
+    };
+    file.start();
+  });
+  unzip.register(UnzipInflate);
+  try {
+    for (let at = 0; at < data.length && !failure; at += PIECE_BYTES) {
+      unzip.push(data.subarray(at, at + PIECE_BYTES), at + PIECE_BYTES >= data.length);
+      await breathe();
+    }
+    if (!data.length) unzip.push(data, true);
+  } catch (err) {
+    fail(err);
+  }
+  if (failure instanceof PayloadTooLargeException) throw failure;
+  if (failure) throw new BadRequestException('Not a valid show file (.zip).');
+  return files;
 }
 
 function parseJson(file: Uint8Array | undefined): Partial<ArchiveJson> {

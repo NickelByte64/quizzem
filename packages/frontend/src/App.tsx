@@ -1,16 +1,30 @@
-import type { JSX } from "react";
-import { CategoriesView } from "@/features/categories/CategoriesView";
-import { HistoryView } from "@/features/history/HistoryView";
-import { QuestionsView } from "@/features/questions/QuestionsView";
-import { ShowEditorView } from "@/features/shows/ShowEditor";
-import { ShowsView } from "@/features/shows/ShowsView";
-import { TasksView } from "@/features/tasks/TasksView";
-import { HostView } from "@/views/HostView";
-import { PlayView } from "@/views/PlayView";
-import { ScreenView } from "@/views/ScreenView";
+import { lazy, Suspense, type JSX } from "react";
+
+/**
+ * Each page is its own chunk: a phone loads the player page, not the editor (the shared parts, React and the
+ * game components, come along once).
+ */
+const named = <K extends string>(load: () => Promise<Record<K, () => JSX.Element>>, name: K) => lazy(() => load().then((m) => ({ default: m[name] })));
+const CategoriesView = named(() => import("@/features/categories/CategoriesView"), "CategoriesView");
+const HistoryView = named(() => import("@/features/history/HistoryView"), "HistoryView");
+const QuestionsView = named(() => import("@/features/questions/QuestionsView"), "QuestionsView");
+const ShowEditorView = lazy(() => import("@/features/shows/ShowEditor").then((m) => ({ default: m.ShowEditorView })));
+const ShowsView = named(() => import("@/features/shows/ShowsView"), "ShowsView");
+const TasksView = named(() => import("@/features/tasks/TasksView"), "TasksView");
+const HostView = named(() => import("@/views/HostView"), "HostView");
+const PlayView = named(() => import("@/views/PlayView"), "PlayView");
+const ScreenView = named(() => import("@/views/ScreenView"), "ScreenView");
 
 /** Tiny path switch. Pages: live views (`views/`) and the host's library (`features/`). */
 export function App(): JSX.Element {
+  return (
+    <Suspense fallback={<main className="min-h-dvh" />}>
+      <Page />
+    </Suspense>
+  );
+}
+
+function Page(): JSX.Element {
   const editing = /^\/host\/shows\/([\w-]+)$/.exec(location.pathname);
   if (editing) return <ShowEditorView id={editing[1]} />;
   switch (location.pathname) {
