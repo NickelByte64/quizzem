@@ -38,7 +38,8 @@ pnpm check         # all of the below
 pnpm typecheck
 pnpm lint
 pnpm format        # or format:check
-pnpm test          # backend tests, on SQLite and Postgres (PGlite, in-process)
+pnpm test          # backend (SQLite and Postgres via in-process PGlite) and frontend unit tests
+pnpm test:e2e      # builds the backend, starts it, and plays a short show over WebSocket
 ```
 
 CI (`.github/workflows/ci.yml`) runs the same on pushes to main and on pull requests.

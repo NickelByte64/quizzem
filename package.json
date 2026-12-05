@@ -7,6 +7,7 @@
     "typecheck": "pnpm --filter @quizzem/shared build && pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @quizzem/shared build && pnpm --filter backend test:e2e",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\"",
     "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\"",

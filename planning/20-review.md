@@ -257,10 +257,13 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - `.github/workflows/ci.yml`: on pushes to main and on pull requests, install, typecheck, lint, format check, test and build (Postgres tests use the in-process PGlite, so no database service). `packageManager` pins pnpm.
   - Not done: release builds per OS (still "Open" in `08-ship.md`).
 
-### C2. Tests – M
+### C2. Tests – M ✅
 - Frontend and shared have no tests.
 - The e2e config (`vitest.config.e2e.ts`) exists, but there are no e2e tests.
 - Missing: one e2e test that starts the app, connects host, screen and two phones over WebSocket, and plays a short show to the end. It would also cover the PIN, join and reconnect.
+- **As built:**
+  - `backend/src/show.e2e-spec.ts` (`pnpm test:e2e`): builds and starts the real backend on a free port with a temporary data folder, makes a show over REST (PIN checked), then a host, a screen and two phones play it over WebSocket: wrong PIN refused, joining, buzzer (question hidden from the screen until the round starts, no answer on phones), a phone dropping and taking back its seat with its secret, multiple choice answers and reveal, game wins, end of match with the final scores. Runs in about 2 s; in CI after the build.
+  - Frontend: Vitest for the pure helpers (`pnpm test` in `packages/frontend`): text colors, reveal timing and points, answer counts and joker points. Shared has no tests of its own; its schemas and messages are tested through the backend.
 
 ### C3. READMEs – S ✅
 - `packages/backend/README.md` and `packages/frontend/README.md` are still the Nest and Vite templates, and there is no root README.
