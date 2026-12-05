@@ -49,7 +49,7 @@ Game-night manager à la _Schlag den Raab_: N players/teams, game _n_ = _n_ poin
   - [x] A2 Phone screens going dark
   - [x] A3 Timer errors must not stop the server
   - [x] A4 Host undo and confirmations
-  - [ ] A5 Host PIN brute force
+  - [x] A5 Host PIN brute force
   - [ ] A6 Single app instance
   - [ ] A7 Readable from the sofa
 - [ ] **XX Web app** (later) – rooms, accounts, Postgres, S3 → [XX-web-app.md](XX-web-app.md)

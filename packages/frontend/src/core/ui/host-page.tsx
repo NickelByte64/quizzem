@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from "react";
-import type { ApiError } from "@/core/api/api";
+import { type ApiError, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
 import { cn } from "@/core/ui/utils";
 import { PinForm } from "./pin-form";
@@ -14,10 +14,11 @@ const LINKS: [string, string][] = [
 
 /** Frame of the host's library pages: title, navigation, PIN form on 401, error line. */
 export function HostPage(props: { title: string; error?: ApiError; onPin: () => void; children: ReactNode }): JSX.Element {
-  if (props.error?.status === 401) {
+  if (needsPin(props.error)) {
     return (
       <main className="flex min-h-dvh p-4">
         <PinForm
+          message={pinMessage(props.error)}
           onSubmit={(pin) => {
             setHostPin(pin);
             props.onPin();

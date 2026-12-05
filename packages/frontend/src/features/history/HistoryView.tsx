@@ -5,7 +5,7 @@ import { PinForm } from "@/core/ui/pin-form";
 import { Button } from "@/core/ui/button";
 import { GAME_UI } from "@/features/games/registry";
 import { cn } from "@/core/ui/utils";
-import { api, ApiError } from "@/core/api/api";
+import { api, ApiError, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -27,10 +27,11 @@ export function HistoryView(): JSX.Element {
     );
   }, [reload]);
 
-  if (error?.status === 401) {
+  if (needsPin(error)) {
     return (
       <main className="flex min-h-dvh p-4">
         <PinForm
+          message={pinMessage(error)}
           onSubmit={(pin) => {
             setHostPin(pin);
             setReload((n) => n + 1);

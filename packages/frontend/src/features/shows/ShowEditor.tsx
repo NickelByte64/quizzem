@@ -4,7 +4,7 @@ import { LibraryNav } from "@/core/ui/host-page";
 import { PinForm } from "@/core/ui/pin-form";
 import { Button } from "@/core/ui/button";
 import { GAME_UI } from "@/features/games/registry";
-import { api, ApiError } from "@/core/api/api";
+import { api, ApiError, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
 import { cn } from "@/core/ui/utils";
 import { ConfigForm } from "@/features/shows/config-forms";
@@ -48,10 +48,11 @@ export function ShowEditorView({ id }: { id: string }): JSX.Element {
     );
   }, [id, reload]);
 
-  if (error?.status === 401) {
+  if (needsPin(error)) {
     return (
       <main className="flex min-h-dvh p-4">
         <PinForm
+          message={pinMessage(error)}
           onSubmit={(pin) => {
             setHostPin(pin);
             setReload((n) => n + 1);

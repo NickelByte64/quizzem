@@ -85,7 +85,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Removing a team or a game in the editor asks first, naming it.
   - 1 test (with a double joker). 128 backend tests pass. Undo and both editor confirmations tried in the browser.
 
-### A5. Brute-forcing the host PIN (security) – S
+### A5. Brute-forcing the host PIN (security) – S ✅
 - **Where:**
   - `backend/src/core/auth/host-pin.ts:29`: 4 digits (9000 values), never changed.
   - The checks in `show.gateway.ts:69` and `host-pin.guard.ts:10` have no attempt limit.
@@ -94,6 +94,16 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - A delay after each wrong PIN, and a lockout per IP after about 10 failures.
   - Use 6 characters.
   - Optionally, a new PIN on every start, or a "change PIN" option and a logout.
+- **As built:**
+  - `core/auth/pin-attempts.ts` checks every host PIN, for REST (`HostPinGuard`) and WebSocket (`hello`), by the socket's remote address (headers could be faked).
+    - After 5 different wrong PINs the address is locked out for 30 s, then twice as long with each further wrong PIN, up to 15 min. While locked, even the right PIN is refused; the right PIN afterwards clears everything.
+    - The same wrong PIN again (a stale saved one, sent with every request) counts only once, so a host with an old saved PIN doesn't lock themselves out.
+    - PINs are compared in constant time (SHA-256 plus `timingSafeEqual`).
+  - REST answers 429 while locked out. The host pages then show the PIN form with "Too many wrong PINs. Try again in N s." The live host page shows the same message as a toast.
+  - New installs get a 6-digit PIN. Existing ones keep theirs: with the lockout, even 4 digits can't be guessed in an evening.
+  - Behind the Vite dev proxy all clients share one address; the packaged app sees each device.
+  - 4 tests. 132 backend tests pass. Tried against the running backend over REST, WebSocket and the host pages.
+  - Not done: "change PIN" and logout (optional, see C6).
 
 ### A6. Second app instance on the same data (stability) – S
 - **Where:** `backend/src/main.ts:34,39-49`. If port 3000 is busy, the app quietly takes 3001. Both instances restore the same match and overwrite each other's saves.

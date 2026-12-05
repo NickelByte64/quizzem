@@ -3,7 +3,7 @@ import { useEffect, useState, type JSX } from "react";
 import { LibraryNav } from "@/core/ui/host-page";
 import { PinForm } from "@/core/ui/pin-form";
 import { Button, buttonVariants } from "@/core/ui/button";
-import { api, ApiError, downloadFile, uploadFile } from "@/core/api/api";
+import { api, ApiError, downloadFile, uploadFile, needsPin, pinMessage } from "@/core/api/api";
 import { setHostPin } from "@/core/api/host-pin";
 
 /** `/host/shows`: the show library. */
@@ -31,10 +31,11 @@ export function ShowsView(): JSX.Element {
     }
   }
 
-  if (error?.status === 401) {
+  if (needsPin(error)) {
     return (
       <main className="flex min-h-dvh p-4">
         <PinForm
+          message={pinMessage(error)}
           onSubmit={(pin) => {
             setHostPin(pin);
             setReload((n) => n + 1);

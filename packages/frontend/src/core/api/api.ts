@@ -1,6 +1,6 @@
 import { hostPin } from "@/core/api/host-pin";
 
-/** REST error with the server's message; `status` 401 = wrong PIN. */
+/** REST error with the server's message; `status` 401 = wrong PIN, 429 = too many wrong PINs (locked out for a while). */
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -8,6 +8,12 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+/** Show the PIN form (wrong or missing PIN, or locked out). */
+export const needsPin = (error: ApiError | undefined): boolean => error?.status === 401 || error?.status === 429;
+
+/** What the PIN form should say: the lockout message, or nothing for a plain wrong PIN. */
+export const pinMessage = (error: ApiError | undefined) => (error?.status === 429 ? error.message : undefined);
 
 /** Host REST call (`/api/…`) with a JSON body, sends the PIN. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {

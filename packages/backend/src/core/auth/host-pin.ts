@@ -6,8 +6,9 @@ import { dataDir } from '../db/data-dir.js';
 let cached: string | undefined;
 
 /**
- * Host login for now (accounts → step 09). `HOST_PIN` wins; otherwise a random 4-digit PIN
- * is created on first start and kept in `<dataDir>/config.json`.
+ * Host login for now (accounts → step 09). `HOST_PIN` wins; otherwise a random 6-digit PIN
+ * is created on first start and kept in `<dataDir>/config.json` (older installs keep their 4-digit one;
+ * guessing is limited in pin-attempts.ts).
  */
 export function hostPin(): string {
   if (process.env.HOST_PIN) return process.env.HOST_PIN;
@@ -26,7 +27,7 @@ function storedPin(): string {
     }
   }
   if (typeof config.hostPin === 'string' && config.hostPin) return config.hostPin;
-  const pin = String(randomInt(1000, 10000));
+  const pin = String(randomInt(100_000, 1_000_000));
   writeFileSync(file, JSON.stringify({ ...config, hostPin: pin }, null, 2));
   return pin;
 }

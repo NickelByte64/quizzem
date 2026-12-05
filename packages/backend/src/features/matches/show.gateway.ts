@@ -9,14 +9,17 @@ import {
   WebSocketGateway,
 } from '@nestjs/websockets';
 import type { ClientData, Me, ServerMessage } from '@quizzem/shared';
+import type { IncomingMessage } from 'node:http';
 import type { Server, WebSocket } from 'ws';
-import { hostPin } from '../../core/auth/host-pin.js';
+import { checkHostPin } from '../../core/auth/pin-attempts.js';
 import { MatchService } from './match.service.js';
 import { AppError, ShowService } from './show.service.js';
 
 interface Session {
   me?: Me;
   alive: boolean;
+  /** The device's address, for limiting PIN guesses. */
+  address?: string;
 }
 
 const HEARTBEAT_MS = 10_000;
@@ -52,8 +55,8 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     clearInterval(this.heartbeat);
   }
 
-  handleConnection(client: WebSocket): void {
-    const session: Session = { alive: true };
+  handleConnection(client: WebSocket, req?: IncomingMessage): void {
+    const session: Session = { alive: true, address: req?.socket.remoteAddress };
     this.sessions.set(client, session);
     client.on('pong', () => (session.alive = true));
   }
@@ -67,9 +70,12 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage('hello')
   hello(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'hello'>): void {
     const session = this.session(client);
-    if (data?.role === 'host' && data.pin !== hostPin()) {
-      session.me = undefined;
-      return this.send(client, { event: 'error', data: { message: 'Wrong PIN.' } });
+    if (data?.role === 'host') {
+      const check = checkHostPin(session.address, data.pin);
+      if (!check.ok) {
+        session.me = undefined;
+        return this.send(client, { event: 'error', data: { message: check.message } });
+      }
     }
     if (data?.role !== 'host' && data?.role !== 'screen' && data?.role !== 'player') return;
 

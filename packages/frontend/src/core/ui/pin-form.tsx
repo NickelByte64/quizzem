@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/core/ui/button";
 
-export function PinForm({ onSubmit }: { onSubmit: (pin: string) => void }) {
+/** `message`: e.g. "Too many wrong PINs. Try again in 30 s." */
+export function PinForm({ onSubmit, message }: { onSubmit: (pin: string) => void; message?: string }) {
   const [pin, setPin] = useState("");
   return (
     <form
@@ -20,6 +21,7 @@ export function PinForm({ onSubmit }: { onSubmit: (pin: string) => void }) {
         value={pin}
         onChange={(e) => setPin(e.target.value)}
       />
+      {message && <p className="max-w-64 text-sm text-destructive">{message}</p>}
       <Button type="submit">Enter</Button>
     </form>
   );
