@@ -3,6 +3,7 @@ import { use, useState } from "react";
 import { mediaUrl } from "@/core/api/media";
 import { uploadFile } from "@/core/api/api";
 import { UploadPathContext } from "@/core/ui/upload-context";
+import { shrinkImage } from "./shrink-image";
 
 /** Attach an image, audio or video file to a question. */
 export function MediaField({ value, onChange }: { value?: MediaRef; onChange: (media: MediaRef | undefined) => void }) {
@@ -10,10 +11,11 @@ export function MediaField({ value, onChange }: { value?: MediaRef; onChange: (m
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
-  async function upload(file: File) {
+  async function upload(original: File) {
     setBusy(true);
     setError(undefined);
     try {
+      const file = await shrinkImage(original);
       onChange(await uploadFile<MediaRef>(`${uploadPath}?name=${encodeURIComponent(file.name)}`, file));
     } catch (err) {
       setError((err as Error).message);

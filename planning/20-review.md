@@ -170,10 +170,16 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Change listeners now get `persist`. Changes outside the match state, like this one, are only sent to the clients and don't trigger another save.
   - 1 test (it runs for each database type). 139 backend tests pass. The banner was not tried with a real failed save.
 
-### B4. Smaller images for the phones – M
+### B4. Smaller images for the phones – M ✅
 - **Where:** uploads are kept as they are, up to 100 MB (`media.service.ts:6`). Phones get the full file (`media.tsx:22`, `memorize.tsx:15`, the map).
 - **Scenario:** a 6 MB photo to 15 phones is about 90 MB over Wi-Fi at the moment the question opens. Phones show the picture seconds apart.
 - **Fix:** keep a copy of about 1280 px at upload time for the phones. Preload the next question's media on the screen.
+- **As built (a different way than planned):**
+  - Pictures are scaled down in the browser before the upload (`features/media/shrink-image.ts`, used by `MediaField`, which every media upload goes through). That way the server needs no image library: native modules would break the one-file app.
+  - The longest side becomes 1920 px, sharp on a Full HD TV, so one version serves the TV and the phones. Output is WebP at quality 0.85, which keeps transparency. Browsers that can't encode WebP (Safari) produce JPEG for photos and keep PNGs as they are.
+  - Files under 400 KB, GIFs and SVGs, and anything that wouldn't get smaller stay unchanged.
+  - Tried in the browser: a 10 MB 4000×3000 noise JPEG (the worst case) became a 1.1 MB 1920×1440 WebP. Real photos get much smaller.
+  - **Not done:** pictures uploaded earlier stay as they are (upload them again to shrink them), and the screen doesn't preload the next question's media.
 
 ### B5. Answers leak through media (game integrity) – S/M (file name ✅)
 - **The file name goes to everyone:** the original file name is in every state message (`media.service.ts:21`). A file named `eiffel-tower.jpg` gives the answer away. Removing `name` for everyone except the host is cheap.
