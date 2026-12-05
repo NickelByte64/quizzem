@@ -60,7 +60,10 @@ export class KnexShowRepository extends ShowRepository {
 
   async update(id: string, show: NewShow): Promise<StoredShow | undefined> {
     const updated = await this.db.transaction(async (trx) => {
-      const changed = await trx('shows').where({ id }).whereNull('deleted_at').update({ title: show.title, settings_json: settingsJson(show), updated_at: Date.now() });
+      const changed = await trx('shows')
+        .where({ id })
+        .whereNull('deleted_at')
+        .update({ title: show.title, settings_json: settingsJson(show), updated_at: Date.now() });
       if (changed === 0) return false;
       const own = new Set(await trx('games').where({ show_id: id }).pluck<string[]>('id'));
       await trx('teams').where({ show_id: id }).delete();
@@ -79,10 +82,7 @@ export class KnexShowRepository extends ShowRepository {
     const show = await this.db('shows').select('id', 'title', 'settings_json', 'updated_at').where({ id }).whereNull('deleted_at').first<Row | undefined>();
     if (!show) return undefined;
     const teams: Row[] = await this.db('teams').select('id', 'name', 'color').where({ show_id: id }).orderBy('position');
-    const games: Row[] = await this.db('games')
-      .select('id', 'title', 'description', 'type', 'config_json')
-      .where({ show_id: id })
-      .orderBy('position');
+    const games: Row[] = await this.db('games').select('id', 'title', 'description', 'type', 'config_json').where({ show_id: id }).orderBy('position');
     return {
       id: show.id as string,
       title: show.title as string,

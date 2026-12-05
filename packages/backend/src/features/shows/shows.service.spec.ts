@@ -60,7 +60,13 @@ describe.each(DIALECTS)('ShowsService (%s)', (dialect) => {
 
     // The stored game only holds ids.
     const stored = await db('games').select('config_json').where({ show_id: show.id }).orderBy('position');
-    expect(JSON.parse(stored[0].config_json as string)).toEqual({ questionIds: [q.id], answerSec: 0, wrong: 'lockout', earlyPoints: 0, winRule: expect.any(Object) });
+    expect(JSON.parse(stored[0].config_json as string)).toEqual({
+      questionIds: [q.id],
+      answerSec: 0,
+      wrong: 'lockout',
+      earlyPoints: 0,
+      winRule: expect.any(Object),
+    });
   });
 
   it('a question used in two shows: editing the bank changes both', async () => {

@@ -47,7 +47,7 @@ export async function claimInstance(deps: Deps): Promise<Claim> {
     },
   });
 
-  for (let waited = 0; ; ) {
+  for (let waited = 0; ;) {
     try {
       write({ pid: deps.pid }, 'wx');
       return claimed();

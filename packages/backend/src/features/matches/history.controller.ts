@@ -58,6 +58,8 @@ function toItem(m: Omit<EndedMatch, 'state'>): MatchListItem {
 
 /** Teams that played their joker on game `gameId`. */
 function jokerTeamIds(jokers: Record<string, string> | undefined, gameId: string): { jokerTeamIds?: string[] } {
-  const ids = Object.entries(jokers ?? {}).filter(([, id]) => id === gameId).map(([teamId]) => teamId);
+  const ids = Object.entries(jokers ?? {})
+    .filter(([, id]) => id === gameId)
+    .map(([teamId]) => teamId);
   return ids.length ? { jokerTeamIds: ids } : {};
 }

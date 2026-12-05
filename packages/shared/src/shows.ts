@@ -104,9 +104,7 @@ export const showInputSchema = z.object({
       config: z.unknown().optional(),
     }),
   ).pipe(z.array(z.any()).min(1, 'Add at least one game.').max(MAX_GAMES, `At most ${MAX_GAMES} games.`)),
-  joker: z
-    .object({ kind: z.enum(JOKER_KINDS).catch('off'), untilGame: clampedInt(DEFAULT_JOKER.untilGame, 1, MAX_GAMES) })
-    .catch(DEFAULT_JOKER),
+  joker: z.object({ kind: z.enum(JOKER_KINDS).catch('off'), untilGame: clampedInt(DEFAULT_JOKER.untilGame, 1, MAX_GAMES) }).catch(DEFAULT_JOKER),
 });
 
 /** A checked show whose game configs are not checked yet. */

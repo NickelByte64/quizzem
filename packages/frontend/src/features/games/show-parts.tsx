@@ -12,8 +12,8 @@ export function GameHeader({ state, className, big }: { state: ShowState; classN
   return (
     <div className={cn("text-center", className)}>
       <p className="text-sm tracking-widest uppercase opacity-70">
-        {game.tiebreak ? "Tiebreak" : `Game ${state.currentGameIndex + 1} of ${state.games.length}`} ·{" "}
-        {GAME_UI[game.type].label} · {game.points} {game.points === 1 ? "point" : "points"}
+        {game.tiebreak ? "Tiebreak" : `Game ${state.currentGameIndex + 1} of ${state.games.length}`} · {GAME_UI[game.type].label} · {game.points}{" "}
+        {game.points === 1 ? "point" : "points"}
       </p>
       <h2 className="font-heading text-3xl font-bold">{game.title}</h2>
       {game.description && <p className="mt-1 opacity-80">{game.description}</p>}
@@ -45,10 +45,7 @@ export function MatchPoint({ state }: { state: ShowState }) {
 /** `joker`: the team still has its joker (a card in the corner). */
 export function TeamScore({ team, big, joker }: { team: Team; big?: boolean; joker?: boolean }) {
   return (
-    <div
-      className="relative flex flex-col items-center rounded-lg px-6 py-3 text-white"
-      style={{ backgroundColor: team.color }}
-    >
+    <div className="relative flex flex-col items-center rounded-lg px-6 py-3 text-white" style={{ backgroundColor: team.color }}>
       {joker && (
         <span title="Joker still available" className={cn("absolute -top-2 -right-2 rounded bg-white px-1 shadow", big ? "text-2xl" : "text-sm")}>
           🃏
@@ -87,7 +84,10 @@ export function ConnectionBadge({ status, controls }: { status: string; controls
 export function ErrorToast({ error }: { error?: string }) {
   if (!error) return null;
   return (
-    <div role="alert" className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded bg-destructive px-4 py-2 text-center text-sm text-white">
+    <div
+      role="alert"
+      className="fixed bottom-4 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded bg-destructive px-4 py-2 text-center text-sm text-white"
+    >
       {error}
     </div>
   );
@@ -124,10 +124,7 @@ export function FinalScores({ state, big }: { state: ShowState; big?: boolean })
   return (
     <div className="flex flex-col items-center gap-6 text-center">
       {big && winner && <Confetti colors={[winner.color, "#facc15", "#ffffff"]} />}
-      <p
-        className={cn("font-heading font-black animate-in zoom-in-50 fade-in duration-700", big ? "text-7xl" : "text-3xl")}
-        style={{ color: winner?.color }}
-      >
+      <p className={cn("font-heading font-black animate-in zoom-in-50 fade-in duration-700", big ? "text-7xl" : "text-3xl")} style={{ color: winner?.color }}>
         {winner ? `🏆 ${winner.name} wins!` : "It's a tie!"}
       </p>
       <div className="flex flex-wrap items-end justify-center gap-4">

@@ -163,10 +163,7 @@ function ShowEditor({ show }: { show: ShowDoc }) {
             onClick={() =>
               update((d) => ({
                 ...d,
-                teams: [
-                  ...d.teams,
-                  { id: newKey(), name: `Team ${d.teams.length + 1}`, color: TEAM_COLORS[d.teams.length % TEAM_COLORS.length] },
-                ],
+                teams: [...d.teams, { id: newKey(), name: `Team ${d.teams.length + 1}`, color: TEAM_COLORS[d.teams.length % TEAM_COLORS.length] }],
               }))
             }
           >
@@ -179,9 +176,7 @@ function ShowEditor({ show }: { show: ShowDoc }) {
       <JokerField value={draft.joker} games={draft.games.length} onChange={(joker) => update((d) => ({ ...d, joker }))} />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">
-          Games · game n is worth n points · {(n * (n + 1)) / 2} points in total
-        </h2>
+        <h2 className="text-xs font-semibold tracking-widest uppercase opacity-60">Games · game n is worth n points · {(n * (n + 1)) / 2} points in total</h2>
         {draft.games.map((g, i) => (
           <GameCard
             key={g.key}

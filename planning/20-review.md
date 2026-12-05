@@ -245,12 +245,17 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 
 ## C. Later (polish, developer experience)
 
-### C1. CI and scripts – S
+### C1. CI and scripts – S ✅
 - There is no CI (`planning/08-ship.md`, "Open").
 - The root `package.json` has no `lint`, `typecheck` or `format` scripts.
 - `pnpm -r exec tsc --noEmit` checks nothing in the frontend, because its `tsconfig.json` has `"files": []`; it needs `tsc -b`.
 - Only the backend has Prettier.
 - There is no `db:reset` script (today you delete `packages/backend/.data` by hand).
+- **As built:**
+  - Root scripts: `pnpm typecheck` (builds shared, then `typecheck` in every package; the frontend uses `tsc -b`), `pnpm lint`, `pnpm test`, `pnpm format` / `format:check`, `pnpm check` (all of them) and `pnpm db:reset` (`scripts/db-reset.mjs`, deletes only `packages/backend/.data`).
+  - Prettier for all packages from the root (`.prettierrc.json`: 160 columns; single quotes in backend, shared and scripts, double quotes in the frontend). All code was formatted once.
+  - `.github/workflows/ci.yml`: on pushes to main and on pull requests, install, typecheck, lint, format check, test and build (Postgres tests use the in-process PGlite, so no database service). `packageManager` pins pnpm.
+  - Not done: release builds per OS (still "Open" in `08-ship.md`).
 
 ### C2. Tests – M
 - Frontend and shared have no tests.

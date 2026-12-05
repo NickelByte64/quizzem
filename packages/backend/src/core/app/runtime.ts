@@ -4,8 +4,7 @@ import sea from 'node:sea';
 export const isSea = (): boolean => sea.isSea();
 
 /** Serve the built frontend, pick a free port, … – in the packaged app, with `--production` or NODE_ENV=production. */
-export const isProduction = (): boolean =>
-  isSea() || process.argv.includes('--production') || process.env.NODE_ENV === 'production';
+export const isProduction = (): boolean => isSea() || process.argv.includes('--production') || process.env.NODE_ENV === 'production';
 
 /** A file embedded in the one-file app, or undefined when not packaged. */
 export function seaAsset(name: string): Buffer | undefined {

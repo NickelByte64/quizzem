@@ -20,7 +20,9 @@ class PgLiteClient extends ClientPgLite {
   processResponse(obj: { method?: string }, runner: unknown) {
     return (ClientPgLite.prototype as unknown as { processResponse: (o: unknown, r: unknown) => unknown }).processResponse.call(
       this,
-      obj.method === 'del' ? { ...obj, method: 'delete' } : obj, runner);
+      obj.method === 'del' ? { ...obj, method: 'delete' } : obj,
+      runner,
+    );
   }
 }
 

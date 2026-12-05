@@ -59,7 +59,8 @@ export function ShrinkOldPictures(): JSX.Element | null {
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 text-sm">
       {!!images?.length && (
         <span className="flex-1">
-          {images.length} {images.length === 1 ? "picture is" : "pictures are"} still full size ({mb(total)}), uploaded before pictures were made smaller. Every phone loads them during a show.
+          {images.length} {images.length === 1 ? "picture is" : "pictures are"} still full size ({mb(total)}), uploaded before pictures were made smaller. Every
+          phone loads them during a show.
         </span>
       )}
       {progress && <span className={images?.length ? "w-full opacity-70" : "flex-1"}>{progress}</span>}

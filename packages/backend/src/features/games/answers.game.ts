@@ -162,9 +162,7 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       const memorize = memorizeView(q, play, viewer);
       const mine = viewer.playerId ? play.answers[viewer.playerId] : undefined;
       const answers: AnswerView[] | undefined =
-        host || revealed
-          ? ranked(ctx).map((a) => ({ playerId: a.playerId, value: a.value, correct: a.correct, diff: a.diff, score: a.score }))
-          : undefined;
+        host || revealed ? ranked(ctx).map((a) => ({ playerId: a.playerId, value: a.value, correct: a.correct, diff: a.diff, score: a.score })) : undefined;
       return {
         type: kind.type,
         ...roundsView(ctx, rounds(config)),

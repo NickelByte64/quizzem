@@ -1,4 +1,13 @@
-import { type Buzzer, type BuzzerConfig, type BuzzerQuestion, type BuzzerRules, type BuzzerView, PICTURE_REVEALS, type QuestionView, type RevealView } from '@quizzem/shared';
+import {
+  type Buzzer,
+  type BuzzerConfig,
+  type BuzzerQuestion,
+  type BuzzerRules,
+  type BuzzerView,
+  PICTURE_REVEALS,
+  type QuestionView,
+  type RevealView,
+} from '@quizzem/shared';
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, int, obj, questions as readQuestions, winRule } from './config.js';
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
@@ -223,7 +232,12 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
     const c = obj(raw);
     const questions = readQuestions('buzzer', c.questions);
     const earlyPoints = int(c.earlyPoints, 0, 0, 10);
-    return { questions, ...buzzerRules(c), earlyPoints, winRule: winRule(c.winRule, questions.length || null, earlyPoints > 1 ? questions.length * earlyPoints : undefined) };
+    return {
+      questions,
+      ...buzzerRules(c),
+      earlyPoints,
+      winRule: winRule(c.winRule, questions.length || null, earlyPoints > 1 ? questions.length * earlyPoints : undefined),
+    };
   },
   rounds,
   initialPlay: () => ({ round: 0, phase: 'ready', results: [], buzzer: { status: 'closed' }, lockedTeams: [], openedAt: 0 }),

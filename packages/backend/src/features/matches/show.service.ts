@@ -110,7 +110,9 @@ export const MAX_PLAYERS = 100;
 
 /** Teams with their joker on `g`, for the game list. */
 function jokerTeams(state: MatchState, g: MatchGame): { jokerTeamIds?: string[] } {
-  const ids = Object.entries(state.jokers ?? {}).filter(([, gameId]) => gameId === g.id).map(([teamId]) => teamId);
+  const ids = Object.entries(state.jokers ?? {})
+    .filter(([, gameId]) => gameId === g.id)
+    .map(([teamId]) => teamId);
   return ids.length ? { jokerTeamIds: ids } : {};
 }
 
@@ -422,9 +424,7 @@ export class ShowService {
         run(ctx, data);
       }
     } else if (viewer.role === 'player' && viewer.playerId) {
-      const run = Object.hasOwn(mod.player, name)
-        ? (mod.player[name as keyof typeof mod.player] as (c: typeof ctx, p: string, d: unknown) => void)
-        : undefined;
+      const run = Object.hasOwn(mod.player, name) ? (mod.player[name as keyof typeof mod.player] as (c: typeof ctx, p: string, d: unknown) => void) : undefined;
       if (!run) throw new AppError(`"${name}" is not part of this game.`);
       // Many player commands change nothing (a late or second buzz, …): then there is nothing to send or save.
       // Player commands only touch the game's play state (and unsaved scratch).

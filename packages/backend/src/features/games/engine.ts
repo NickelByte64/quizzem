@@ -66,12 +66,7 @@ export function roundTotals(results: (string | null)[], points: RoundsPlay['poin
 }
 
 /** The team that has won the game by its win rule, if any. Win rules count points (a won round = 1 point). */
-export function gameLeader(
-  rule: WinRule,
-  results: (string | null)[],
-  rounds: number | null,
-  points?: RoundsPlay['points'],
-): string | undefined {
+export function gameLeader(rule: WinRule, results: (string | null)[], rounds: number | null, points?: RoundsPlay['points']): string | undefined {
   const sorted = Object.entries(roundTotals(results, points)).sort((a, b) => b[1] - a[1]);
   const [top, second] = sorted;
   if (!top || top[1] === 0 || (second && second[1] === top[1])) return undefined;

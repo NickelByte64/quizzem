@@ -43,7 +43,11 @@ export class MediaController {
     if (!media) throw new NotFoundException();
     res.sendFile(this.media.store.localPath(media.file), {
       // An uploaded SVG/HTML-ish file must not run scripts on our origin.
-      headers: { 'Content-Type': media.mime, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff' },
+      headers: {
+        'Content-Type': media.mime,
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        'X-Content-Type-Options': 'nosniff',
+      },
       // The dev data dir is `.data`: without this, express refuses the dot-folder path with a 404.
       dotfiles: 'allow',
       // Content never changes under the same id (except for a smaller copy of the same picture, see replaceImage).

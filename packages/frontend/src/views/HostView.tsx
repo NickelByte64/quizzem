@@ -175,8 +175,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
             variant="outline"
             className="self-start"
             onClick={() =>
-              confirm(`Remove the ${offline} offline player${offline === 1 ? "" : "s"}? They can join again anytime.`) &&
-              send("host:removeOfflinePlayers", {})
+              confirm(`Remove the ${offline} offline player${offline === 1 ? "" : "s"}? They can join again anytime.`) && send("host:removeOfflinePlayers", {})
             }
           >
             Remove offline players ({offline})
@@ -202,9 +201,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
         {!state.ended && (
           <Button
             variant="outline"
-            onClick={() =>
-              confirm("End the match? Final scores go on the screen and into the history.") && show.send("host:endMatch", {})
-            }
+            onClick={() => confirm("End the match? Final scores go on the screen and into the history.") && show.send("host:endMatch", {})}
           >
             End match
           </Button>
@@ -229,8 +226,7 @@ function MatchSection({ state, show }: { state: ShowState; show: ReturnType<type
           <span>Nobody can catch up anymore.</span>
           <Button
             onClick={() =>
-              confirm("End the match now? Final scores go on the screen and into the history. This can't be undone.") &&
-              show.send("host:endMatch", {})
+              confirm("End the match now? Final scores go on the screen and into the history. This can't be undone.") && show.send("host:endMatch", {})
             }
           >
             End match now
@@ -288,8 +284,7 @@ function NewMatch({ show }: { show: ReturnType<typeof useShow> }) {
   return (
     <Section title="New match">
       <p className="text-sm opacity-70">
-        Scores and games start over; the current match is kept in history. Players stay if their team exists in the
-        chosen show.
+        Scores and games start over; the current match is kept in history. Players stay if their team exists in the chosen show.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <select className="h-10 flex-1 rounded border px-2" value={showId} onChange={(e) => setShowId(e.target.value)}>

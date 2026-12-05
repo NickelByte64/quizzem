@@ -38,10 +38,14 @@ function Columns({ view, big }: { view: MatchView; big?: boolean }) {
   return (
     <div className={cn("grid w-full grid-cols-2 gap-x-8 gap-y-2", big ? "max-w-4xl" : "max-w-xl")}>
       <div className="flex flex-col gap-2">
-        {view.left?.map((item, i) => <ItemCard key={i} item={item} big={big} />)}
+        {view.left?.map((item, i) => (
+          <ItemCard key={i} item={item} big={big} />
+        ))}
       </div>
       <div className="flex flex-col gap-2">
-        {view.right?.map((item, i) => <ItemCard key={i} item={item} big={big} />)}
+        {view.right?.map((item, i) => (
+          <ItemCard key={i} item={item} big={big} />
+        ))}
       </div>
     </div>
   );
@@ -163,12 +167,7 @@ export function MatchPlayer(props: GameProps<MatchView>) {
       <div className="grid w-full max-w-xl grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
           {view.left.map((item, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => tapLeft(i)}
-              className={cn("flex text-left", picked === i && "rounded-lg ring-4 ring-foreground")}
-            >
+            <button key={i} type="button" onClick={() => tapLeft(i)} className={cn("flex text-left", picked === i && "rounded-lg ring-4 ring-foreground")}>
               <ItemCard item={item} style={colorOfLeft(i) ? { backgroundColor: colorOfLeft(i), borderColor: colorOfLeft(i), color: "white" } : undefined} />
             </button>
           ))}

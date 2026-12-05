@@ -61,7 +61,9 @@ export class KnexMatchRepository extends MatchRepository {
   }
 
   async saveState(id: string, state: MatchState): Promise<void> {
-    await this.db('matches').where({ id }).update({ state_json: JSON.stringify(state), updated_at: Date.now() });
+    await this.db('matches')
+      .where({ id })
+      .update({ state_json: JSON.stringify(state), updated_at: Date.now() });
   }
 
   async end(id: string, summary?: MatchSummary): Promise<void> {

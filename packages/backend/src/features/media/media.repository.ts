@@ -60,7 +60,9 @@ export class KnexMediaRepository extends MediaRepository {
   }
 
   async replaceFile(id: string, f: Pick<Media, 'hash' | 'file' | 'mime' | 'size' | 'name'>): Promise<void> {
-    await this.db('media').where({ id }).update({ hash: f.hash, file: f.file, mime: f.mime, size: f.size, name: f.name ?? null });
+    await this.db('media')
+      .where({ id })
+      .update({ hash: f.hash, file: f.file, mime: f.mime, size: f.size, name: f.name ?? null });
   }
 
   async setShow(ids: string[], showId: string): Promise<void> {

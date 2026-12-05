@@ -35,7 +35,11 @@ function Worth({ props, big }: { props: GameProps<BuzzView>; big?: boolean }) {
   const reveal = props.view.question?.reveal;
   if (!reveal || reveal.done || reveal.earlyPoints <= 1 || props.view.phase !== "asking") return null;
   const n = revealWorth(reveal, now);
-  return <p className={cn("font-semibold", big ? "text-3xl" : "text-lg")}>Worth {n} {n === 1 ? "point" : "points"}</p>;
+  return (
+    <p className={cn("font-semibold", big ? "text-3xl" : "text-lg")}>
+      Worth {n} {n === 1 ? "point" : "points"}
+    </p>
+  );
 }
 
 /** Host buttons of a gradual reveal: show everything, next snippet. */

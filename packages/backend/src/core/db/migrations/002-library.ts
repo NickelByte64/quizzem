@@ -65,7 +65,9 @@ async function moveGameContentToLibrary(db: Knex): Promise<void> {
         });
         questionIds.push(id);
       }
-      await db('games').where({ id: game.id }).update({ config_json: JSON.stringify({ ...rest, questionIds }) });
+      await db('games')
+        .where({ id: game.id })
+        .update({ config_json: JSON.stringify({ ...rest, questionIds }) });
     } else if (game.type === 'physical') {
       const { instructions, timer, seconds, ...rest } = config;
       const taskId = randomUUID();
@@ -78,7 +80,9 @@ async function moveGameContentToLibrary(db: Knex): Promise<void> {
         created_at: now,
         updated_at: now,
       });
-      await db('games').where({ id: game.id }).update({ config_json: JSON.stringify({ ...rest, taskId }) });
+      await db('games')
+        .where({ id: game.id })
+        .update({ config_json: JSON.stringify({ ...rest, taskId }) });
     }
   }
 }

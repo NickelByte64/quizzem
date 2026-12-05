@@ -42,10 +42,7 @@ export type ClientMessage =
   | Msg<'host:endMatch', Record<string, never>>;
 
 /** Server → client. */
-export type ServerMessage =
-  | Msg<'state', { state: ShowState; me: Me }>
-  | Msg<'time:pong', { t0: number; server: number }>
-  | Msg<'error', { message: string }>;
+export type ServerMessage = Msg<'state', { state: ShowState; me: Me }> | Msg<'time:pong', { t0: number; server: number }> | Msg<'error', { message: string }>;
 
 export type ClientEvent = ClientMessage['event'];
 export type ClientData<E extends ClientEvent> = Extract<ClientMessage, { event: E }>['data'];

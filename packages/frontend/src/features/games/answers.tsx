@@ -30,7 +30,8 @@ export function AnswersHost(props: GameProps<AnswersView>) {
       <Question question={view.question} slot="Host" props={props} />
       {view.type === "choice" && view.options && <Options view={view} />}
       <p className="text-center">
-        {view.answeredCount} of {state.players.length} answered · <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
+        {view.answeredCount} of {state.players.length} answered ·{" "}
+        <Countdown deadline={view.phase === "asking" ? view.deadline : undefined} serverNow={props.serverNow} />
       </p>
       <HostRoundControls {...props} revealLabel={view.type === "text" ? "Reveal (after judging)" : "Reveal"}>
         {view.type === "text" && view.phase === "asking" && (
@@ -144,13 +145,7 @@ export function AnswersPlayer(props: GameProps<AnswersView>) {
       )}
 
       <p className="text-lg font-semibold">
-        {view.phase === "revealed"
-          ? resultText(props)
-          : answered
-            ? "Answer locked in."
-            : open
-              ? ""
-              : "Answers are closed."}
+        {view.phase === "revealed" ? resultText(props) : answered ? "Answer locked in." : open ? "" : "Answers are closed."}
       </p>
       {view.phase === "revealed" && view.type !== "choice" && <AnswerList state={state} answers={view.answers} format={format(view)} />}
     </div>

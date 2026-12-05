@@ -45,10 +45,14 @@ export function PlayView(): JSX.Element {
         ) : me?.playerId && props ? (
           <Controller {...props} send={send} />
         ) : (
-          <JoinForm state={state} keepAwake={keepAwake} onJoin={(name, teamId) => {
+          <JoinForm
+            state={state}
+            keepAwake={keepAwake}
+            onJoin={(name, teamId) => {
               storage.set(NAME_KEY, name.trim());
               send("join", { name, teamId });
-            }} />
+            }}
+          />
         )}
       </main>
     </>

@@ -34,7 +34,9 @@ function Solution({ view, big }: { view: OrderView; big?: boolean }) {
 function ItemsList({ view, big }: { view: OrderView; big?: boolean }) {
   return (
     <div className={cn("flex w-full flex-col gap-2", big ? "max-w-3xl" : "max-w-xl")}>
-      {view.items?.map((item, i) => <ItemCard key={i} item={item} big={big} />)}
+      {view.items?.map((item, i) => (
+        <ItemCard key={i} item={item} big={big} />
+      ))}
     </div>
   );
 }

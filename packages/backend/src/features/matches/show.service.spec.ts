@@ -95,7 +95,11 @@ describe('ShowService', () => {
     });
 
     it('in a tiebreak every team on top has match point', () => {
-      for (const [game, team] of [[0, 'a'], [1, 'a'], [2, 'b']] as const) {
+      for (const [game, team] of [
+        [0, 'a'],
+        [1, 'a'],
+        [2, 'b'],
+      ] as const) {
         show.setGame(game);
         show.winGame(team);
       }
@@ -320,7 +324,17 @@ describe('preloading pictures on the screen', () => {
       initialState({
         ...testShow,
         games: [
-          { id: 'g1', title: 'One', type: 'buzzer', config: { questions: [{ prompt: 'Q1', answer: 'A1', media: pic('p1') }, { prompt: 'Q2', answer: 'A2', media: { id: 's', kind: 'audio' } }] } },
+          {
+            id: 'g1',
+            title: 'One',
+            type: 'buzzer',
+            config: {
+              questions: [
+                { prompt: 'Q1', answer: 'A1', media: pic('p1') },
+                { prompt: 'Q2', answer: 'A2', media: { id: 's', kind: 'audio' } },
+              ],
+            },
+          },
           { id: 'g2', title: 'Two', type: 'buzzer', config: { questions: [{ prompt: 'Q3', answer: 'A3', media: pic('p2') }] } },
           { id: 'g3', title: 'Three', type: 'buzzer', config: { questions: [{ prompt: 'Q4', answer: 'A4', media: pic('p3') }] } },
         ],

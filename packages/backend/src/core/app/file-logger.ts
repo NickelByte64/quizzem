@@ -40,7 +40,9 @@ export class FileLogger extends ConsoleLogger {
   }
 
   private write(level: string, message: unknown, rest: unknown[]): void {
-    const parts = [message, ...rest].map((part) => (part instanceof Error ? (part.stack ?? part.message) : typeof part === 'string' ? part : JSON.stringify(part)));
+    const parts = [message, ...rest].map((part) =>
+      part instanceof Error ? (part.stack ?? part.message) : typeof part === 'string' ? part : JSON.stringify(part),
+    );
     try {
       appendFileSync(this.file, `${new Date().toISOString()} ${level} ${parts.join(' | ')}\n`);
     } catch {

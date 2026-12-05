@@ -80,7 +80,10 @@ export class ShowArchiveService {
     const games = remapMedia(json.games, (ref) => refs.get(ref.id));
     const categories = Array.isArray(json.categories) ? json.categories : [];
     const show = await this.shows.importShow({ title: json.title, teams: json.teams, games }, categories);
-    await this.media.setShow([...refs.values()].map((r) => r.id), show.id);
+    await this.media.setShow(
+      [...refs.values()].map((r) => r.id),
+      show.id,
+    );
     return show;
   }
 }
@@ -171,5 +174,11 @@ function withoutIds(games: ShowDoc['games']): unknown[] {
 }
 
 function fileName(title: string): string {
-  return title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'show';
+  return (
+    title
+      .replace(/[^\w\- ]+/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .toLowerCase() || 'show'
+  );
 }

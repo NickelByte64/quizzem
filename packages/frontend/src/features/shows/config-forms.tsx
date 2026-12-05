@@ -74,7 +74,16 @@ function BoardForm({ config, onChange }: { config: BoardConfig; onChange: (c: Bo
               min={0}
               max={10000}
               step={1}
-              onChange={(n) => onChange({ ...config, points: replace(LEVELS.map((l, j) => config.points[j] ?? l), i, n) })}
+              onChange={(n) =>
+                onChange({
+                  ...config,
+                  points: replace(
+                    LEVELS.map((l, j) => config.points[j] ?? l),
+                    i,
+                    n,
+                  ),
+                })
+              }
             />
           </Field>
         ))}
@@ -164,13 +173,7 @@ function BoardCellForm(props: { config: BoardConfig; category: Category; level: 
           <Button size="sm" variant="outline" onClick={() => add(blankQuestion("buzzer", { categoryId: category.id, level }))}>
             + Question
           </Button>
-          <QuestionPicker
-            type="buzzer"
-            category={category.id}
-            level={level}
-            used={config.questions.flatMap((q) => (q.id ? [q.id] : []))}
-            onPick={add}
-          />
+          <QuestionPicker type="buzzer" category={category.id} level={level} used={config.questions.flatMap((q) => (q.id ? [q.id] : []))} onPick={add} />
         </div>
       )}
     </div>
@@ -284,21 +287,11 @@ function WinRuleField({ rule, rounds, points, onChange }: { rule: WinRule; round
   return (
     <div className="flex flex-wrap items-end gap-3">
       <Field label="Game is won by">
-        <Select
-          value={rule.kind}
-          onChange={(kind) => onChange(kind === "firstTo" ? { kind, rounds: majority } : { kind })}
-          options={options}
-        />
+        <Select value={rule.kind} onChange={(kind) => onChange(kind === "firstTo" ? { kind, rounds: majority } : { kind })} options={options} />
       </Field>
       {rule.kind === "firstTo" && (
         <Field label={points ? "Points to win" : rounds ? `Rounds to win (of ${rounds})` : "Rounds to win"}>
-          <NumberInput
-            value={rule.rounds}
-            min={1}
-            max={points ? 99 : (rounds ?? 99)}
-            step={1}
-            onChange={(n) => onChange({ kind: "firstTo", rounds: n })}
-          />
+          <NumberInput value={rule.rounds} min={1} max={points ? 99 : (rounds ?? 99)} step={1} onChange={(n) => onChange({ kind: "firstTo", rounds: n })} />
         </Field>
       )}
     </div>
@@ -306,12 +299,7 @@ function WinRuleField({ rule, rounds, points, onChange }: { rule: WinRule; round
 }
 
 /** A game's questions (one per round). New ones go into the question bank; "From bank" reuses existing ones. */
-function Questions<T extends QuestionType>(props: {
-  type: T;
-  questions: QuestionBody<T>[];
-  onChange: (q: QuestionBody<T>[]) => void;
-  empty?: string;
-}) {
+function Questions<T extends QuestionType>(props: { type: T; questions: QuestionBody<T>[]; onChange: (q: QuestionBody<T>[]) => void; empty?: string }) {
   const { type, questions, onChange } = props;
   return (
     <div className="flex flex-col gap-2">
@@ -323,12 +311,7 @@ function Questions<T extends QuestionType>(props: {
           <div className="flex flex-1 flex-col gap-2">
             <QuestionFields type={type} value={q} onChange={(next) => onChange(replace(questions, i, next))} />
           </div>
-          <ItemButtons
-            index={i}
-            count={questions.length}
-            onMove={(to) => onChange(move(questions, i, to))}
-            onRemove={() => onChange(remove(questions, i))}
-          />
+          <ItemButtons index={i} count={questions.length} onMove={(to) => onChange(move(questions, i, to))} onRemove={() => onChange(remove(questions, i))} />
         </div>
       ))}
       <div className="flex flex-wrap gap-2">

@@ -1,9 +1,4 @@
-import {
-  type BeforeApplicationShutdown,
-  Injectable,
-  Logger,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { type BeforeApplicationShutdown, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type MatchState, migrateState, summarize } from '../games/match-state.js';
 import { readShowFile } from '../shows/show-file.js';
 import { ShowsService } from '../shows/shows.service.js';
@@ -109,12 +104,7 @@ export class MatchService implements OnModuleInit, BeforeApplicationShutdown {
     await this.saving;
   }
 
-  private async startMatch(
-    showId: string,
-    players: MatchState['players'] = [],
-    secrets: Record<string, string> = {},
-    confirmed: string[] = [],
-  ): Promise<void> {
+  private async startMatch(showId: string, players: MatchState['players'] = [], secrets: Record<string, string> = {}, confirmed: string[] = []): Promise<void> {
     const show = await this.shows.get(showId);
     if (!show) throw new Error(`Show ${showId} not found.`);
     const match = await this.matches.create(show.id, initialState(show, players, secrets, confirmed));

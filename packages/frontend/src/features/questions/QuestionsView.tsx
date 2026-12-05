@@ -47,7 +47,12 @@ export function QuestionsView(): JSX.Element {
           options={[["", "All categories"], ["none", "No category"], ...(categories ?? []).map((c): [string, string] => [c.id, categoryLabel(c)])]}
           className="w-48"
         />
-        <Select value={level} onChange={setLevel} options={[["", "All levels"], ...LEVELS.map((l): [string, string] => [String(l), levelLabel(l)])]} className="w-32" />
+        <Select
+          value={level}
+          onChange={setLevel}
+          options={[["", "All levels"], ...LEVELS.map((l): [string, string] => [String(l), levelLabel(l)])]}
+          className="w-32"
+        />
       </div>
 
       {draft ? (
@@ -100,8 +105,7 @@ export function QuestionsView(): JSX.Element {
               size="sm"
               variant="destructive"
               onClick={() =>
-                confirm("Remove this question from the bank? Shows that use it keep it.") &&
-                void run(() => api("DELETE", `/questions/${item.id}`))
+                confirm("Remove this question from the bank? Shows that use it keep it.") && void run(() => api("DELETE", `/questions/${item.id}`))
               }
             >
               Delete

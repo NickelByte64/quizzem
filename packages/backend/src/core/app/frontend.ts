@@ -36,7 +36,7 @@ export function serveFrontend(app: NestExpressApplication): string | undefined {
     res.setHeader('Cache-Control', file.path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
     res.send(file.data());
   });
-  return isSea() ? 'embedded' : process.env.QUIZZEM_WEB_DIR ?? 'frontend/dist';
+  return isSea() ? 'embedded' : (process.env.QUIZZEM_WEB_DIR ?? 'frontend/dist');
 }
 
 interface File {

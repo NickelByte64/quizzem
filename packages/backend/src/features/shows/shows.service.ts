@@ -168,7 +168,8 @@ function categoryIds(show: ShowEnvelope): string[] {
   const ids = new Set<string>();
   for (const g of show.games) {
     const config = (g.config ?? {}) as Record<string, unknown>;
-    for (const q of list(config.questions)) if (typeof (q as { categoryId?: unknown })?.categoryId === 'string') ids.add((q as { categoryId: string }).categoryId);
+    for (const q of list(config.questions))
+      if (typeof (q as { categoryId?: unknown })?.categoryId === 'string') ids.add((q as { categoryId: string }).categoryId);
     for (const c of list(config.categories)) if (typeof (c as { id?: unknown })?.id === 'string') ids.add((c as { id: string }).id);
   }
   return [...ids];

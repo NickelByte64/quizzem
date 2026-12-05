@@ -58,9 +58,7 @@ export function MapScreen(props: GameProps<MapView>) {
           </span>
         </div>
       )}
-      {view.map && view.phase !== "ready" && (
-        <MapImage media={view.map} pins={revealed ? pins(state, view, true) : []} className="w-full max-w-5xl" big />
-      )}
+      {view.map && view.phase !== "ready" && <MapImage media={view.map} pins={revealed ? pins(state, view, true) : []} className="w-full max-w-5xl" big />}
       {revealed && view.label && <p className="text-3xl font-semibold">★ {view.label}</p>}
       {revealed && <AnswerList state={state} answers={view.answers} format={formatMap} big />}
     </div>
@@ -84,11 +82,7 @@ export function MapPlayer(props: GameProps<MapView>) {
 
   if (view.phase === "ready" || !view.map) return <p className="m-auto text-xl opacity-70">Get ready…</p>;
 
-  const shown: MapPin[] = revealed
-    ? pins(state, view, true)
-    : mine || spot
-      ? [{ ...(mine ?? spot)!, color: team?.color ?? "#888", label: "You" }]
-      : [];
+  const shown: MapPin[] = revealed ? pins(state, view, true) : mine || spot ? [{ ...(mine ?? spot)!, color: team?.color ?? "#888", label: "You" }] : [];
 
   return (
     <div className="flex w-full flex-1 flex-col items-center gap-3">

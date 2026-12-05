@@ -10,7 +10,12 @@ import { type MediaAction, mediaUrl } from "@/features/games/helpers";
  * - Host: small preview + play/pause/restart
  * - Player: images only (sound and video come from the screen)
  */
-export function QuestionMedia({ media, slot, playback, onAction }: {
+export function QuestionMedia({
+  media,
+  slot,
+  playback,
+  onAction,
+}: {
   media: MediaRef;
   slot: "Host" | "Screen" | "Player";
   playback: Playback;

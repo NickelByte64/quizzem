@@ -68,7 +68,9 @@ const items = (min: number, max: number, what: string) =>
   z
     .array(z.unknown())
     .catch([])
-    .transform((list) => list.map((v) => itemSchema.extend({ value: optionalText(40) }).safeParse(v)).flatMap((r) => (r.success && (r.data.text || r.data.media) ? [r.data] : [])))
+    .transform((list) =>
+      list.map((v) => itemSchema.extend({ value: optionalText(40) }).safeParse(v)).flatMap((r) => (r.success && (r.data.text || r.data.media) ? [r.data] : [])),
+    )
     .pipe(z.array(z.any()).min(min, `needs at least ${min} ${what}.`).max(max, `at most ${max} ${what}.`));
 
 export const MAX_ORDER_ITEMS = 6;
@@ -87,7 +89,12 @@ const pairs = z
       return left.success && right.success && filled(left.data) && filled(right.data) ? [{ left: left.data, right: right.data }] : [];
     }),
   )
-  .pipe(z.array(z.object({ left: itemSchema, right: itemSchema })).min(3, 'needs at least 3 pairs.').max(MAX_MATCH_PAIRS, `at most ${MAX_MATCH_PAIRS} pairs.`));
+  .pipe(
+    z
+      .array(z.object({ left: itemSchema, right: itemSchema }))
+      .min(3, 'needs at least 3 pairs.')
+      .max(MAX_MATCH_PAIRS, `at most ${MAX_MATCH_PAIRS} pairs.`),
+  );
 
 /**
  * Gradual reveal of a buzzer question's media.
@@ -159,11 +166,9 @@ export const questionBodySchemas = {
       if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Oldest first".' });
     }),
   /** Matching game: pairs that belong together (e.g. head of state → country). */
-  match: z
-    .object({ ...base, pairs })
-    .superRefine((q, ctx) => {
-      if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Who leads which country?".' });
-    }),
+  match: z.object({ ...base, pairs }).superRefine((q, ctx) => {
+    if (!q.prompt) ctx.addIssue({ code: 'custom', message: 'needs a question, e.g. "Who leads which country?".' });
+  }),
 } satisfies Record<QuestionType, z.ZodType>;
 
 export type QuestionBody<T extends QuestionType = QuestionType> = z.output<(typeof questionBodySchemas)[T]>;

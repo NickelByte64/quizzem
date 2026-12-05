@@ -26,7 +26,9 @@ export class KnexCategoryRepository extends CategoryRepository {
   }
 
   async list(): Promise<CategoryDoc[]> {
-    const rows = await this.db('categories').whereNull('deleted_at').orderBy([{ column: 'position' }, { column: 'name' }]);
+    const rows = await this.db('categories')
+      .whereNull('deleted_at')
+      .orderBy([{ column: 'position' }, { column: 'name' }]);
     return rows.map((r: Row) => {
       const { deleted: _d, ...doc } = toStored(r);
       return doc;

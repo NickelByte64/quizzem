@@ -21,7 +21,10 @@ function Grid(props: { state: ShowState; view: BoardView; size: "sm" | "md" | "l
       {view.categories.map((category, c) => (
         <div key={c} className="flex flex-col gap-2">
           <div
-            className={cn("flex items-center justify-center rounded px-2 text-center font-bold text-white", size === "lg" ? "h-20 text-2xl" : size === "md" ? "h-12 text-base" : "h-9 text-xs")}
+            className={cn(
+              "flex items-center justify-center rounded px-2 text-center font-bold text-white",
+              size === "lg" ? "h-20 text-2xl" : size === "md" ? "h-12 text-base" : "h-9 text-xs",
+            )}
             style={{ backgroundColor: category.color }}
           >
             {categoryLabel(category)}
@@ -68,7 +71,10 @@ function BoardScores({ state, view, big }: { state: ShowState; view: BoardView; 
           className={cn("rounded px-3 py-1 font-semibold text-white tabular-nums", big ? "text-2xl" : "text-sm")}
           style={{ backgroundColor: team.color }}
         >
-          {team.name}: <span key={view.boardPoints[team.id]} className="inline-block animate-in zoom-in duration-500">{view.boardPoints[team.id] ?? 0}</span>
+          {team.name}:{" "}
+          <span key={view.boardPoints[team.id]} className="inline-block animate-in zoom-in duration-500">
+            {view.boardPoints[team.id] ?? 0}
+          </span>
         </span>
       ))}
       {leader && <span className={cn("font-semibold", big ? "text-2xl" : "text-sm")}>{leader.name} wins the board</span>}

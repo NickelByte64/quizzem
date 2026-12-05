@@ -19,6 +19,9 @@ export class ArchiveController {
   @Get(':id/export')
   async export(@Param('id') id: string, @Res() res: Response): Promise<void> {
     const { filename, data } = await this.archive.export(id);
-    res.attachment(filename).type('application/zip').send(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
+    res
+      .attachment(filename)
+      .type('application/zip')
+      .send(Buffer.from(data.buffer, data.byteOffset, data.byteLength));
   }
 }

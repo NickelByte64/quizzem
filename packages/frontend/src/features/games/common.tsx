@@ -29,9 +29,7 @@ export function Countdown({ deadline, serverNow, big }: { deadline?: number; ser
   if (!deadline) return null;
   const left = Math.max(0, Math.ceil((deadline - now) / 1000));
   return (
-    <span className={cn("font-bold tabular-nums", big ? "text-6xl" : "text-2xl", left <= 5 && "text-destructive")}>
-      {left > 0 ? `${left}s` : "Time's up"}
-    </span>
+    <span className={cn("font-bold tabular-nums", big ? "text-6xl" : "text-2xl", left <= 5 && "text-destructive")}>{left > 0 ? `${left}s` : "Time's up"}</span>
   );
 }
 
@@ -87,14 +85,11 @@ export function Question({ question, slot, props }: { question?: QuestionView; s
       {/* Phones get no media while a reveal runs (see buzzerQuestionView), only the hint. */}
       {(question.media || (question.reveal && !question.reveal.done)) && <Media question={question} slot={slot} props={props} />}
       {question.answer !== undefined && (
-        <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>
-          {question.answer}
-        </p>
+        <p className={cn("rounded bg-green-600 px-3 py-1 font-semibold text-white", big ? "text-3xl" : "text-base")}>{question.answer}</p>
       )}
     </div>
   );
 }
-
 
 /** The question's media; with a gradual reveal the screen shows the effect and phones wait for it. */
 function Media({ question, slot, props }: { question: QuestionView; slot: "Host" | "Screen" | "Player"; props: GameProps }) {

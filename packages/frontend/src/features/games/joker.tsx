@@ -36,8 +36,7 @@ export function JokerHost({ state, send }: { state: ShowState; send: Send }) {
   return (
     <div className="flex flex-col gap-1 border-t pt-2 text-sm">
       <span className="opacity-60">
-        🃏 Joker ({joker.kind === "double" ? "double points" : "stand-in"}, up to game {joker.untilGame})
-        {!joker.open && " · not now"}
+        🃏 Joker ({joker.kind === "double" ? "double points" : "stand-in"}, up to game {joker.untilGame}){!joker.open && " · not now"}
       </span>
       {state.teams.map((team) => {
         const usedOn = joker.used[team.id];
@@ -64,7 +63,12 @@ export function JokerHost({ state, send }: { state: ShowState; send: Send }) {
             ) : (
               <>
                 {requested && <span>asks to play it!</span>}
-                <Button size="xs" variant={requested ? "default" : "outline"} disabled={!joker.open} onClick={() => send("host:joker", { teamId: team.id, action: "play" })}>
+                <Button
+                  size="xs"
+                  variant={requested ? "default" : "outline"}
+                  disabled={!joker.open}
+                  onClick={() => send("host:joker", { teamId: team.id, action: "play" })}
+                >
                   {requested ? "Confirm joker" : "Play joker"}
                 </Button>
                 {requested && (
@@ -94,7 +98,13 @@ export function JokerRequest({ state, me, send }: { state: ShowState; me: Me; se
     <Button
       size="sm"
       variant="outline"
-      onClick={() => confirm(joker.kind === "double" ? "Play your team's joker on this game? Double points if you win." : "Play your team's joker on this game? Someone else plays for you.") && send("joker:request", {})}
+      onClick={() =>
+        confirm(
+          joker.kind === "double"
+            ? "Play your team's joker on this game? Double points if you win."
+            : "Play your team's joker on this game? Someone else plays for you.",
+        ) && send("joker:request", {})
+      }
     >
       🃏 Play joker on this game
     </Button>

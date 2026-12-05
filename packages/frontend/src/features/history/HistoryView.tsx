@@ -117,7 +117,12 @@ function Detail({ id, onDelete }: { id: string; onDelete: () => void }) {
               <td className="py-1">
                 {g.title}
                 {g.jokerTeamIds?.map((id) => (
-                  <span key={id} className="ml-2 text-xs font-semibold" style={{ color: team(id)?.color }} title={detail.joker === "standIn" ? "Stand-in joker" : "Double points joker"}>
+                  <span
+                    key={id}
+                    className="ml-2 text-xs font-semibold"
+                    style={{ color: team(id)?.color }}
+                    title={detail.joker === "standIn" ? "Stand-in joker" : "Double points joker"}
+                  >
                     🃏 {team(id)?.name}
                   </span>
                 ))}

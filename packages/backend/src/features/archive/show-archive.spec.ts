@@ -102,7 +102,10 @@ describe.each(DIALECTS)('show archive (%s)', (dialect) => {
           title: 'Board',
           type: 'board',
           config: {
-            categories: [{ id: 'category-science', name: 'Science' }, { id: quiz.id, name: 'Pub quiz' }],
+            categories: [
+              { id: 'category-science', name: 'Science' },
+              { id: quiz.id, name: 'Pub quiz' },
+            ],
             points: [1, 2, 3],
             questions: [{ prompt: 'Q', answer: 'A', categoryId: quiz.id, level: 2 }],
           },

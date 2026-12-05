@@ -116,7 +116,9 @@ function openBrowser(url: string): void {
   // explorer.exe opens http URLs in the default browser (no cmd quoting pitfalls).
   const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
   try {
-    spawn(cmd, [url], { stdio: 'ignore', detached: true, windowsHide: true }).on('error', () => undefined).unref();
+    spawn(cmd, [url], { stdio: 'ignore', detached: true, windowsHide: true })
+      .on('error', () => undefined)
+      .unref();
   } catch {
     // No browser: the URL is printed above.
   }

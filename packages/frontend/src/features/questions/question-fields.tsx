@@ -9,7 +9,17 @@ import type {
   QuestionType,
   TextQuestion,
 } from "@quizzem/shared";
-import { DEFAULT_MEMORIZE_SECONDS, DEFAULT_SNIPPETS, LEVELS, MAX_MATCH_PAIRS, MAX_ORDER_ITEMS, PICTURE_REVEALS, type MemorizeWhere, type Reveal, type RevealKind } from "@quizzem/shared";
+import {
+  DEFAULT_MEMORIZE_SECONDS,
+  DEFAULT_SNIPPETS,
+  LEVELS,
+  MAX_MATCH_PAIRS,
+  MAX_ORDER_ITEMS,
+  PICTURE_REVEALS,
+  type MemorizeWhere,
+  type Reveal,
+  type RevealKind,
+} from "@quizzem/shared";
 import { Button } from "@/core/ui/button";
 import { ItemButtons, NumberInput, Select, TextArea, TextInput } from "@/core/ui/fields";
 import { move, remove, replace } from "@/core/ui/list-ops";
@@ -21,12 +31,7 @@ import { MediaField } from "@/features/media/media-field";
  * Edits one question's content. Used in the show editor and the question bank.
  * `meta: false` hides category and level (a board cell sets them).
  */
-export function QuestionFields<T extends QuestionType>(props: {
-  type: T;
-  value: QuestionBody<T>;
-  onChange: (q: QuestionBody<T>) => void;
-  meta?: boolean;
-}) {
+export function QuestionFields<T extends QuestionType>(props: { type: T; value: QuestionBody<T>; onChange: (q: QuestionBody<T>) => void; meta?: boolean }) {
   const set = props.onChange as (q: QuestionBody) => void;
   return (
     <>
@@ -76,7 +81,12 @@ function MemorizeFields({ q, set }: { q: QuestionBody; set: (q: QuestionBody) =>
       </label>
       {m && (
         <div className="flex flex-col gap-2 rounded border border-dashed p-2">
-          <TextArea value={m.text ?? ""} onChange={(text) => set({ ...q, memorize: { ...m, text } })} placeholder='What to remember, e.g. "The red car has number 17"' maxLength={1000} />
+          <TextArea
+            value={m.text ?? ""}
+            onChange={(text) => set({ ...q, memorize: { ...m, text } })}
+            placeholder='What to remember, e.g. "The red car has number 17"'
+            maxLength={1000}
+          />
           <MediaField value={m.media} onChange={(media) => set({ ...q, memorize: { ...m, media } })} />
           <div className="flex flex-wrap items-center gap-2 text-sm">
             Show for
@@ -125,7 +135,13 @@ function OrderFields({ q, set }: { q: OrderQuestion; set: (q: OrderQuestion) => 
         <div key={i} className="flex flex-wrap items-center gap-2">
           <span className="w-5 font-semibold">{i + 1}.</span>
           <TextInput value={item.text} onChange={(text) => setItem(i, { ...item, text })} placeholder="Item" maxLength={200} className="min-w-40 flex-1" />
-          <TextInput value={item.value ?? ""} onChange={(value) => setItem(i, { ...item, value: value || undefined })} placeholder="Value, e.g. 1969" maxLength={40} className="w-32" />
+          <TextInput
+            value={item.value ?? ""}
+            onChange={(value) => setItem(i, { ...item, value: value || undefined })}
+            placeholder="Value, e.g. 1969"
+            maxLength={40}
+            className="w-32"
+          />
           <ItemButtons
             index={i}
             count={q.items.length}
@@ -157,9 +173,21 @@ function MatchFields({ q, set }: { q: MatchQuestion; set: (q: MatchQuestion) => 
       {q.pairs.map((pair, i) => (
         <div key={i} className="flex flex-col gap-1 rounded border border-dashed p-2">
           <div className="flex flex-wrap items-center gap-2">
-            <TextInput value={pair.left.text} onChange={(text) => setSide(i, "left", { ...pair.left, text })} placeholder="Left, e.g. Macron" maxLength={200} className="min-w-32 flex-1" />
+            <TextInput
+              value={pair.left.text}
+              onChange={(text) => setSide(i, "left", { ...pair.left, text })}
+              placeholder="Left, e.g. Macron"
+              maxLength={200}
+              className="min-w-32 flex-1"
+            />
             <span>↔</span>
-            <TextInput value={pair.right.text} onChange={(text) => setSide(i, "right", { ...pair.right, text })} placeholder="Right, e.g. France" maxLength={200} className="min-w-32 flex-1" />
+            <TextInput
+              value={pair.right.text}
+              onChange={(text) => setSide(i, "right", { ...pair.right, text })}
+              placeholder="Right, e.g. France"
+              maxLength={200}
+              className="min-w-32 flex-1"
+            />
             <ItemButtons
               index={i}
               count={q.pairs.length}
@@ -174,7 +202,12 @@ function MatchFields({ q, set }: { q: MatchQuestion; set: (q: MatchQuestion) => 
         </div>
       ))}
       {q.pairs.length < MAX_MATCH_PAIRS && (
-        <Button size="sm" variant="outline" className="self-start" onClick={() => set({ ...q, pairs: [...q.pairs, { left: { text: "" }, right: { text: "" } }] })}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="self-start"
+          onClick={() => set({ ...q, pairs: [...q.pairs, { left: { text: "" }, right: { text: "" } }] })}
+        >
           + Pair
         </Button>
       )}
@@ -203,7 +236,12 @@ function MapFields({ q, set }: { q: MapQuestion; set: (q: MapQuestion) => void }
       ) : (
         <p className="text-xs opacity-60">Upload a map image (world map, country, city plan, …).</p>
       )}
-      <TextInput value={q.label ?? ""} onChange={(label) => set({ ...q, label: label || undefined })} placeholder="Label at the reveal (optional), e.g. Timbuktu, Mali" maxLength={100} />
+      <TextInput
+        value={q.label ?? ""}
+        onChange={(label) => set({ ...q, label: label || undefined })}
+        placeholder="Label at the reveal (optional), e.g. Timbuktu, Mali"
+        maxLength={100}
+      />
     </>
   );
 }
@@ -235,9 +273,8 @@ const REVEAL_OPTIONS: Record<"image" | "audio", [RevealKind | "", string][]> = {
 /** Gradual reveal of the question's picture or audio. */
 function RevealFields({ q, set }: { q: BuzzerQuestion; set: (q: BuzzerQuestion) => void }) {
   const kind = q.media!.kind as "image" | "audio";
-  const reveal = q.reveal && (PICTURE_REVEALS.includes(q.reveal.kind) === (kind === "image")) ? q.reveal : undefined;
-  const change = (next: Partial<Reveal> & { kind: RevealKind }) =>
-    set({ ...q, reveal: { seconds: 15, steps: DEFAULT_SNIPPETS, ...reveal, ...next } });
+  const reveal = q.reveal && PICTURE_REVEALS.includes(q.reveal.kind) === (kind === "image") ? q.reveal : undefined;
+  const change = (next: Partial<Reveal> & { kind: RevealKind }) => set({ ...q, reveal: { seconds: 15, steps: DEFAULT_SNIPPETS, ...reveal, ...next } });
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
@@ -259,7 +296,10 @@ function RevealFields({ q, set }: { q: BuzzerQuestion; set: (q: BuzzerQuestion) 
           <TextInput
             value={reveal.steps.join(", ")}
             onChange={(v) => {
-              const steps = v.split(/[,\s]+/).map(Number).filter((n) => n >= 0.5 && n <= 120);
+              const steps = v
+                .split(/[,\s]+/)
+                .map(Number)
+                .filter((n) => n >= 0.5 && n <= 120);
               change({ kind: "snippets", steps: steps.length ? steps.slice(0, 6) : DEFAULT_SNIPPETS });
             }}
             className="w-32"
@@ -284,9 +324,7 @@ function ChoiceFields({ q, set }: { q: ChoiceQuestion; set: (q: ChoiceQuestion) 
             title="Remove option"
             className="size-8 shrink-0 rounded border text-destructive disabled:opacity-30"
             disabled={q.options.length <= 2}
-            onClick={() =>
-              set({ ...q, options: remove(q.options, i), correct: q.correct === i ? 0 : q.correct > i ? q.correct - 1 : q.correct })
-            }
+            onClick={() => set({ ...q, options: remove(q.options, i), correct: q.correct === i ? 0 : q.correct > i ? q.correct - 1 : q.correct })}
           >
             ✕
           </button>

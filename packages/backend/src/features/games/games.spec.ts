@@ -16,10 +16,8 @@ function setup(type: GameType, config: unknown) {
   const ann = show.join('Ann', 'a').id;
   const bob = show.join('Bob', 'b').id;
   const host = (command: string, data: object = {}) => show.command({ role: 'host' }, { command, data });
-  const player = (id: string, command: string, data: object = {}) =>
-    show.command({ role: 'player', playerId: id }, { command, data });
-  const view = <V extends GameView>(role: 'host' | 'player' | 'screen' = 'host', playerId?: string) =>
-    show.viewFor({ role, playerId }).current as V;
+  const player = (id: string, command: string, data: object = {}) => show.command({ role: 'player', playerId: id }, { command, data });
+  const view = <V extends GameView>(role: 'host' | 'player' | 'screen' = 'host', playerId?: string) => show.viewFor({ role, playerId }).current as V;
   return { show, ann, bob, host, player, view, play: () => show.getState().games[0].play as never as Record<string, any> };
 }
 
@@ -43,7 +41,12 @@ describe('win rules', () => {
 });
 
 describe('buzzer quiz', () => {
-  const config = { questions: [{ prompt: 'Q1', answer: 'A1' }, { prompt: 'Q2', answer: 'A2' }] };
+  const config = {
+    questions: [
+      { prompt: 'Q1', answer: 'A1' },
+      { prompt: 'Q2', answer: 'A2' },
+    ],
+  };
 
   it('ignores buzzes before the round starts', () => {
     const { ann, player, view } = setup('buzzer', config);
@@ -128,7 +131,11 @@ describe('buzzer quiz', () => {
 });
 
 describe('buzzer: steal rule and answer timer', () => {
-  const questions = [{ prompt: 'Q1', answer: 'A1' }, { prompt: 'Q2', answer: 'A2' }, { prompt: 'Q3', answer: 'A3' }];
+  const questions = [
+    { prompt: 'Q1', answer: 'A1' },
+    { prompt: 'Q2', answer: 'A2' },
+    { prompt: 'Q3', answer: 'A3' },
+  ];
 
   function buzz(s: ReturnType<typeof setup>, playerId: string) {
     s.player(playerId, 'buzz');
@@ -175,7 +182,13 @@ describe('buzzer: steal rule and answer timer', () => {
   it('steal with 3 teams: every other team gets a point', () => {
     const show = new ShowService();
     const three = [...teams, { id: 'c', name: 'C', color: '#0f0' }];
-    show.load(initialState({ title: 'T', teams: three, games: [{ id: 'g', title: 'G', type: 'buzzer', config: { questions, wrong: 'steal', winRule: { kind: 'firstTo', rounds: 2 } } }] }));
+    show.load(
+      initialState({
+        title: 'T',
+        teams: three,
+        games: [{ id: 'g', title: 'G', type: 'buzzer', config: { questions, wrong: 'steal', winRule: { kind: 'firstTo', rounds: 2 } } }],
+      }),
+    );
     const ann = show.join('Ann', 'a').id;
     const host = (command: string, data: object = {}) => show.command({ role: 'host' }, { command, data });
     const view = () => show.viewFor({ role: 'host' }).current as BuzzerView;
@@ -194,7 +207,12 @@ describe('buzzer: steal rule and answer timer', () => {
 
   it('board steal: the other team gets the cell points', () => {
     const sci = { id: 'cat-science', name: 'Science', color: '#2563eb' };
-    const s = setup('board', { categories: [sci], points: [10, 20, 30], wrong: 'steal', questions: [{ prompt: 'P', answer: 'A', categoryId: sci.id, level: 2 }] });
+    const s = setup('board', {
+      categories: [sci],
+      points: [10, 20, 30],
+      wrong: 'steal',
+      questions: [{ prompt: 'P', answer: 'A', categoryId: sci.id, level: 2 }],
+    });
     s.host('pick', { category: 0, level: 2 });
     buzz(s, s.ann);
     s.host('judge', { correct: false });
@@ -491,7 +509,9 @@ describe('matching game', () => {
   const config = { questions: [{ prompt: 'Who leads which country?', pairs }] };
 
   it('needs 3 complete pairs', () => {
-    expect(() => setup('match', { questions: [{ prompt: 'P', pairs: [...pairs.slice(0, 2), { left: { text: 'X' }, right: { text: '' } }] }] })).toThrow('at least 3 pairs');
+    expect(() => setup('match', { questions: [{ prompt: 'P', pairs: [...pairs.slice(0, 2), { left: { text: 'X' }, right: { text: '' } }] }] })).toThrow(
+      'at least 3 pairs',
+    );
   });
 
   it('shows the left side in order, the right side shuffled; scores correct pairs', () => {

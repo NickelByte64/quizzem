@@ -20,8 +20,8 @@ export function CategoriesView(): JSX.Element {
   return (
     <HostPage title="Categories" error={error} onPin={reload}>
       <p className="text-sm opacity-70">
-        Every question can have a category and a level (easy, medium, hard). Category boards use them: one column per category, harder
-        questions bring more points.
+        Every question can have a category and a level (easy, medium, hard). Category boards use them: one column per category, harder questions bring more
+        points.
       </p>
       {adding ? (
         <CategoryEditor
