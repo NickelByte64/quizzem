@@ -146,13 +146,20 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - The last offset stays usable until the first new pong, so a buzz right after waking still gets a timestamp.
   - Checked in the browser with controlled times: a 30 s old sample is still used, a 61 s old one is dropped. 5 pings go out on start.
 
-### B2. Restore running timers after a restart – M
+### B2. Restore running timers after a restart – M ✅
 - **Where:** timers only live in memory (`show.service.ts:128,384`).
 - **After a restart, or a switch to another game and back:**
   - The memory stage stays until the host clicks "Hide and ask now".
   - The answer timeout never fires.
   - Phones that buzzed in the last 150 ms stay on "Buzzed!" (`buzzer.tsx:178-183`).
 - **Fix:** on `load()`, re-arm timers from the saved deadlines (`memorizeEndsAt`, `buzzer.deadline`), and reset "pressed" on the phone when the server has no buzz from it.
+- **As built:**
+  - `GameModule.resume?(ctx)`, called by `ShowService.load()` (restart, new match) and `setGame()` (coming back to a game). Errors are caught and logged.
+    - Buzzer quiz and board (`resumeBuzzer`): the memory stage, and the answer timer of a locked buzzer from `buzzer.deadline`.
+    - Answer games: only the memory stage. Their deadline needs no timer, because it is checked when answers arrive.
+  - A deadline that passed meanwhile fires at once.
+  - Phones stuck on "Buzzed!" come back on their own after 2.5 s (built in A1).
+  - 4 tests: restart during the memory stage, a memory stage overdue after a restart, restart during the answer timer, and switching games and back. 149 backend tests pass.
 
 ### B3. "Not saved" warning for the host – S ✅
 - **Where:** `backend/src/features/matches/match.service.ts:140-147`. A failed save (disk full) is only logged.

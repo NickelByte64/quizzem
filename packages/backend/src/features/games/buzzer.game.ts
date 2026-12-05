@@ -2,7 +2,7 @@ import { type Buzzer, type BuzzerConfig, type BuzzerQuestion, type BuzzerRules, 
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, int, obj, questions as readQuestions, winRule } from './config.js';
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
-import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, showMemorize, skipMemorize } from './memorize.js';
+import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, resumeMemorize, showMemorize, skipMemorize } from './memorize.js';
 
 /**
  * After the first buzz arrives, wait this long for presses that were earlier but on a slower network
@@ -124,13 +124,25 @@ function decide(ctx: Ctx): void {
     leadMs: second ? second[1] - first[1] : undefined,
     ...(ms ? { deadline: ctx.now() + ms } : {}),
   };
-  if (!ms) return;
+  if (ms) armAnswerTimer(ctx, ms + ANSWER_GRACE_MS);
+}
+
+function armAnswerTimer(ctx: Ctx, ms: number): void {
   const token = ((ctx.scratch.answerToken as number | undefined) ?? 0) + 1;
   ctx.scratch.answerToken = token;
-  ctx.schedule(ms + ANSWER_GRACE_MS, () => {
+  ctx.schedule(ms, () => {
     // Still waiting for the same answer: time's up counts as wrong.
     if (ctx.scratch.answerToken === token && ctx.play.buzzer.status === 'locked' && ctx.play.phase === 'asking') wrongAnswer(ctx);
   });
+}
+
+/** After a restart or a game switch (buzzer quiz and board): the memory stage and the answer timer run on. */
+export function resumeBuzzer(ctx: Ctx, q: BuzzerQuestion | undefined): void {
+  resumeMemorize(ctx, () => ask(ctx, q));
+  const { buzzer } = ctx.play;
+  if (ctx.play.phase === 'asking' && buzzer.status === 'locked' && buzzer.deadline !== undefined) {
+    armAnswerTimer(ctx, Math.max(0, buzzer.deadline + ANSWER_GRACE_MS - ctx.now()));
+  }
 }
 
 /** Wrong answer (or time's up) of the buzzing player. Lockout: that team is out, the buzzer reopens. Steal: the others score. */
@@ -280,6 +292,7 @@ export const buzzerGame: GameModule<BuzzerConfig, BuzzerPlay> = {
       }
     },
   },
+  resume: (ctx) => resumeBuzzer(ctx, ctx.config.questions[ctx.play.round]),
   view(ctx, viewer): BuzzerView {
     const { play, config } = ctx;
     const q = config.questions[play.round];

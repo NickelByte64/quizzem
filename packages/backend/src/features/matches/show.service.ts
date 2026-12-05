@@ -167,6 +167,7 @@ export class ShowService {
   load(state: MatchState): void {
     this.resetRoundMemory();
     this.loaded = state;
+    this.resumeTimers();
     this.changed();
   }
 
@@ -297,6 +298,7 @@ export class ShowService {
     this.state.playback = undefined;
     // Requests are for one game.
     this.state.jokerRequests = undefined;
+    this.resumeTimers();
     this.changed();
   }
 
@@ -438,6 +440,17 @@ export class ShowService {
 
   private assertRunning(): void {
     if (this.state.ended) throw new AppError('The match has ended. Start a new one.');
+  }
+
+  /** Re-arms the current game's timers from its saved deadlines (after a restart or coming back to it). */
+  private resumeTimers(): void {
+    if (this.state.ended) return;
+    const game = this.currentGame();
+    try {
+      gameModule(game.type).resume?.(this.context(game));
+    } catch (err) {
+      this.logger.error('Resuming the game timers failed', err instanceof Error ? err.stack : String(err));
+    }
   }
 
   private resetRoundMemory(): void {

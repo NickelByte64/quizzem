@@ -23,12 +23,21 @@ export function beginRound(ctx: Ctx, q: QuestionBase | undefined, ask: () => voi
 function showContent(ctx: Ctx, seconds: number, ask: () => void): void {
   ctx.play.phase = 'memorizing';
   ctx.play.memorizeEndsAt = ctx.now() + seconds * 1000;
+  armStage(ctx, seconds * 1000, ask);
+}
+
+function armStage(ctx: Ctx, ms: number, ask: () => void): void {
   // A token, so a skip or "show again" cancels the earlier timer.
   const token = ((ctx.scratch.memorizeToken as number | undefined) ?? 0) + 1;
   ctx.scratch.memorizeToken = token;
-  ctx.schedule(seconds * 1000, () => {
+  ctx.schedule(ms, () => {
     if (ctx.scratch.memorizeToken === token && ctx.play.phase === 'memorizing') endStage(ctx, ask);
   });
+}
+
+/** After a restart or a game switch: the stage ends when it was meant to (at once if that has passed). */
+export function resumeMemorize(ctx: Ctx, ask: () => void): void {
+  if (ctx.play.phase === 'memorizing' && ctx.play.memorizeEndsAt !== undefined) armStage(ctx, Math.max(0, ctx.play.memorizeEndsAt - ctx.now()), ask);
 }
 
 function endStage(ctx: Ctx, ask: () => void): void {

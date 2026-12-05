@@ -590,3 +590,70 @@ describe('physical game', () => {
     expect(view()).toMatchObject({ gameLeaderTeamId: 'a' }); // best of 3
   });
 });
+
+describe('timers after a restart or a game switch', () => {
+  /** A "restart": a new service loads a copy of the saved state; old timers are gone with the old process. */
+  function restart(show: ShowService) {
+    const state = structuredClone(show.getState());
+    show.load(initialState({ title: 'other', teams, games: [{ id: 'x', title: 'X', type: 'physical', config: {} }] })); // drops its timers
+    const next = new ShowService();
+    next.load(state);
+    return next;
+  }
+  const memorize = { text: 'Remember 17', seconds: 5, where: 'screen' };
+
+  it('the memory stage still ends on time', () => {
+    const s = setup('buzzer', { questions: [{ prompt: 'Q1', answer: 'A1', memorize }] });
+    s.host('start');
+    vi.advanceTimersByTime(3000);
+    const next = restart(s.show);
+    expect(next.getState().games[0].play.phase).toBe('memorizing');
+    vi.advanceTimersByTime(1999);
+    expect(next.getState().games[0].play.phase).toBe('memorizing');
+    vi.advanceTimersByTime(1);
+    expect(next.getState().games[0].play).toMatchObject({ phase: 'asking', buzzer: { status: 'open' } });
+  });
+
+  it('a memory stage that should have ended meanwhile ends at once', () => {
+    const s = setup('choice', { questions: [{ prompt: 'Q', options: ['x', 'y'], correct: 0, memorize }] });
+    s.host('start');
+    const state = structuredClone(s.show.getState());
+    vi.advanceTimersByTime(10_000);
+    const next = new ShowService();
+    next.load(state);
+    vi.advanceTimersByTime(0);
+    expect(next.getState().games[0].play.phase).toBe('asking');
+  });
+
+  it('the answer timer of a buzzing player runs on', () => {
+    const s = setup('buzzer', { answerSec: 5, questions: [{ prompt: 'Q1', answer: 'A1' }] });
+    s.host('start');
+    s.player(s.ann, 'buzz');
+    vi.advanceTimersByTime(BUZZ_WINDOW_MS);
+    vi.advanceTimersByTime(2000);
+    const next = restart(s.show);
+    vi.advanceTimersByTime(3000 + ANSWER_GRACE_MS);
+    // Time's up counts as wrong: Ann's team is locked out, the buzzer reopens.
+    expect(next.getState().games[0].play).toMatchObject({ buzzer: { status: 'open' }, lockedTeams: ['a'] });
+  });
+
+  it('switching to another game and back keeps the memory stage running', () => {
+    const show = new ShowService();
+    show.load(
+      initialState({
+        title: 'T',
+        teams,
+        games: [
+          { id: 'g1', title: 'G1', type: 'buzzer', config: { questions: [{ prompt: 'Q1', answer: 'A1', memorize }] } },
+          { id: 'g2', title: 'G2', type: 'physical', config: {} },
+        ],
+      }),
+    );
+    show.command({ role: 'host' }, { command: 'start' });
+    show.setGame(1);
+    vi.advanceTimersByTime(2000);
+    show.setGame(0);
+    vi.advanceTimersByTime(3000);
+    expect(show.getState().games[0].play.phase).toBe('asking');
+  });
+});

@@ -14,7 +14,7 @@ import type {
 import { AppError } from '../../core/errors/app-error.js';
 import { type Raw, obj, questions as readQuestions, text, timeLimit, winRule } from './config.js';
 import { type GameContext, type GameModule, type Viewer, pressTime, roundsView, setRoundResult } from './engine.js';
-import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, showMemorize, skipMemorize } from './memorize.js';
+import { type MemorizePlay, beginRound, hidesQuestion, memorizeView, resumeMemorize, showMemorize, skipMemorize } from './memorize.js';
 
 /** Answers arriving this late after the deadline still count (network delay). */
 const DEADLINE_GRACE_MS = 500;
@@ -106,6 +106,8 @@ function answersGame<C extends AnswersConfig>(kind: Kind<C>): GameModule<C, Answ
       play.deadline = undefined;
       play.shuffle = undefined;
     },
+    // The answer deadline needs no timer (checked when answers arrive), only the memory stage does.
+    resume: (ctx) => resumeMemorize(ctx, () => ask(ctx)),
     host: {
       start(ctx) {
         if (ctx.play.phase !== 'ready') throw new AppError('Round already started.');

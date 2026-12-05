@@ -6,6 +6,7 @@ import {
   buzzerGame,
   buzzerQuestionView,
   buzzerRules,
+  resumeBuzzer,
   showBuzzerMemorize,
   skipBuzzerMemorize,
 } from './buzzer.game.js';
@@ -127,6 +128,7 @@ export const boardGame: GameModule<BoardConfig, BoardPlay> = {
   player: {
     buzz: (ctx, playerId, data) => buzzer.player.buzz!(ctx, playerId, data),
   },
+  resume: (ctx) => resumeBuzzer(asBuzzer(ctx), pickedQuestion(ctx)),
   view(ctx, viewer): BoardView {
     const { config, play } = ctx;
     const pick = play.phase === 'ready' ? undefined : play.picks[play.round];

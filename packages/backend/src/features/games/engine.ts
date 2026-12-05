@@ -33,6 +33,11 @@ export interface GameModule<C = any, P extends RoundsPlay = any> {
   host: { [K in keyof GameCommands]?: (ctx: GameContext<C, P>, data: Data<K>) => void };
   player: { [K in keyof GameCommands]?: (ctx: GameContext<C, P>, playerId: string, data: Data<K>) => void };
   view(ctx: GameContext<C, P>, viewer: Viewer): GameView;
+  /**
+   * Timers live in memory only: after a restart, or when the host comes back to this game, re-arm them from the
+   * deadlines saved in `play` (memory stage, answer timer). Optional: games without timers need none.
+   */
+  resume?(ctx: GameContext<C, P>): void;
 }
 
 /** Round fields of every view. */
