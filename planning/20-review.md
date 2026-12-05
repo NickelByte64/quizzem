@@ -262,9 +262,10 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
 - The e2e config (`vitest.config.e2e.ts`) exists, but there are no e2e tests.
 - Missing: one e2e test that starts the app, connects host, screen and two phones over WebSocket, and plays a short show to the end. It would also cover the PIN, join and reconnect.
 
-### C3. READMEs – S
+### C3. READMEs – S ✅
 - `packages/backend/README.md` and `packages/frontend/README.md` are still the Nest and Vite templates, and there is no root README.
 - A short one would cover: setup, dev URLs, the dev PIN in `.env.development`, the data dir, `pnpm app` and tests.
+- **As built:** a root `README.md` (game night steps, data folder, dev setup and URLs, checks, packages, environment variables) and short backend/frontend READMEs that describe their folders and point to it. Prettier now accepts CRLF files too (`endOfLine: auto`), as Git on Windows checks them out that way.
 
 ### C4. Duplicated frontend code – S
 - `resultText` is copied in `answers.tsx:160`, `order.tsx:150`, `match.tsx:212` and `map.tsx:131`.

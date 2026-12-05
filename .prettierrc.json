@@ -1,5 +1,13 @@
 {
   "printWidth": 160,
   "trailingComma": "all",
-  "overrides": [{ "files": ["packages/backend/**", "packages/shared/**", "scripts/**"], "options": { "singleQuote": true } }]
+  "overrides": [
+    {
+      "files": ["packages/backend/**", "packages/shared/**", "scripts/**"],
+      "options": {
+        "singleQuote": true
+      }
+    }
+  ],
+  "endOfLine": "auto"
 }
