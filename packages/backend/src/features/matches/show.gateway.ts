@@ -190,6 +190,12 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     this.run(client, 'host', () => this.show.media(data?.action));
   }
 
+  @SubscribeMessage('host:removeOfflinePlayers')
+  removeOfflinePlayers(@ConnectedSocket() client: WebSocket): void {
+    // Offline players have no open connection, so no phone needs to go back to the join form.
+    this.run(client, 'host', () => void this.show.removeOfflinePlayers());
+  }
+
   @SubscribeMessage('host:removePlayer')
   removePlayer(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'host:removePlayer'>): void {
     this.run(client, 'host', () => {

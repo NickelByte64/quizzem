@@ -227,7 +227,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Flood limit: a socket sending more than 30 messages in a second is closed and logged. An honest client sends a few per second at most, and reconnects.
   - Player commands that leave the game's play state unchanged (a late or second buzz, a joker request that already exists) are neither broadcast nor saved. The gateway still answers the sender with its state, because the client expects a reply after every tap (A1).
   - Command names are checked with `Object.hasOwn`.
-  - Not done: fake players still carry over into a new match. The host removes them, and the cap and join limit keep their number small.
+  - Fake players (fixed later): the host page has "Remove offline players (n)", which asks first (`host:removeOfflinePlayers`). It removes every player who isn't connected, with their secrets, in one click, before or after a new match. Players who are just locked out for a moment can join again under the same name.
   - 3 tests. 145 backend tests pass. Tried live: 50 messages at once closed the socket, and the 11th join from one address was refused.
 
 ### B8. Small buzzer fixes – S ✅

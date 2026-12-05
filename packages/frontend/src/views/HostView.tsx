@@ -42,6 +42,7 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
   const props = gameProps(show);
   const last = state.games.length - 1;
   const suggested = state.current.gameLeaderTeamId;
+  const offline = state.players.filter((p) => !p.connected).length;
 
   return (
     <>
@@ -168,6 +169,19 @@ function HostControls({ state, show }: { state: ShowState; show: ReturnType<type
 
       <Section title={`Players (${state.players.length})`}>
         {state.players.length === 0 && <p className="opacity-60">Nobody joined yet.</p>}
+        {offline > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="self-start"
+            onClick={() =>
+              confirm(`Remove the ${offline} offline player${offline === 1 ? "" : "s"}? They can join again anytime.`) &&
+              send("host:removeOfflinePlayers", {})
+            }
+          >
+            Remove offline players ({offline})
+          </Button>
+        )}
         {state.players.map((p) => {
           const team = state.teams.find((t) => t.id === p.teamId);
           return (

@@ -405,3 +405,20 @@ describe('player secrets', () => {
     expect(next.confirmedPlayers).toEqual([ann.id]);
   });
 });
+
+describe('removing offline players', () => {
+  it('removes everyone not connected, with their secrets', () => {
+    const show = new ShowService();
+    show.load(initialState(testShow));
+    const ann = show.join('Ann', 'a');
+    const bob = show.join('Bob', 'b');
+    show.join('Fake1', 'a');
+    show.join('Fake2', 'b');
+    for (const p of show.getState().players) if (p.name.startsWith('Fake')) show.setConnected(p.id, false);
+    show.setConnected(bob.id, false);
+    expect(show.removeOfflinePlayers()).toBe(3);
+    expect(show.getState().players.map((p) => p.name)).toEqual(['Ann']);
+    expect(Object.keys(show.getState().playerSecrets ?? {})).toEqual([ann.id]);
+    expect(() => show.removeOfflinePlayers()).toThrow('Everyone is connected');
+  });
+});

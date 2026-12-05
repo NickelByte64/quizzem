@@ -257,6 +257,17 @@ export class ShowService {
     this.changed();
   }
 
+  /** Removes everyone not connected right now; returns how many. */
+  removeOfflinePlayers(): number {
+    const offline = this.state.players.filter((p) => !p.connected).map((p) => p.id);
+    if (offline.length === 0) throw new AppError('Everyone is connected.');
+    this.state.players = this.state.players.filter((p) => p.connected);
+    for (const id of offline) delete this.state.playerSecrets?.[id];
+    this.state.confirmedPlayers = this.state.confirmedPlayers?.filter((id) => !offline.includes(id));
+    this.changed();
+    return offline.length;
+  }
+
   removePlayer(playerId: unknown): void {
     this.state.players = this.state.players.filter((p) => p.id !== playerId);
     if (typeof playerId === 'string' && this.state.playerSecrets) delete this.state.playerSecrets[playerId];
