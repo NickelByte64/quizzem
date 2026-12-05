@@ -18,17 +18,26 @@ import { AppError, ShowService } from './show.service.js';
 interface Session {
   me?: Me;
   alive: boolean;
-  /** The device's address, for limiting PIN guesses. */
+  /** The device's address, for limiting PIN guesses and joins. */
   address?: string;
+  /** Messages in the current second (flood limit). */
+  messages: number;
+  windowStart: number;
 }
 
 const HEARTBEAT_MS = 10_000;
+/** A real client sends a handful per second at most (taps, clock pings); a flooding one is cut off. */
+const MAX_MESSAGES_PER_SECOND = 30;
+/** Joins per device address and minute (behind the dev proxy all clients share one address). */
+const MAX_JOINS_PER_MINUTE = 10;
 
 @WebSocketGateway({ path: '/ws' })
 export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
   private readonly logger = new Logger(ShowGateway.name);
   private readonly sessions = new Map<WebSocket, Session>();
   private heartbeat?: NodeJS.Timeout;
+  /** address → times of recent joins */
+  private readonly joins = new Map<string, number[]>();
 
   constructor(
     private readonly show: ShowService,
@@ -56,9 +65,21 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   handleConnection(client: WebSocket, req?: IncomingMessage): void {
-    const session: Session = { alive: true, address: req?.socket.remoteAddress };
+    const session: Session = { alive: true, address: req?.socket.remoteAddress, messages: 0, windowStart: Date.now() };
     this.sessions.set(client, session);
     client.on('pong', () => (session.alive = true));
+    // Flood limit: a socket sending far more than any real client is closed (an honest one reconnects).
+    client.on('message', () => {
+      const now = Date.now();
+      if (now - session.windowStart >= 1000) {
+        session.windowStart = now;
+        session.messages = 0;
+      }
+      if (++session.messages > MAX_MESSAGES_PER_SECOND) {
+        this.logger.warn(`Closed a socket from ${session.address ?? 'unknown'}: more than ${MAX_MESSAGES_PER_SECOND} messages per second`);
+        client.terminate();
+      }
+    });
   }
 
   handleDisconnect(client: WebSocket): void {
@@ -90,6 +111,7 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   join(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'join'>): void {
     this.run(client, 'player', (me) => {
       if (me.playerId) throw new AppError('Already joined.');
+      this.countJoin(this.session(client).address);
       const player = this.show.join(data?.name, data?.teamId);
       me.playerId = player.id;
       // join() broadcast before the id was known: resend so this client sees itself joined.
@@ -108,7 +130,10 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   game(@ConnectedSocket() client: WebSocket, @MessageBody() data: ClientData<'game'>): void {
     const me = this.session(client).me;
     if (me?.role === 'player' && !me.playerId) return;
-    this.run(client, me?.role === 'host' ? 'host' : 'player', (viewer) => this.show.command(viewer, data));
+    this.run(client, me?.role === 'host' ? 'host' : 'player', (viewer) => {
+      // Nothing changed, so nothing was broadcast: still answer the sender (its client waits for a reply).
+      if (!this.show.command(viewer, data)) this.sendState(client, viewer);
+    });
   }
 
   @SubscribeMessage('host:winGame')
@@ -145,7 +170,7 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   requestJoker(@ConnectedSocket() client: WebSocket): void {
     this.run(client, 'player', (me) => {
       if (!me.playerId) throw new AppError('Join a team first.');
-      this.show.requestJoker(me.playerId);
+      if (!this.show.requestJoker(me.playerId)) this.sendState(client, me);
     });
   }
 
@@ -197,6 +222,14 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     }
   }
 
+  /** Throws once an address joined too often within the last minute. */
+  private countJoin(address = 'unknown'): void {
+    const now = Date.now();
+    const recent = (this.joins.get(address) ?? []).filter((t) => now - t < 60_000);
+    if (recent.length >= MAX_JOINS_PER_MINUTE) throw new AppError('Too many joins from this device. Try again in a minute.');
+    this.joins.set(address, [...recent, now]);
+  }
+
   /** Runs a command if the sender has the role; sends rule violations back to it. */
   private run(client: WebSocket, role: Me['role'], fn: (me: Me) => void): void {
     const me = this.session(client).me;
@@ -226,7 +259,7 @@ export class ShowGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   private session(client: WebSocket): Session {
     let session = this.sessions.get(client);
     if (!session) {
-      session = { alive: true };
+      session = { alive: true, messages: 0, windowStart: Date.now() };
       this.sessions.set(client, session);
     }
     return session;

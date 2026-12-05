@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { migrateState } from '../games/match-state.js';
-import { AppError, type PlayableShow, ShowService, hideMediaNames, initialState, matchStatus } from './show.service.js';
+import { AppError, MAX_PLAYERS, type PlayableShow, ShowService, hideMediaNames, initialState, matchStatus } from './show.service.js';
 
 export const testShow: PlayableShow & { id: string } = {
   id: 'show',
@@ -309,5 +309,41 @@ describe('media file names', () => {
     const view = { items: [{ text: 'A', media: { id: 'x', kind: 'audio', name: 'secret.mp3' } }], team: { id: 't', name: 'Red' } };
     expect(hideMediaNames(view, { role: 'player' })).toEqual({ items: [{ text: 'A', media: { id: 'x', kind: 'audio' } }], team: { id: 't', name: 'Red' } });
     expect(hideMediaNames(view, { role: 'host' })).toBe(view);
+  });
+});
+
+describe('limits against a flooding phone', () => {
+  let show: ShowService;
+  beforeEach(() => {
+    show = new ShowService();
+    show.load(initialState(testShow));
+  });
+
+  it('caps the number of players', () => {
+    for (let i = 0; i < MAX_PLAYERS; i++) show.join(`P${i}`, 'a');
+    expect(() => show.join('One more', 'b')).toThrow('full');
+  });
+
+  it('player commands that change nothing send nothing', () => {
+    const ann = show.join('Ann', 'a').id;
+    const listener = vi.fn();
+    show.onChange(listener);
+    show.command({ role: 'host' }, { command: 'start' });
+    listener.mockClear();
+    vi.useFakeTimers();
+    // The buzz itself only goes into unsaved memory; the decision later changes the state.
+    expect(show.command({ role: 'player', playerId: ann }, { command: 'buzz', data: {} })).toBe(false);
+    expect(show.command({ role: 'player', playerId: ann }, { command: 'buzz', data: {} })).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(listener).toHaveBeenCalledOnce();
+    expect(show.command({ role: 'player', playerId: ann }, { command: 'buzz', data: {} })).toBe(false); // locked now
+  });
+
+  it('only own commands of a game exist ("toString" is none)', () => {
+    const ann = show.join('Ann', 'a').id;
+    expect(() => show.command({ role: 'player', playerId: ann }, { command: 'toString' })).toThrow('not part of this game');
+    expect(() => show.command({ role: 'host' }, { command: 'constructor' })).toThrow('not part of this game');
   });
 });

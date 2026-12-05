@@ -188,7 +188,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - A secret token per player, given out on join and needed for `hello`; only a public id is sent around.
   - Let a returning player take over an offline player with the same name and team.
 
-### B7. Limits against a flooding phone (security, performance) – S/M
+### B7. Limits against a flooding phone (security, performance) – S/M ✅
 - **Unlimited joins:** joins have no cap, and fake players carry over into the next match (`show.service.ts:159`, `match.service.ts:95`).
 - **Ignored commands still cost a full send:** every command, even an ignored buzz, sends the full state to every client and schedules a save (`show.service.ts:310`).
 - **Unchecked command names:** `mod.player[name]` also finds `toString`, `constructor` and the like (`show.service.ts:297,302`).
@@ -197,6 +197,13 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Limit messages per socket to about 20/s.
   - Handlers report whether anything changed, and only then is the state sent.
   - Check names with `Object.hasOwn`.
+- **As built:**
+  - Up to 100 players (`MAX_PLAYERS`), and up to 10 joins per device address and minute (in the gateway).
+  - Flood limit: a socket sending more than 30 messages in a second is closed and logged. An honest client sends a few per second at most, and reconnects.
+  - Player commands that leave the game's play state unchanged (a late or second buzz, a joker request that already exists) are neither broadcast nor saved. The gateway still answers the sender with its state, because the client expects a reply after every tap (A1).
+  - Command names are checked with `Object.hasOwn`.
+  - Not done: fake players still carry over into a new match. The host removes them, and the cap and join limit keep their number small.
+  - 3 tests. 145 backend tests pass. Tried live: 50 messages at once closed the socket, and the 11th join from one address was refused.
 
 ### B8. Small buzzer fixes – S ✅
 - **Stale timer:** `closeBuzzer` doesn't cancel the pending decision (`buzzer.game.ts:230`). Closing and reopening within 150 ms can decide the next buzz too early. Fix: a token, as already used for the answer timer.

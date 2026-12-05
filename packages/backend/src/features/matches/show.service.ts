@@ -87,6 +87,9 @@ export function hideMediaNames<T>(view: T, viewer: Viewer): T {
   return strip(view) as T;
 }
 
+/** More than any living room needs; stops a script from joining thousands of fake players. */
+export const MAX_PLAYERS = 100;
+
 /** Teams with their joker on `g`, for the game list. */
 function jokerTeams(state: MatchState, g: MatchGame): { jokerTeamIds?: string[] } {
   const ids = Object.entries(state.jokers ?? {}).filter(([, gameId]) => gameId === g.id).map(([teamId]) => teamId);
@@ -189,6 +192,7 @@ export class ShowService {
     const trimmed = typeof name === 'string' ? name.trim().slice(0, 24) : '';
     if (!trimmed) throw new AppError('Please enter a name.');
     this.team(teamId);
+    if (this.state.players.length >= MAX_PLAYERS) throw new AppError('The game is full.');
     const player: Player = { id: randomUUID(), name: trimmed, teamId: teamId as string, connected: true };
     this.state.players.push(player);
     this.changed();
@@ -263,7 +267,8 @@ export class ShowService {
   }
 
   /** A player asks to play their team's joker on the current game (the host confirms). */
-  requestJoker(playerId: string): void {
+  /** False: asked already (nothing sent). */
+  requestJoker(playerId: string): boolean {
     this.assertRunning();
     const teamId = this.state.players.find((p) => p.id === playerId)?.teamId;
     if (!teamId) throw new AppError('Join a team first.');
@@ -271,8 +276,10 @@ export class ShowService {
     if (blocked) throw new AppError(blocked);
     if (this.state.jokers?.[teamId]) throw new AppError('Your team has used its joker already.');
     const requests = this.state.jokerRequests ?? [];
-    if (!requests.includes(teamId)) this.state.jokerRequests = [...requests, teamId];
+    if (requests.includes(teamId)) return false;
+    this.state.jokerRequests = [...requests, teamId];
     this.changed();
+    return true;
   }
 
   awardPoints(teamId: unknown, points: unknown): void {
@@ -320,8 +327,8 @@ export class ShowService {
 
   // ---- current game ----
 
-  /** A command for the current game from a host or player (see GameCommands). */
-  command(viewer: Viewer, message: unknown): void {
+  /** A command for the current game from a host or player (see GameCommands). False: it changed nothing (nothing sent). */
+  command(viewer: Viewer, message: unknown): boolean {
     this.assertRunning();
     const { command, data } = (message ?? {}) as { command?: unknown; data?: unknown };
     const game = this.currentGame();
@@ -333,20 +340,26 @@ export class ShowService {
       if (name === 'next') this.nextRound(game, ctx);
       else if (name === 'setResult') this.setResult(game, data);
       else {
-        const run = mod.host[name as keyof typeof mod.host] as ((c: typeof ctx, d: unknown) => void) | undefined;
+        // Own properties only: "toString", "constructor" … are not commands.
+        const run = Object.hasOwn(mod.host, name) ? (mod.host[name as keyof typeof mod.host] as (c: typeof ctx, d: unknown) => void) : undefined;
         if (!run) throw new AppError(`"${name}" is not part of this game.`);
         run(ctx, data);
       }
     } else if (viewer.role === 'player' && viewer.playerId) {
-      const run = mod.player[name as keyof typeof mod.player] as
-        | ((c: typeof ctx, p: string, d: unknown) => void)
-        | undefined;
+      const run = Object.hasOwn(mod.player, name)
+        ? (mod.player[name as keyof typeof mod.player] as (c: typeof ctx, p: string, d: unknown) => void)
+        : undefined;
       if (!run) throw new AppError(`"${name}" is not part of this game.`);
+      // Many player commands change nothing (a late or second buzz, …): then there is nothing to send or save.
+      // Player commands only touch the game's play state (and unsaved scratch).
+      const before = JSON.stringify(game.play);
       run(ctx, viewer.playerId, data);
+      if (JSON.stringify(game.play) === before) return false;
     } else {
       throw new AppError('Not allowed.');
     }
     this.changed();
+    return true;
   }
 
   /** What `viewer` may see. Answers stay hidden until revealed (except for the host). */
