@@ -33,6 +33,8 @@ export function ScreenView(): JSX.Element {
   useScreenSounds(state, show.client);
   const props = gameProps(show);
   const url = joinUrl(useLanIp());
+  // Before anything is won, joining is what matters: a big QR code. Later it shrinks for latecomers.
+  const joining = !!state && state.games.every((g) => !g.winnerTeamId);
 
   return (
     <main className="dark flex min-h-dvh flex-col items-center gap-8 bg-background p-8 text-foreground">
@@ -41,8 +43,8 @@ export function ScreenView(): JSX.Element {
       {state && (
         <>
           <div className="flex w-full items-start justify-between gap-6">
-            <h1 className="font-heading text-3xl font-bold">{state.title}</h1>
-            <Scoreboard state={state} />
+            <h1 className="font-heading text-4xl font-bold">{state.title}</h1>
+            <Scoreboard state={state} big />
           </div>
           {state.ended ? (
             <div className="flex flex-1 items-center">
@@ -59,7 +61,7 @@ export function ScreenView(): JSX.Element {
           <div className="mt-auto flex w-full items-end justify-between">
             <div className="flex gap-8">
               {state.teams.map((team) => (
-                <ul key={team.id} className="text-sm">
+                <ul key={team.id} className="text-xl">
                   <li className="font-semibold" style={{ color: team.color }}>
                     {team.name}
                   </li>
@@ -75,9 +77,9 @@ export function ScreenView(): JSX.Element {
             </div>
             <div className="flex flex-col items-center gap-2">
               <div className="bg-white p-2">
-                <QRCodeSVG value={url} size={128} />
+                <QRCodeSVG value={url} size={joining ? 256 : 160} />
               </div>
-              <span className="text-xs opacity-70">{url}</span>
+              <span className={joining ? "text-xl" : "text-base opacity-80"}>{url}</span>
             </div>
           </div>
         </>

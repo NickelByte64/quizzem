@@ -124,7 +124,7 @@ export function OrderPlayer(props: GameProps<OrderView>) {
               <li key={shown} className="flex items-center gap-2">
                 <span className="w-6 text-right font-bold opacity-60">{place + 1}.</span>
                 <ItemCard item={view.items![shown]} />
-                {open && !mine && <ItemButtons index={place} count={count} onMove={(to) => setOrder(move(order, place, to))} />}
+                {open && !mine && <ItemButtons large index={place} count={count} onMove={(to) => setOrder(move(order, place, to))} />}
               </li>
             ))}
           </ol>

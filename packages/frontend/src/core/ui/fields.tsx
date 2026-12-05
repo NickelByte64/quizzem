@@ -65,9 +65,21 @@ export function Select<T extends string>(props: { value: T; onChange: (v: T) => 
   );
 }
 
-/** ↑ ↓ ✕ for list items. */
-export function ItemButtons({ index, count, onMove, onRemove }: { index: number; count: number; onMove: (to: number) => void; onRemove?: () => void }) {
-  const btn = "size-8 rounded border text-sm disabled:opacity-30 hover:bg-muted";
+/** ↑ ↓ ✕ for list items. `large`: thumb-sized (48 px) for phones. */
+export function ItemButtons({
+  index,
+  count,
+  onMove,
+  onRemove,
+  large,
+}: {
+  index: number;
+  count: number;
+  onMove: (to: number) => void;
+  onRemove?: () => void;
+  large?: boolean;
+}) {
+  const btn = cn("rounded border disabled:opacity-30 hover:bg-muted", large ? "size-12 touch-manipulation text-xl" : "size-8 text-sm");
   return (
     <div className="flex shrink-0 gap-1">
       <button type="button" className={btn} title="Move up" disabled={index === 0} onClick={() => onMove(index - 1)}>

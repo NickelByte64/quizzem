@@ -118,7 +118,7 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Development (fixed port, watcher restarts) is unchanged.
   - 5 tests. 137 backend tests pass. Tried with two real production starts (a separate port and data folder): the second found the first and exited, and after killing the first, a new start took over.
 
-### A7. Readable from the sofa (UX) – S
+### A7. Readable from the sofa (UX) – S ✅
 - **Where:**
   - The TV scoreboard is rendered without `big` (`ScreenView.tsx:45`): team names are `text-sm`.
   - The QR code is 128 px and the join URL `text-xs` (`ScreenView.tsx:78-80`).
@@ -127,6 +127,11 @@ Effort: **S** < 1 h, **M** a few hours, **L** a day or more.
   - Pass `big` to the scoreboard.
   - Make the QR code about 200 px or more.
   - Use buttons of at least 44 px on phones.
+- **As built:**
+  - TV scoreboard `big`: team names 14 → 24 px, scores 30 → 72 px, and a bigger joker badge. The show title is 36 px.
+  - QR code 128 → 256 px with the join URL at 20 px until the first game has a winner (joining time), then 160 px. Player lists 14 → 20 px.
+  - `ItemButtons large` (48 px, `touch-manipulation`) for the order game's arrows on phones. The editor keeps the small ones.
+  - Measured on the screen at 1920×1080. The phone arrows were not tried in a running order game.
 
 ---
 

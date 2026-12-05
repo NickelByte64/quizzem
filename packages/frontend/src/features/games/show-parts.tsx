@@ -50,7 +50,7 @@ export function TeamScore({ team, big, joker }: { team: Team; big?: boolean; jok
       style={{ backgroundColor: team.color }}
     >
       {joker && (
-        <span title="Joker still available" className="absolute -top-2 -right-2 rounded bg-white px-1 text-sm shadow">
+        <span title="Joker still available" className={cn("absolute -top-2 -right-2 rounded bg-white px-1 shadow", big ? "text-2xl" : "text-sm")}>
           🃏
         </span>
       )}
