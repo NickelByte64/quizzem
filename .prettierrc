@@ -1,0 +1,13 @@
+{
+  "printWidth": 160,
+  "trailingComma": "all",
+  "overrides": [
+    {
+      "files": ["packages/**", "scripts/**"],
+      "options": {
+        "singleQuote": true
+      }
+    }
+  ],
+  "endOfLine": "auto"
+}
