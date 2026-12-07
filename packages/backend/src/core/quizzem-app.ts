@@ -6,13 +6,25 @@ export class QuizzemApp {
 
   constructor() {
     this.app = express();
-    this.app.use(express.json());
 
+    this.configApp();
     this.initRoutes();
   }
 
+  private configApp(): void {
+    this.app.use(express.json());
+  }
+
   private initRoutes() {
-    this.app.use(ShowModule.basePath, ShowModule.init());
+    const modules = [ShowModule];
+
+    for (const Module of modules) {
+      const newModule = new Module();
+
+      const basePath = newModule.basePath.startsWith('/') ? newModule.basePath : '/' + newModule.basePath;
+
+      this.app.use(basePath, newModule.init());
+    }
   }
 
   public getApp(): Express {

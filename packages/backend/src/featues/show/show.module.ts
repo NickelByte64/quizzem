@@ -1,13 +1,14 @@
+import type { Router } from 'express';
+import { BaseModule } from '~/core/modules/base-module.js';
 import { ShowController } from '~/featues/show/show.controller.js';
 
-export class ShowModule {
-  static readonly basePath: string = '/shows';
+export class ShowModule extends BaseModule {
+  public readonly basePath: string = '/shows';
 
-  static init() {
+  public init(): Router {
     // const repository = new ShowRepository();
     // const service = new ShowService(repository);
     const controller = new ShowController();
-
     return controller.getRouter();
   }
 }

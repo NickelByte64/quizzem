@@ -1,28 +1,21 @@
-import { Router, type Request, type Response } from 'express';
+import { type NextFunction, type Request, type Response } from 'express';
+import { BaseController } from '~/core/modules/base-controller.js';
 
-export class ShowController {
-  private readonly router: Router;
-  public readonly basePath: string = 'shows';
-
+export class ShowController extends BaseController {
   constructor() {
-    this.router = Router();
-    this.initRoutes();
+    super();
   }
 
-  list(req: Request, res: Response) {
+  public list(req: Request, res: Response, next: NextFunction) {
     console.log('shows:list');
   }
 
-  getBy(req: Request, res: Response) {
+  public getBy(req: Request, res: Response, next: NextFunction) {
     console.log('shows:getBy');
   }
 
-  private initRoutes(): void {
+  protected initRoutes(): void {
     this.router.get('/', this.list.bind(this));
     this.router.get('/:id', this.getBy.bind(this));
-  }
-
-  public getRouter(): Router {
-    return this.router;
   }
 }
