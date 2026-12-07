@@ -1,6 +1,7 @@
 {
   "printWidth": 160,
   "trailingComma": "all",
+  "singleQuote": true,
   "overrides": [
     {
       "files": ["packages/**", "scripts/**"],
