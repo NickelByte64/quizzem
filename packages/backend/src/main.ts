@@ -1,13 +1,9 @@
-import express, { type Request, type Response } from 'express';
+import { QuizzemApp } from '~/core/quizzem-app.js';
 
-const PORT = 3000;
-const app = express();
-app.disable('x-powered-by');
+async function bootstrap(): Promise<void> {
+  const app = new QuizzemApp();
 
-app.get('/', (req: Request, res: Response) => {
-  res.send('Hello World!');
-});
+  await app.startApp(3000);
+}
 
-app.listen(PORT, () => {
-  console.log(`Listening on ${PORT}`);
-});
+bootstrap().catch(console.error);
