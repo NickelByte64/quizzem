@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '~/core/config/config.module.js';
 import { DbModule } from '~/core/db/db.module.js';
 
 @Module({
-  imports: [DbModule],
+  imports: [ConfigModule, DbModule],
 })
 export class CoreModule {}
