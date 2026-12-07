@@ -1,9 +1,8 @@
-import { QuizzemApp } from '~/core/quizzem-app.js';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module.js';
 
-async function bootstrap(): Promise<void> {
-  const app = new QuizzemApp();
-
-  await app.startApp(3000);
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  await app.listen(process.env.PORT ?? 3000);
 }
-
-bootstrap().catch(console.error);
+await bootstrap();
