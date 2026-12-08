@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import { HostsModule } from '~/features/hosts/hosts.module.js';
 import { ShowsModule } from '~/features/shows/shows.module.js';
 
 @Module({
-  imports: [ShowsModule],
+  imports: [HostsModule, ShowsModule],
 })
 export class FeaturesModule {}

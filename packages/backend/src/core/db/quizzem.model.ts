@@ -1,4 +1,4 @@
-import type { UUID } from 'node:crypto';
+import { UUID } from 'node:crypto';
 
 export class QuizzemModel {
   id: UUID;

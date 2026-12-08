@@ -8,7 +8,7 @@ export async function up(db: Knex): Promise<void> {
 
   await db.schema.createTable(SHOWS_TABLE, (t) => {
     MigrationUtils.addQuizzemColumns(db, t);
-    t.string('title', 400).notNullable();
+    t.string('title', 255).notNullable();
   });
 }
 
