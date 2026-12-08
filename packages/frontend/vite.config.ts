@@ -15,10 +15,10 @@ export default defineConfig({
   // so it is reachable from phones on the same network
   server: {
     host: true,
-    proxy: {
-      '/ws': { target: backend, ws: true },
-      '/api': backend,
-      '/media': backend,
-    },
+    // proxy: {
+    //   '/ws': { target: backend, ws: true },
+    //   '/api': backend,
+    //   '/media': backend,
+    // },
   },
 });

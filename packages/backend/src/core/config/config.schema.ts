@@ -19,7 +19,7 @@ export class Config {
   @IsInt()
   @Min(1)
   @Max(65535)
-  PORT: number = 3000;
+  BACKEND_PORT: number = 3000;
 
   // Database configuration
   @IsString()
