@@ -1,4 +1,4 @@
-import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { type Knex } from 'knex';
 import { KNEX_CONNECTION } from '~/core/db/knex.js';
 

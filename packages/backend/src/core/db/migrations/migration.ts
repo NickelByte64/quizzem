@@ -1,16 +1,25 @@
-import { Knex } from 'knex';
+import { type Knex } from 'knex';
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-interface Migration {
-  up: (db: Knex) => Promise<void>;
-  down: (db: Knex) => Promise<void>;
-}
-
-const MIGRATIONS: [string, Migration][] = [];
-
-const MIGRATION_NAMES = MIGRATIONS.map(([name]) => name);
+const migrationsDir = join(import.meta.dirname, 'migrations');
 
 export const migrationSource: Knex.MigrationSource<string> = {
-  getMigrations: async () => MIGRATION_NAMES,
+  getMigrations: async () => {
+    const files = await readdir(migrationsDir, { withFileTypes: true });
+
+    return files
+      .filter((file) => file.isFile() && /\.js$/i.test(file.name))
+      .map((file) => {
+        return file.name;
+      })
+      .sort((a, b) => a.localeCompare(b));
+  },
   getMigrationName: (name) => name,
-  getMigration: async (name) => MIGRATIONS.find(([n]) => n === name)![1],
+  getMigration: async (name) => {
+    const filePath = join(migrationsDir, name);
+    const migration = await import(pathToFileURL(filePath).href);
+    return migration;
+  },
 };

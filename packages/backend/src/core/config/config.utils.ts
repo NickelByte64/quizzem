@@ -10,8 +10,6 @@ export class ConfigUtils {
   );
 
   static determineEnvFilePaths(): string[] {
-    console.log(resolve(import.meta.dirname, '../../../../..'));
-
     const env = process.env.NODE_ENV;
     return env ? [resolve(this.REPOSITORY_ROOT, `.env.${env}`)] : [];
   }
