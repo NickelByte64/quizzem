@@ -1,20 +1,14 @@
 import type { JSX } from 'react';
-import { useGetQuizzemData } from '~/lib/api/useQuizzemApi';
+import { PinForm } from '~/views/hosts/components/pin-form';
+
+// page is behind pin
+// When logged out we can create a host or enter name and pin
+// when logged in we get the full host page of a show
 
 export function HostsView(): JSX.Element {
-  const { data, isLoading, error } = useGetQuizzemData('/shows', {
-    headers: {
-      'x-host-name': 'Bob',
-      'x-host-pin': '123456',
-    },
-  });
-
   return (
     <>
-      Hello from Hosts View
-      <pre>data: {JSON.stringify(data, null, 2)}</pre>
-      <pre>isLoading: {JSON.stringify(isLoading, null, 2)}</pre>
-      <pre>Error: {JSON.stringify(error, null, 2)}</pre>
+      <PinForm />
     </>
   );
 }

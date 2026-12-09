@@ -14,14 +14,18 @@ async function request<Req, Res>(method: HttpMethod, target: string, requestInit
       ...requestInit?.headers,
       'content-type': contentType ?? 'application/json',
     },
-    body: requestInit?.body ? JSON.stringify(body) : undefined,
+    body: requestInit?.body !== undefined ? JSON.stringify(body) : undefined,
   });
 
   if (!res.ok) {
     throw new Error(`Request failed (${res.status}).`);
   }
 
-  return await res.json();
+  if ((res.status >= 200 && res.status < 300) || res.headers.get('content-length')) {
+    return undefined as Res;
+  }
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as Res;
 }
 
 export const HttpService = {

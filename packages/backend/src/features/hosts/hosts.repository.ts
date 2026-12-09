@@ -10,7 +10,7 @@ export class HostsRepository {
   constructor(@Inject(KNEX_CONNECTION) private readonly db: Knex) {}
 
   async create(host: CreateHostModel): Promise<void> {
-    await this.db<HostModel>(HOSTS_TABLE).insert(host);
+    return await this.db<HostModel>(HOSTS_TABLE).insert(host);
   }
 
   async findByName(name: string): Promise<HostModel | null> {
