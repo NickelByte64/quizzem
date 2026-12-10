@@ -9,9 +9,9 @@ export async function up(db: Knex): Promise<void> {
     t.uuid('id').defaultTo(db.fn.uuid()).primary();
     t.datetime('created_at').defaultTo(db.fn.now());
     t.datetime('updated_at').nullable();
-    t.string('name', 255).notNullable();
+    t.string('name', 255).unique().notNullable();
     // encrypted pin
-    t.string('pin', 255).notNullable();
+    t.string('password', 255).notNullable();
   });
 }
 

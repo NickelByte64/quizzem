@@ -1,4 +1,4 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length } from 'class-validator';
 
 export class SignInDto {
   @IsString()
@@ -6,9 +6,5 @@ export class SignInDto {
   name: string;
 
   @IsString()
-  @Length(6)
-  @Matches(/^\d*$/, {
-    message: 'PIN must contain only numbers',
-  })
-  pin: string;
+  password: string;
 }

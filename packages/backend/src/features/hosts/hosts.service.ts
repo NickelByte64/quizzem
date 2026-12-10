@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CryptoService } from '~/core/crypto/crypto.service.js';
 import { CheckHostPinDto } from '~/features/hosts/dto/check-host-pin.dto.js';
 import { CreateHostDto } from '~/features/hosts/dto/create-host.dto.js';
+import { HostDto } from '~/features/hosts/dto/host.dto.js';
+import { HostsMapper } from '~/features/hosts/hosts.mapper.js';
 import { HostsRepository } from '~/features/hosts/hosts.repository.js';
 
 @Injectable()
@@ -12,13 +14,18 @@ export class HostsService {
   ) {}
 
   async create(dto: CreateHostDto): Promise<void> {
-    const encryptedPin = await this.cryptoService.encrypt(dto.pin);
-    await this.hostsRepository.create({ name: dto.name, pin: encryptedPin });
+    return await this.hostsRepository.create(dto);
+  }
+
+  async findByName(name: string): Promise<HostDto | null> {
+    const host = await this.hostsRepository.findByName(name);
+    if (!host) return null;
+    return HostsMapper.toDto(host);
   }
 
   async checkPin(dto: CheckHostPinDto): Promise<boolean> {
     const host = await this.hostsRepository.findByName(dto.name);
     if (!host) throw new NotFoundException(`Host not found by id: ${dto.name}`);
-    return await this.cryptoService.compare(dto.pin, host.pin);
+    return await this.cryptoService.compare(dto.pin, host.password);
   }
 }

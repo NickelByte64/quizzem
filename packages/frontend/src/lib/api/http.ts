@@ -1,3 +1,5 @@
+import { ApiError } from '~/lib/api/error';
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 export type ExtendedRequestInit<Req> = Omit<RequestInit, 'body'> & {
@@ -18,7 +20,9 @@ async function request<Req, Res>(method: HttpMethod, target: string, requestInit
   });
 
   if (!res.ok) {
-    throw new Error(`Request failed (${res.status}).`);
+    const body = await res.json().catch(() => ({}));
+    const message = Array.isArray(body.message) ? body.message.join(' ') : body.message;
+    throw new ApiError(res.status, message ?? `Request failed (${res.status}).`, body.code, body.field);
   }
 
   if ((res.status >= 200 && res.status < 300) || res.headers.get('content-length')) {
