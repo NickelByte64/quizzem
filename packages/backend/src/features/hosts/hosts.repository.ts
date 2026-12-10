@@ -11,12 +11,14 @@ export class HostsRepository {
     private readonly txHost: TransactionHost<TransactionalAdapterKnex>,
   ) {}
 
-  async create(model: CreateHostModel): Promise<HostModel> {
+  async create(model: CreateHostModel): Promise<HostModel | null> {
     const [host] = await this.txHost
       .tx<HostModel>(HOSTS_TABLE)
       .insert(model)
+      .onConflict('name')
+      .ignore()
       .returning('*');
-    return host;
+    return host ?? null;
   }
 
   async findByName(name: string): Promise<HostModel | null> {

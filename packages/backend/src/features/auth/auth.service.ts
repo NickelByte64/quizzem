@@ -1,6 +1,5 @@
 import { Transactional } from '@nestjs-cls/transactional';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { type CookieOptions } from 'express';
 import { CryptoService } from '~/core/crypto/crypto.service.js';
 import { ErrorCode } from '~/core/errors/error-codes.js';
 import { QuizzemException } from '~/core/errors/quizzem.exception.js';
@@ -17,36 +16,20 @@ export class AuthService {
     private readonly sessionService: SessionService,
   ) {}
 
-  private readonly cookieSessionName = 'sesh';
-  private readonly cookieOptions: CookieOptions = {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false,
-    path: '/',
-    maxAge: 30 * 24 * 60 * 60 * 1000,
-  };
-
   async signIn(dto: SignInDto): Promise<void> {
-    const host = await this.hostsService.findByName(dto.name);
+    const host = await this.hostsService.verifyCredentials(
+      dto.name,
+      dto.password,
+    );
     if (!host) {
       throw new QuizzemException(
         HttpStatus.UNAUTHORIZED,
         ErrorCode.UNAUTHORIZED,
-        'Host does not exist.',
+        'Invalid name or password.',
       );
     }
 
-    const matches = await this.cryptoService.compare(
-      dto.password,
-      host.password,
-    );
-    if (!matches) {
-      throw new QuizzemException(
-        HttpStatus.UNAUTHORIZED,
-        ErrorCode.UNAUTHORIZED,
-        'Could not sign in.',
-      );
-    }
+    // TODO create session
   }
 
   async signUp(dto: SignUpDto): Promise<string> {
@@ -54,7 +37,8 @@ export class AuthService {
       throw new QuizzemException(
         HttpStatus.CONFLICT,
         ErrorCode.ROW_ALREADY_EXISTS,
-        'Host already exists.',
+        'Name is already taken.',
+        'name',
       );
     }
 
@@ -69,6 +53,16 @@ export class AuthService {
     password: string,
   ): Promise<string> {
     const host = await this.hostsService.create({ name, password });
+
+    if (!host) {
+      throw new QuizzemException(
+        HttpStatus.CONFLICT,
+        ErrorCode.ROW_ALREADY_EXISTS,
+        'Name is already taken.',
+        'name',
+      );
+    }
+
     return await this.sessionService.create({ hostId: host.id });
   }
 }

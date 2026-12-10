@@ -14,8 +14,4 @@ export class SessionRepository {
   async create(model: CreateSessionModel): Promise<void> {
     await this.txHost.tx<SessionModel>(SESSIONS_TABLE).insert(model);
   }
-
-  async find(): Promise<void> {}
-
-  async delete(): Promise<void> {}
 }

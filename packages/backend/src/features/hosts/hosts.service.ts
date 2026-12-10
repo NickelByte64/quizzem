@@ -13,9 +13,9 @@ export class HostsService {
     private readonly cryptoService: CryptoService,
   ) {}
 
-  async create(dto: CreateHostDto): Promise<HostDto> {
+  async create(dto: CreateHostDto): Promise<HostDto | null> {
     const host = await this.hostsRepository.create(dto);
-    return HostsMapper.toDto(host);
+    return host ? HostsMapper.toDto(host) : null;
   }
 
   async findByName(name: string): Promise<HostDto | null> {
@@ -28,5 +28,16 @@ export class HostsService {
     const host = await this.hostsRepository.findByName(dto.name);
     if (!host) throw new NotFoundException(`Host not found by id: ${dto.name}`);
     return await this.cryptoService.compare(dto.pin, host.password);
+  }
+
+  async verifyCredentials(
+    name: string,
+    password: string,
+  ): Promise<HostDto | null> {
+    const host = await this.hostsRepository.findByName(name);
+    if (!host) return null;
+
+    const matches = await this.cryptoService.compare(password, host.password);
+    return matches ? HostsMapper.toDto(host) : null;
   }
 }

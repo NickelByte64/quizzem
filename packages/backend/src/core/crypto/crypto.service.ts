@@ -21,10 +21,7 @@ export class CryptoService {
     return randomBytes(bytes).toString(encoding);
   }
 
-  /**
-   * Generates a random sha256 hash of 16 random bytes
-   */
-  generateRandomHash(input: string): string {
+  sha256(input: string): string {
     return createHash('sha256').update(input).digest('hex');
   }
 }

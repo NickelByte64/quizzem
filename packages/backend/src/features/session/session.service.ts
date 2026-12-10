@@ -14,7 +14,7 @@ export class SessionService {
   async create(dto: CreateSessionDto): Promise<string> {
     const expiresAt = new Date(Date.now() + SessionConstants.sessionTTL);
     const token = this.cryptoService.generateRandomString();
-    const tokenHash = this.cryptoService.generateRandomHash(token);
+    const tokenHash = this.cryptoService.sha256(token);
 
     await this.sessionRepository.create({
       host_id: dto.hostId,
@@ -24,8 +24,4 @@ export class SessionService {
 
     return token;
   }
-
-  async find(): Promise<void> {}
-
-  async delete(): Promise<void> {}
 }

@@ -6,7 +6,6 @@ export class HostsMapper {
     return {
       id: model.id,
       name: model.name,
-      password: model.password,
       createdAt: model.created_at,
       updatedAt: model.updated_at,
     };
