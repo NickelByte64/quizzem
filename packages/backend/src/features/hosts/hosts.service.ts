@@ -13,8 +13,9 @@ export class HostsService {
     private readonly cryptoService: CryptoService,
   ) {}
 
-  async create(dto: CreateHostDto): Promise<void> {
-    return await this.hostsRepository.create(dto);
+  async create(dto: CreateHostDto): Promise<HostDto> {
+    const host = await this.hostsRepository.create(dto);
+    return HostsMapper.toDto(host);
   }
 
   async findByName(name: string): Promise<HostDto | null> {

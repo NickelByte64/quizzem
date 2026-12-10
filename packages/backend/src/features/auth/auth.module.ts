@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
-import { CryptoService } from '~/core/crypto/crypto.service.js';
+import { CryptoModule } from '~/core/crypto/crypto.module.js';
 import { AuthController } from '~/features/auth/auth.controller.js';
 import { AuthService } from '~/features/auth/auth.service.js';
-import { HostsRepository } from '~/features/hosts/hosts.repository.js';
-import { HostsService } from '~/features/hosts/hosts.service.js';
+import { HostsModule } from '~/features/hosts/hosts.module.js';
+import { SessionModule } from '~/features/session/session.module.js';
 
 @Module({
+  imports: [CryptoModule, SessionModule, HostsModule],
   controllers: [AuthController],
-  providers: [CryptoService, HostsRepository, HostsService, AuthService],
+  providers: [AuthService],
 })
 export class AuthModule {}

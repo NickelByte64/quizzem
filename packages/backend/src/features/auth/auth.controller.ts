@@ -1,7 +1,16 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Res,
+} from '@nestjs/common';
+import { type Response } from 'express';
 import { AuthService } from '~/features/auth/auth.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
+import { SessionConstants } from '~/features/session/session.constants.js';
 
 @Controller('auth')
 export class AuthController {
@@ -15,7 +24,15 @@ export class AuthController {
 
   @Post('sign-up')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async signUp(@Body() dto: SignUpDto): Promise<void> {
-    return await this.authService.signUp(dto);
+  async signUp(
+    @Body() dto: SignUpDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const token = await this.authService.signUp(dto);
+    res.cookie(
+      SessionConstants.cookieSessionName,
+      token,
+      SessionConstants.cookieOptions,
+    );
   }
 }
