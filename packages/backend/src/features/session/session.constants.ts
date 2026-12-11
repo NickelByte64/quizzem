@@ -1,4 +1,5 @@
 import { type CookieOptions } from 'express';
+import { ConfigUtils } from '~/core/config/config.utils.js';
 
 export class SessionConstants {
   // session expires after 30 days
@@ -7,7 +8,7 @@ export class SessionConstants {
   static readonly cookieOptions: CookieOptions = {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false,
+    secure: !ConfigUtils.isDevEnv(),
     path: '/',
     maxAge: this.sessionTTL,
   };

@@ -9,7 +9,7 @@ import { KNEX_CONNECTION } from '~/core/db/knex.js';
   imports: [
     NestClsModule.forRoot({
       global: true,
-      middleware: { mount: false },
+      middleware: { mount: true },
       plugins: [
         new ClsPluginTransactional({
           imports: [DbModule],

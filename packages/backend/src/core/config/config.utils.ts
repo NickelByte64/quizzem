@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { resolve } from 'node:path';
-import { Config } from '~/core/config/config.schema.js';
+import { Config, NodeEnv } from '~/core/config/config.schema.js';
 
 export class ConfigUtils {
   private static readonly REPOSITORY_ROOT = resolve(
@@ -32,5 +32,17 @@ export class ConfigUtils {
     }
 
     return config;
+  }
+
+  static isDevEnv(): boolean {
+    return process.env.NODE_ENV === NodeEnv.DEVELOPMENT;
+  }
+
+  static isStagingEnv(): boolean {
+    return process.env.NODE_ENV === NodeEnv.STAGING;
+  }
+
+  static isProdEnv(): boolean {
+    return process.env.NODE_ENV === NodeEnv.PRODUCTION;
   }
 }

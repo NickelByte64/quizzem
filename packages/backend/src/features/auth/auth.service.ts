@@ -6,6 +6,7 @@ import { QuizzemException } from '~/core/errors/quizzem.exception.js';
 import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
+import { HostDto } from '~/features/hosts/dto/host.dto.js';
 import { HostsService } from '~/features/hosts/hosts.service.js';
 import { SessionService } from '~/features/session/session.service.js';
 
@@ -17,6 +18,10 @@ export class AuthService {
     private readonly sessionService: SessionService,
     private readonly authContextService: AuthContextService,
   ) {}
+
+  me(): HostDto {
+    return this.authContextService.host;
+  }
 
   async signIn(dto: SignInDto): Promise<string> {
     const host = await this.hostsService.verifyCredentials(

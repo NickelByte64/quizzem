@@ -5,15 +5,12 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  UseGuards,
 } from '@nestjs/common';
-import { HostsGuard } from '~/features/hosts/hosts.guard.js';
 import { CreateShowInputDto } from '~/features/shows/dto/create-show-input.dto.js';
 import { ShowListItemDto } from '~/features/shows/dto/show-list-item.dto.js';
 import { ShowsService } from '~/features/shows/shows.service.js';
 
 @Controller('shows')
-@UseGuards(HostsGuard)
 export class ShowsController {
   constructor(private readonly showsService: ShowsService) {}
 

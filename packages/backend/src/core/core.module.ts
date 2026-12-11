@@ -3,8 +3,9 @@ import { ClsModule } from '~/core/cls/cls.module.js';
 import { ConfigModule } from '~/core/config/config.module.js';
 import { DbModule } from '~/core/db/db.module.js';
 import { LoggerModule } from '~/core/logger/logger.module.js';
+import { ThrottlerModule } from '~/core/throttler/throttler.module.js';
 
 @Module({
-  imports: [ConfigModule, ClsModule, DbModule, LoggerModule],
+  imports: [ConfigModule, ClsModule, DbModule, LoggerModule, ThrottlerModule],
 })
 export class CoreModule {}

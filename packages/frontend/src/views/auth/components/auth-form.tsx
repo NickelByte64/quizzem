@@ -31,8 +31,8 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
     },
   });
 
-  const { mutate: mutateSignIn } = usePostQuizzemData<SignInDto, void>('/auth/sign-in');
-  const { mutate: mutateSignUp } = usePostQuizzemData<SignUpDto, void>('/auth/sign-up');
+  const { mutate: mutateSignIn, isPending: isSignInPending } = usePostQuizzemData<SignInDto, void>('/auth/sign-in');
+  const { mutate: mutateSignUp, isPending: isSignUpPending } = usePostQuizzemData<SignUpDto, void>('/auth/sign-up');
 
   const onSubmit: SubmitHandler<SignInFormValues | SignUpFormValues> = (data) => {
     if (isSignInForm) {
@@ -40,7 +40,9 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
         onSuccess: () => navigate('/hosts'),
         onError: (e) => {
           if (e.code === ErrorCode.UNAUTHORIZED || e.code === ErrorCode.NOT_FOUND) {
-            setError('root.credentials', { message: 'Wrong Credentials.' });
+            setError('root.server', { message: 'Wrong Credentials.' });
+          } else if (e.code === ErrorCode.TOO_MANY_REQUESTS) {
+            setError('root.server', { message: 'Too many tries. Please try again later.' });
           } else {
             setError('root.server', { message: e.message });
           }
@@ -52,6 +54,8 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
         onError: (e) => {
           if (e.code === ErrorCode.ROW_ALREADY_EXISTS) {
             setError('root.name', { message: 'This name is already taken.' });
+          } else if (e.code === ErrorCode.TOO_MANY_REQUESTS) {
+            setError('root.server', { message: 'Too many tries. Please try again later.' });
           } else {
             setError('root.server', { message: e.message });
           }
@@ -59,8 +63,6 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
       });
     }
   };
-
-  console.log(formState.errors.root?.credentials.message);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -92,8 +94,8 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
         />
       </FieldGroup>
 
-      {formState.errors.root?.credentials && <FieldDescription className="text-sm text-red-500">{formState.errors.root?.credentials.message}</FieldDescription>}
-      <Button type="submit" className={'mt-4 w-full'}>
+      {formState.errors.root?.server && <FieldDescription className="text-sm text-red-500">{formState.errors.root.server.message}</FieldDescription>}
+      <Button type="submit" disabled={isSignInPending || isSignUpPending} className={'mt-4 w-full'}>
         {isSignInForm ? 'Sign in' : 'Sign Up'}
       </Button>
     </form>

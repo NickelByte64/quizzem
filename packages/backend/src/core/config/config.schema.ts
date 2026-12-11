@@ -50,4 +50,8 @@ export class Config {
   @IsString()
   @IsNotEmpty()
   DB_SCHEMA: string = 'public';
+
+  @IsString()
+  @IsNotEmpty()
+  COOKIE_SECRET: string;
 }
