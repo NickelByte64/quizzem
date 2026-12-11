@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { CryptoService } from '~/core/crypto/crypto.service.js';
 import { CreateSessionDto } from '~/features/session/dto/create-session.dto.js';
+import { SessionDto } from '~/features/session/dto/session.dto.js';
 import { SessionConstants } from '~/features/session/session.constants.js';
+import { SessionMapper } from '~/features/session/session.mapper.js';
 import { SessionRepository } from '~/features/session/session.repository.js';
 
 @Injectable()
@@ -23,5 +25,16 @@ export class SessionService {
     });
 
     return token;
+  }
+
+  async findValid(token: string): Promise<SessionDto | null> {
+    const tokenHash = this.cryptoService.sha256(token);
+    const row = await this.sessionRepository.findValidByTokenHash(tokenHash);
+    return row ? SessionMapper.sessionHostModelToSessionDto(row) : null;
+  }
+
+  async revokeByToken(token: string): Promise<void> {
+    const tokenHash = this.cryptoService.sha256(token);
+    await this.sessionRepository.deleteByTokenHash(tokenHash);
   }
 }

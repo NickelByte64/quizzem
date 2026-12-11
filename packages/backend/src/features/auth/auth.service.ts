@@ -3,6 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { CryptoService } from '~/core/crypto/crypto.service.js';
 import { ErrorCode } from '~/core/errors/error-codes.js';
 import { QuizzemException } from '~/core/errors/quizzem.exception.js';
+import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
 import { HostsService } from '~/features/hosts/hosts.service.js';
@@ -14,6 +15,7 @@ export class AuthService {
     private readonly hostsService: HostsService,
     private readonly cryptoService: CryptoService,
     private readonly sessionService: SessionService,
+    private readonly authContextService: AuthContextService,
   ) {}
 
   async signIn(dto: SignInDto): Promise<string> {
@@ -64,5 +66,9 @@ export class AuthService {
     }
 
     return await this.sessionService.create({ hostId: host.id });
+  }
+
+  async signOut(token: string): Promise<void> {
+    await this.sessionService.revokeByToken(token);
   }
 }

@@ -4,10 +4,12 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
-import { type Response } from 'express';
+import { type Request, type Response } from 'express';
 import { AuthService } from '~/features/auth/auth.service.js';
+import { Public } from '~/features/auth/decorator/public.decorator.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
 import { SessionConstants } from '~/features/session/session.constants.js';
@@ -16,6 +18,7 @@ import { SessionConstants } from '~/features/session/session.constants.js';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('sign-in')
   @HttpCode(HttpStatus.NO_CONTENT)
   async signIn(
@@ -30,6 +33,7 @@ export class AuthController {
     );
   }
 
+  @Public()
   @Post('sign-up')
   @HttpCode(HttpStatus.NO_CONTENT)
   async signUp(
@@ -40,6 +44,22 @@ export class AuthController {
     res.cookie(
       SessionConstants.cookieSessionName,
       token,
+      SessionConstants.cookieOptions,
+    );
+  }
+
+  @Public()
+  @Post('sign-out')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async signOut(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const token: string | undefined =
+      req.cookies?.[SessionConstants.cookieSessionName];
+    if (token) await this.authService.signOut(token);
+    res.clearCookie(
+      SessionConstants.cookieSessionName,
       SessionConstants.cookieOptions,
     );
   }

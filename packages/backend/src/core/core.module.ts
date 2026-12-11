@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { TransactionalModule } from '~/core/cls/transactional.module.js';
+import { ClsModule } from '~/core/cls/cls.module.js';
 import { ConfigModule } from '~/core/config/config.module.js';
 import { DbModule } from '~/core/db/db.module.js';
 import { LoggerModule } from '~/core/logger/logger.module.js';
 
 @Module({
-  imports: [ConfigModule, DbModule, LoggerModule, TransactionalModule],
+  imports: [ConfigModule, ClsModule, DbModule, LoggerModule],
 })
 export class CoreModule {}
