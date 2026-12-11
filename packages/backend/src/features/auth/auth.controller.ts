@@ -18,8 +18,16 @@ export class AuthController {
 
   @Post('sign-in')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async signIn(@Body() dto: SignInDto): Promise<void> {
-    return await this.authService.signIn(dto);
+  async signIn(
+    @Body() dto: SignInDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    const token = await this.authService.signIn(dto);
+    res.cookie(
+      SessionConstants.cookieSessionName,
+      token,
+      SessionConstants.cookieOptions,
+    );
   }
 
   @Post('sign-up')

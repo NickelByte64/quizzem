@@ -16,7 +16,7 @@ export class AuthService {
     private readonly sessionService: SessionService,
   ) {}
 
-  async signIn(dto: SignInDto): Promise<void> {
+  async signIn(dto: SignInDto): Promise<string> {
     const host = await this.hostsService.verifyCredentials(
       dto.name,
       dto.password,
@@ -29,7 +29,7 @@ export class AuthService {
       );
     }
 
-    // TODO create session
+    return await this.sessionService.create({ hostId: host.id });
   }
 
   async signUp(dto: SignUpDto): Promise<string> {
