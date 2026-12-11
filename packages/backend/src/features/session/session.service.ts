@@ -37,4 +37,8 @@ export class SessionService {
     const tokenHash = this.cryptoService.sha256(token);
     await this.sessionRepository.deleteByTokenHash(tokenHash);
   }
+
+  async deleteExpired(): Promise<void> {
+    await this.sessionRepository.deleteExpired();
+  }
 }

@@ -1,12 +1,14 @@
-import { IsString, Length, Matches, MinLength } from 'class-validator';
+import { IsString, Length, Matches } from 'class-validator';
+import { NormalizeName } from '~/features/hosts/decorator/normalize-name.decorator.js';
 
 export class SignUpDto {
   @IsString()
   @Length(1, 255)
+  @NormalizeName()
   name: string;
 
   @IsString()
-  @MinLength(8)
+  @Length(8, 72)
   @Matches(
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`]).+$/,
     {

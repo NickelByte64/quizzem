@@ -23,7 +23,7 @@ export class AuthService {
     return this.authContextService.host;
   }
 
-  async signIn(dto: SignInDto): Promise<string> {
+  async signIn(dto: SignInDto, prevToken: string | undefined): Promise<string> {
     const host = await this.hostsService.verifyCredentials(
       dto.name,
       dto.password,
@@ -35,11 +35,12 @@ export class AuthService {
         'Invalid name or password.',
       );
     }
+    if (prevToken) await this.revokeByToken(prevToken);
 
     return await this.sessionService.create({ hostId: host.id });
   }
 
-  async signUp(dto: SignUpDto): Promise<string> {
+  async signUp(dto: SignUpDto, prevToken: string | undefined): Promise<string> {
     if (await this.hostsService.findByName(dto.name)) {
       throw new QuizzemException(
         HttpStatus.CONFLICT,
@@ -48,6 +49,8 @@ export class AuthService {
         'name',
       );
     }
+
+    if (prevToken) await this.revokeByToken(prevToken);
 
     const hashedPassword = await this.cryptoService.encrypt(dto.password);
 
@@ -73,7 +76,7 @@ export class AuthService {
     return await this.sessionService.create({ hostId: host.id });
   }
 
-  async signOut(token: string): Promise<void> {
+  async revokeByToken(token: string): Promise<void> {
     await this.sessionService.revokeByToken(token);
   }
 }

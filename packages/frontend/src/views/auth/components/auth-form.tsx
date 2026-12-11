@@ -113,7 +113,7 @@ type SignUpDto = {
 };
 
 const signUpFormSchema = z.object({
-  name: z.string().min(1, 'Name must be at least 1 characters long.').max(255, 'Name must be at most 255 characters.'),
+  name: z.string().trim().min(1, 'Name must be at least 1 characters long.').max(255, 'Name must be at most 255 characters.'),
   password: z
     .string()
     .min(12, 'Password must be at least 12 characters long.')
@@ -126,7 +126,7 @@ const signUpFormSchema = z.object({
 type SignUpFormValues = z.infer<typeof signUpFormSchema>;
 
 const signInFormSchema = z.object({
-  name: z.string().min(1, 'Name must be at least 1 characters long.').max(255, 'Name must be at most 255 characters.'),
-  password: z.string().min(1, 'Password must be at least 1 characters long.'),
+  name: z.string().trim().min(1, 'Name must be at least 1 characters long.').max(255, 'Name must be at most 255 characters.'),
+  password: z.string().min(1, 'Password must be at least 1 characters long.').max(72, 'Password must be at max 72 characters long.'),
 });
 type SignInFormValues = z.infer<typeof signInFormSchema>;

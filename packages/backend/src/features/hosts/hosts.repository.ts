@@ -15,7 +15,7 @@ export class HostsRepository {
     const [host] = await this.txHost
       .tx<HostModel>(HOSTS_TABLE)
       .insert(model)
-      .onConflict('name')
+      .onConflict()
       .ignore()
       .returning('*');
     return host ?? null;
@@ -24,7 +24,7 @@ export class HostsRepository {
   async findByName(name: string): Promise<HostModel | null> {
     const host = await this.txHost
       .tx<HostModel>(HOSTS_TABLE)
-      .where({ name })
+      .whereRaw('lower(name) = lower(?)', [name])
       .first();
     return host ?? null;
   }

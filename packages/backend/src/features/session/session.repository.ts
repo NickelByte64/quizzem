@@ -45,4 +45,11 @@ export class SessionRepository {
       .where({ token_hash: tokenHash })
       .del();
   }
+
+  async deleteExpired(): Promise<void> {
+    const tx = this.txHost.tx;
+    await tx<SessionModel>(SESSIONS_TABLE)
+      .where('expires_at', '<=', tx.fn.now())
+      .del();
+  }
 }
