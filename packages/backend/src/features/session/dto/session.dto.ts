@@ -1,9 +1,9 @@
 import { UUID } from 'node:crypto';
-import { HostDto } from '~/features/hosts/dto/host.dto.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
 
 export class SessionDto {
   id: UUID;
   createdAt: Date;
   expiresAt: Date;
-  host: HostDto;
+  user: UserDto;
 }

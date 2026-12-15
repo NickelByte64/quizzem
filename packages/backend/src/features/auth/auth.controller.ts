@@ -14,16 +14,16 @@ import { AuthService } from '~/features/auth/auth.service.js';
 import { Public } from '~/features/auth/decorator/public.decorator.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
-import { HostDto } from '~/features/hosts/dto/host.dto.js';
 import { SessionConstants } from '~/features/session/session.constants.js';
 import { SessionUtils } from '~/features/session/session.utils.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get('me')
-  me(): HostDto {
+  me(): UserDto {
     return this.authService.me();
   }
 

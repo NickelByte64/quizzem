@@ -1,8 +1,8 @@
 import { ClsStore } from 'nestjs-cls';
 import { type UUID } from 'node:crypto';
-import { type HostDto } from '~/features/hosts/dto/host.dto.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
 
 export interface AuthStore extends ClsStore {
-  host?: HostDto;
+  user?: UserDto;
   sessionId?: UUID;
 }

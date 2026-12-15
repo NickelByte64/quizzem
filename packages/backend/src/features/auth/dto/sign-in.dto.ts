@@ -1,5 +1,5 @@
 import { IsString, Length } from 'class-validator';
-import { NormalizeName } from '~/features/hosts/decorator/normalize-name.decorator.js';
+import { NormalizeName } from '~/features/users/decorator/normalize-name.decorator.js';
 
 export class SignInDto {
   @IsString()

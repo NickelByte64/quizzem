@@ -19,7 +19,7 @@ export class SessionService {
     const tokenHash = this.cryptoService.sha256(token);
 
     await this.sessionRepository.create({
-      host_id: dto.hostId,
+      user_id: dto.userId,
       expires_at: expiresAt,
       token_hash: tokenHash,
     });
@@ -30,7 +30,7 @@ export class SessionService {
   async findValid(token: string): Promise<SessionDto | null> {
     const tokenHash = this.cryptoService.sha256(token);
     const row = await this.sessionRepository.findValidByTokenHash(tokenHash);
-    return row ? SessionMapper.sessionHostModelToSessionDto(row) : null;
+    return row ? SessionMapper.sessionUserModelToSessionDto(row) : null;
   }
 
   async revokeByToken(token: string): Promise<void> {

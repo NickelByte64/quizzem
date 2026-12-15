@@ -6,29 +6,29 @@ import { QuizzemException } from '~/core/errors/quizzem.exception.js';
 import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
-import { HostDto } from '~/features/hosts/dto/host.dto.js';
-import { HostsService } from '~/features/hosts/hosts.service.js';
 import { SessionService } from '~/features/session/session.service.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
+import { UsersService } from '~/features/users/users.service.js';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly hostsService: HostsService,
+    private readonly usersService: UsersService,
     private readonly cryptoService: CryptoService,
     private readonly sessionService: SessionService,
     private readonly authContextService: AuthContextService,
   ) {}
 
-  me(): HostDto {
-    return this.authContextService.host;
+  me(): UserDto {
+    return this.authContextService.user;
   }
 
   async signIn(dto: SignInDto, prevToken: string | undefined): Promise<string> {
-    const host = await this.hostsService.verifyCredentials(
+    const user = await this.usersService.verifyCredentials(
       dto.name,
       dto.password,
     );
-    if (!host) {
+    if (!user) {
       throw new QuizzemException(
         HttpStatus.UNAUTHORIZED,
         ErrorCode.UNAUTHORIZED,
@@ -37,11 +37,11 @@ export class AuthService {
     }
     if (prevToken) await this.revokeByToken(prevToken);
 
-    return await this.sessionService.create({ hostId: host.id });
+    return await this.sessionService.create({ userId: user.id });
   }
 
   async signUp(dto: SignUpDto, prevToken: string | undefined): Promise<string> {
-    if (await this.hostsService.findByName(dto.name)) {
+    if (await this.usersService.findByName(dto.name)) {
       throw new QuizzemException(
         HttpStatus.CONFLICT,
         ErrorCode.ROW_ALREADY_EXISTS,
@@ -54,17 +54,17 @@ export class AuthService {
 
     const hashedPassword = await this.cryptoService.encrypt(dto.password);
 
-    return await this.createHostWithSession(dto.name, hashedPassword);
+    return await this.createUserWithSession(dto.name, hashedPassword);
   }
 
   @Transactional()
-  private async createHostWithSession(
+  private async createUserWithSession(
     name: string,
     password: string,
   ): Promise<string> {
-    const host = await this.hostsService.create({ name, password });
+    const user = await this.usersService.create({ name, password });
 
-    if (!host) {
+    if (!user) {
       throw new QuizzemException(
         HttpStatus.CONFLICT,
         ErrorCode.ROW_ALREADY_EXISTS,
@@ -73,7 +73,7 @@ export class AuthService {
       );
     }
 
-    return await this.sessionService.create({ hostId: host.id });
+    return await this.sessionService.create({ userId: user.id });
   }
 
   async revokeByToken(token: string): Promise<void> {

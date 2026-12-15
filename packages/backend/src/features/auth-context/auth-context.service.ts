@@ -2,22 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { ClsService } from 'nestjs-cls';
 import { UUID } from 'node:crypto';
 import { AuthStore } from '~/features/auth/store/auth.store.js';
-import { HostDto } from '~/features/hosts/dto/host.dto.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
 
 @Injectable()
 export class AuthContextService {
   constructor(private readonly clsService: ClsService<AuthStore>) {}
 
-  get host(): HostDto {
-    const host = this.clsService.get('host');
-    if (!host) {
+  get user(): UserDto {
+    const user = this.clsService.get('user');
+    if (!user) {
       throw new Error('AuthContext used outside an authenticated request.');
     }
-    return host;
+    return user;
   }
 
-  get hostId(): UUID {
-    return this.host.id;
+  get userId(): UUID {
+    return this.user.id;
   }
 
   get sessionId(): UUID {

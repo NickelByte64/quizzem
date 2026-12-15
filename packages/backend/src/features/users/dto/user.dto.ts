@@ -1,6 +1,6 @@
 import { type UUID } from 'node:crypto';
 
-export class HostDto {
+export class UserDto {
   id: UUID;
   name: string;
   createdAt: Date;

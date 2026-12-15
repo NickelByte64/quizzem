@@ -41,7 +41,7 @@ export class SessionGuard implements CanActivate {
       );
     }
 
-    this.clsService.set('host', session.host);
+    this.clsService.set('user', session.user);
     this.clsService.set('sessionId', session.id);
 
     return true;

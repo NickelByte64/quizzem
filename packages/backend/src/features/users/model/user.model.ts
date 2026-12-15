@@ -1,6 +1,6 @@
 import type { UUID } from 'node:crypto';
 
-export class HostModel {
+export class UserModel {
   id: UUID;
   name: string;
   // password is be encrypted

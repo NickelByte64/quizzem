@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from '~/components/ui
 import { Input } from '~/components/ui/input';
 import { ErrorCode } from '~/lib/api/error';
 import { usePostQuizzemData } from '~/lib/api/useQuizzemApi';
+import { ROUTES } from '~/lib/router/routes';
 
 type AuthFormProps = {
   authFormState: 'sign-in' | 'sign-up';
@@ -37,7 +38,7 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
   const onSubmit: SubmitHandler<SignInFormValues | SignUpFormValues> = (data) => {
     if (isSignInForm) {
       mutateSignIn(data, {
-        onSuccess: () => navigate('/hosts'),
+        onSuccess: () => navigate(`/${ROUTES.USERS}`),
         onError: (e) => {
           if (e.code === ErrorCode.UNAUTHORIZED || e.code === ErrorCode.NOT_FOUND) {
             setError('root.server', { message: 'Wrong Credentials.' });
@@ -50,7 +51,7 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
       });
     } else {
       mutateSignUp(data, {
-        onSuccess: () => navigate('/hosts'),
+        onSuccess: () => navigate(`/${ROUTES.USERS}`),
         onError: (e) => {
           if (e.code === ErrorCode.ROW_ALREADY_EXISTS) {
             setError('root.name', { message: 'This name is already taken.' });
