@@ -1,13 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, type JSX } from 'react';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import * as z from 'zod';
 import { Button } from '~/components/ui/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { ErrorCode } from '~/lib/api/error';
+import { queryClient } from '~/lib/api/queryclient';
 import { usePostQuizzemData } from '~/lib/api/useQuizzemApi';
+import { meOptions } from '~/lib/auth/me.query';
+import { safeRedirect } from '~/lib/auth/redirect';
 import { ROUTES } from '~/lib/router/routes';
 
 type AuthFormProps = {
@@ -22,6 +25,7 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
   const nameInputId = useId();
   const passwordInputId = useId();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const { handleSubmit, control, setError, formState } = useForm<SignInFormValues | SignUpFormValues>({
     mode: 'onBlur',
@@ -35,10 +39,16 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
   const { mutate: mutateSignIn, isPending: isSignInPending } = usePostQuizzemData<SignInDto, void>('/auth/sign-in');
   const { mutate: mutateSignUp, isPending: isSignUpPending } = usePostQuizzemData<SignUpDto, void>('/auth/sign-up');
 
+  // sign-in/up return no body: drop any cached (error) state so the route guard fetches the fresh user
+  const onAuthSuccess = (): void => {
+    queryClient.removeQueries({ queryKey: meOptions.queryKey });
+    void navigate(safeRedirect(searchParams.get('redirectTo'), `/${ROUTES.USERS}`));
+  };
+
   const onSubmit: SubmitHandler<SignInFormValues | SignUpFormValues> = (data) => {
     if (isSignInForm) {
       mutateSignIn(data, {
-        onSuccess: () => navigate(`/${ROUTES.USERS}`),
+        onSuccess: onAuthSuccess,
         onError: (e) => {
           if (e.code === ErrorCode.UNAUTHORIZED || e.code === ErrorCode.NOT_FOUND) {
             setError('root.server', { message: 'Wrong Credentials.' });
@@ -51,7 +61,7 @@ export function AuthForm(props: Readonly<AuthFormProps>): JSX.Element {
       });
     } else {
       mutateSignUp(data, {
-        onSuccess: () => navigate(`/${ROUTES.USERS}`),
+        onSuccess: onAuthSuccess,
         onError: (e) => {
           if (e.code === ErrorCode.ROW_ALREADY_EXISTS) {
             setError('root.name', { message: 'This name is already taken.' });
