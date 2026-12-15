@@ -16,7 +16,8 @@ export default defineConfig({
   server: {
     host: true,
     proxy: {
-      '/api': backend,
+      // xfwd: pass the client IP on, so the backend rate-limits per device
+      '/api': { target: backend, xfwd: true },
       // '/ws': { target: backend, ws: true },
       // '/media': backend,
     },

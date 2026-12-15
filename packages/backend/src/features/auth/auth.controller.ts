@@ -14,13 +14,15 @@ import { AuthService } from '~/features/auth/auth.service.js';
 import { Public } from '~/features/auth/decorator/public.decorator.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
-import { SessionConstants } from '~/features/session/session.constants.js';
-import { SessionUtils } from '~/features/session/session.utils.js';
+import { SessionCookieService } from '~/features/session/session-cookie.service.js';
 import { UserDto } from '~/features/users/dto/user.dto.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly sessionCookieService: SessionCookieService,
+  ) {}
 
   @Get('me')
   me(): UserDto {
@@ -36,13 +38,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const prevToken = SessionUtils.readSessionToken(req);
+    const prevToken = this.sessionCookieService.read(req);
     const token = await this.authService.signIn(dto, prevToken);
-    res.cookie(
-      SessionConstants.cookieSessionName,
-      token,
-      SessionConstants.cookieOptions,
-    );
+    this.sessionCookieService.set(res, token);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60 * 1000 } })
@@ -54,13 +52,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const prevToken = SessionUtils.readSessionToken(req);
+    const prevToken = this.sessionCookieService.read(req);
     const token = await this.authService.signUp(dto, prevToken);
-    res.cookie(
-      SessionConstants.cookieSessionName,
-      token,
-      SessionConstants.cookieOptions,
-    );
+    this.sessionCookieService.set(res, token);
   }
 
   @Public()
@@ -70,11 +64,8 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const token = SessionUtils.readSessionToken(req);
+    const token = this.sessionCookieService.read(req);
     if (token) await this.authService.revokeByToken(token);
-    res.clearCookie(
-      SessionConstants.cookieSessionName,
-      SessionConstants.cookieOptions,
-    );
+    this.sessionCookieService.clear(res);
   }
 }

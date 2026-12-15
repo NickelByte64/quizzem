@@ -1,4 +1,13 @@
-import { IsEnum, IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export enum NodeEnv {
   DEVELOPMENT = 'development',
@@ -54,4 +63,16 @@ export class Config {
   @IsString()
   @IsNotEmpty()
   COOKIE_SECRET: string;
+
+  /**
+   * Sets the `Secure` flag on the session cookie. Keep it `false` while the app is served over plain HTTP
+   * (e.g. phones on the local network), otherwise browsers drop the cookie.
+   */
+  // parsed by hand: implicit conversion would turn the string "false" into `true`
+  @Transform(
+    ({ obj }: { obj: Record<string, unknown> }) =>
+      obj.COOKIE_SECURE === true || obj.COOKIE_SECURE === 'true',
+  )
+  @IsBoolean()
+  COOKIE_SECURE: boolean = false;
 }
