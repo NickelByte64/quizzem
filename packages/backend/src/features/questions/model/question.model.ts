@@ -1,0 +1,22 @@
+import { type UUID } from 'node:crypto';
+import { QuizzemModel } from '~/core/db/quizzem.model.js';
+import { QuestionType } from '~/features/questions/model/enums/question-type.enum.js';
+import { type QuestionBodyMap } from '~/features/questions/model/question-body.model.js';
+import { QuestionMemorizeModel } from '~/features/questions/model/question-memorize.model.js';
+
+export class QuestionModel<
+  T extends QuestionType = QuestionType,
+> extends QuizzemModel {
+  type: T;
+  // null when the question is only media
+  prompt: string | null;
+  media_id: UUID | null;
+  category_id: UUID | null;
+  level: number;
+  memorize: QuestionMemorizeModel | null;
+  body: QuestionBodyMap[T];
+}
+
+export type AnyQuestionModel = {
+  [T in QuestionType]: QuestionModel<T>;
+}[QuestionType];
