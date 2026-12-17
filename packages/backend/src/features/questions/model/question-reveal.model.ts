@@ -1,4 +1,4 @@
-import { RevealKind } from '~/features/questions/enums/reveal-kind.enum.js';
+import { RevealKind } from '~/features/questions/model/enums/reveal-kind.enum.js';
 
 export class QuestionRevealModel {
   kind: RevealKind;

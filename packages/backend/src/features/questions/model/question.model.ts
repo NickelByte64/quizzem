@@ -15,6 +15,7 @@ export class QuestionModel<
   level: number;
   memorize: QuestionMemorizeModel | null;
   body: QuestionBodyMap[T];
+  user_id: UUID;
 }
 
 export type AnyQuestionModel = {
