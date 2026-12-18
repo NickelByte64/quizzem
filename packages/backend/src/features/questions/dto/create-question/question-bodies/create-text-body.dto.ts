@@ -1,6 +1,6 @@
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
-export class TextBodyDto {
+export class CreateTextBodyDto {
   @IsOptional()
   @IsString()
   @MaxLength(1000)

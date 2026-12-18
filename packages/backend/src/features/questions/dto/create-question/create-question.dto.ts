@@ -14,7 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { type UUID } from 'node:crypto';
-import { CreateQuestionMemorizeDto } from '~/features/questions/dto/create-question-memorize.dto.js';
+import { CreateQuestionMemorizeDto } from '~/features/questions/dto/create-question/create-question-memorize.dto.js';
 import {
   QUESTION_TYPES,
   type QuestionType,

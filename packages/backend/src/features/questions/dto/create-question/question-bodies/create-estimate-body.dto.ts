@@ -1,6 +1,6 @@
 import { IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 
-export class EstimateBodyDto {
+export class CreateEstimateBodyDto {
   @IsNumber({ allowNaN: false, allowInfinity: false })
   answer: number;
 

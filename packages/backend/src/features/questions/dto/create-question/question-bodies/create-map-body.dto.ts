@@ -8,13 +8,13 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { QuestionPointDto } from '~/features/questions/dto/question-bodies/question-point.dto.js';
+import { CreateQuestionPointDto } from '~/features/questions/dto/create-question/question-bodies/create-question-point.dto.js';
 
-export class MapBodyDto {
+export class CreateMapBodyDto {
   @IsDefined()
   @ValidateNested()
-  @Type(() => QuestionPointDto)
-  answer: QuestionPointDto;
+  @Type(() => CreateQuestionPointDto)
+  answer: CreateQuestionPointDto;
 
   /** Shown at reveal, e.g. "Timbuktu, Mali". */
   @IsOptional()

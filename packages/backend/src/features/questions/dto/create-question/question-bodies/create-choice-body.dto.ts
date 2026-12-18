@@ -9,7 +9,7 @@ import {
   Min,
 } from 'class-validator';
 
-export class ChoiceBodyDto {
+export class CreateChoiceBodyDto {
   @IsArray()
   @ArrayMinSize(2)
   @ArrayMaxSize(6)

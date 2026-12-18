@@ -8,7 +8,7 @@ import { OrderBodyModel } from '~/features/questions/model/question-bodies/order
 import { TextBodyModel } from '~/features/questions/model/question-bodies/text-body.model.js';
 
 /** Which body a question of each type stores in its `body` column. Type-only: never a stored value itself. */
-export interface QuestionBodyMap {
+export interface QuestionBodyModelMap {
   [QUESTION_TYPES.BUZZER]: BuzzerBodyModel;
   [QUESTION_TYPES.CHOICE]: ChoiceBodyModel;
   [QUESTION_TYPES.ESTIMATE]: EstimateBodyModel;

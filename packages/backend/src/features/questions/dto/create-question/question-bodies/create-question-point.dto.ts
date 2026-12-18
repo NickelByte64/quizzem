@@ -1,6 +1,6 @@
 import { IsNumber, Max, Min } from 'class-validator';
 
-export class QuestionPointDto {
+export class CreateQuestionPointDto {
   @IsNumber()
   @Min(0)
   @Max(1)

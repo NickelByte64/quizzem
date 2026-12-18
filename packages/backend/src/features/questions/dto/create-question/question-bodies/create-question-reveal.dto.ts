@@ -11,7 +11,7 @@ import {
   type RevealKind,
 } from '~/features/questions/model/enums/reveal-kind.enum.js';
 
-export class QuestionRevealDto {
+export class CreateQuestionRevealDto {
   @IsEnum(REVEAL_KINDS)
   kind: RevealKind;
 

@@ -8,9 +8,9 @@ import {
 } from 'class-validator';
 import { type UUID } from 'node:crypto';
 
-export class QuestionItemDto {
+export class CreateQuestionItemDto {
   /** Required unless `mediaId` is set. */
-  @ValidateIf((o: QuestionItemDto) => o.mediaId == null || o.text != null)
+  @ValidateIf((o: CreateQuestionItemDto) => o.mediaId == null || o.text != null)
   @IsString()
   @IsNotEmpty()
   @MaxLength(1000)
@@ -19,12 +19,4 @@ export class QuestionItemDto {
   @IsOptional()
   @IsUUID()
   mediaId?: UUID | null;
-}
-
-export class QuestionOrderItemDto extends QuestionItemDto {
-  /** e.g. "1969", shown at reveal */
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  value?: string | null;
 }

@@ -8,16 +8,17 @@ import { AuthContextService } from '~/features/auth-context/auth-context.service
 import {
   CREATE_QUESTION_BODY_DTOS,
   type CreateQuestionBodyDto,
-} from '~/features/questions/dto/create-question-body.dto.js';
-import { CreateQuestionDto } from '~/features/questions/dto/create-question.dto.js';
-import { BuzzerBodyDto } from '~/features/questions/dto/question-bodies/buzzer-body.dto.js';
-import { ChoiceBodyDto } from '~/features/questions/dto/question-bodies/choice-body.dto.js';
-import { MatchBodyDto } from '~/features/questions/dto/question-bodies/match-body.dto.js';
-import { OrderBodyDto } from '~/features/questions/dto/question-bodies/order-body.dto.js';
+} from '~/features/questions/dto/create-question/create-question-body.dto.js';
+import { type CreateQuestionDto } from '~/features/questions/dto/create-question/create-question.dto.js';
+import { type CreateBuzzerBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-buzzer-body.dto.js';
+import { type CreateChoiceBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-choice-body.dto.js';
+import { type CreateMatchBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-match-body.dto.js';
+import { type CreateOrderBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-order-body.dto.js';
+import { QuestionDto } from '~/features/questions/dto/question/question.dto.js';
 import { QUESTION_TYPES } from '~/features/questions/model/enums/question-type.enum.js';
 import { QuestionsRepository } from '~/features/questions/question.repository.js';
 import { QuestionsMapper } from '~/features/questions/questions.mapper.js';
-import { MediaRef } from '~/features/questions/types/media-ref.type.js';
+import { type MediaRef } from '~/features/questions/types/media-ref.type.js';
 
 @Injectable()
 export class QuestionsService {
@@ -26,6 +27,14 @@ export class QuestionsService {
     private readonly authContext: AuthContextService,
     private readonly errorsService: ErrorsService,
   ) {}
+
+  async list(): Promise<QuestionDto[]> {
+    throw new Error('Method not implemented.');
+  }
+
+  async get(id: UUID): Promise<QuestionDto> {
+    throw new Error('Method not implemented.');
+  }
 
   @Transactional()
   async create(dto: CreateQuestionDto): Promise<UUID> {
@@ -75,7 +84,7 @@ export class QuestionsService {
     body: CreateQuestionBodyDto,
   ): void {
     if (dto.type === QUESTION_TYPES.CHOICE) {
-      const b = body as ChoiceBodyDto;
+      const b = body as CreateChoiceBodyDto;
       if (b.correct >= b.options.length) {
         throw this.errorsService.invalid(
           'correct must be an index into options.',
@@ -84,7 +93,7 @@ export class QuestionsService {
       }
     }
     if (dto.type === QUESTION_TYPES.BUZZER) {
-      const b = body as BuzzerBodyDto;
+      const b = body as CreateBuzzerBodyDto;
       if (b.reveal && !dto.mediaId) {
         throw this.errorsService.invalid(
           'A reveal needs the question to have media.',
@@ -106,12 +115,12 @@ export class QuestionsService {
     add(dto.mediaId, 'mediaId');
     add(dto.memorize?.mediaId, 'memorize.mediaId');
     if (dto.type === QUESTION_TYPES.ORDER) {
-      (body as OrderBodyDto).items.forEach((item, i) =>
+      (body as CreateOrderBodyDto).items.forEach((item, i) =>
         add(item.mediaId, `body.items.${i}.mediaId`),
       );
     }
     if (dto.type === QUESTION_TYPES.MATCH) {
-      (body as MatchBodyDto).pairs.forEach((pair, i) => {
+      (body as CreateMatchBodyDto).pairs.forEach((pair, i) => {
         add(pair.left.mediaId, `body.pairs.${i}.left.mediaId`);
         add(pair.right.mediaId, `body.pairs.${i}.right.mediaId`);
       });

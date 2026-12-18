@@ -1,7 +1,7 @@
 import { type UUID } from 'node:crypto';
 import { QuizzemModel } from '~/core/db/quizzem.model.js';
 import { QuestionType } from '~/features/questions/model/enums/question-type.enum.js';
-import { type QuestionBodyMap } from '~/features/questions/model/question-body.model.js';
+import { type QuestionBodyModelMap } from '~/features/questions/model/question-body.model.js';
 import { QuestionMemorizeModel } from '~/features/questions/model/question-memorize.model.js';
 
 export class QuestionModel<
@@ -14,7 +14,7 @@ export class QuestionModel<
   category_id: UUID | null;
   level: number;
   memorize: QuestionMemorizeModel | null;
-  body: QuestionBodyMap[T];
+  body: QuestionBodyModelMap[T];
   user_id: UUID;
 }
 

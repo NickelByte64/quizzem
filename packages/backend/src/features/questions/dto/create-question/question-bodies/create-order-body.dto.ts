@@ -5,14 +5,14 @@ import {
   IsArray,
   ValidateNested,
 } from 'class-validator';
-import { QuestionOrderItemDto } from '~/features/questions/dto/question-bodies/question-item.dto.js';
+import { CreateQuestionOrderItemDto } from '~/features/questions/dto/create-question/question-bodies/create-question-order-item.dto.js';
 
-export class OrderBodyDto {
+export class CreateOrderBodyDto {
   /** In the correct order. */
   @IsArray()
   @ArrayMinSize(3)
   @ArrayMaxSize(6)
   @ValidateNested({ each: true })
-  @Type(() => QuestionOrderItemDto)
-  items: QuestionOrderItemDto[];
+  @Type(() => CreateQuestionOrderItemDto)
+  items: CreateQuestionOrderItemDto[];
 }
