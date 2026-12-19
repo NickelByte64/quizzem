@@ -1,6 +1,6 @@
 import { type Knex } from 'knex';
+import { USERS_TABLE } from '~/core/db/migrations/005_rename-hosts-to-user.js';
 import { MigrationUtils } from '~/core/db/migrations/migration.utils.js';
-import { USERS_TABLE } from '~/core/db/migrations/migrations/005_rename-hosts-to-user.js';
 
 export const QUESTIONS_TABLE = 'questions';
 export const QUESTION_MEDIA_TABLE = 'question_media';

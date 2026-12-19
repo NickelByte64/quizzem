@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const migrationsDir = join(import.meta.dirname, 'migrations');
+const migrationsDir = join(import.meta.dirname);
 
 export const migrationSource: Knex.MigrationSource<string> = {
   getMigrations: async () => {
