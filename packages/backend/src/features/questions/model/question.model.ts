@@ -11,7 +11,6 @@ export class QuestionModel<
   // null when the question is only media
   prompt: string | null;
   media_id: UUID | null;
-  category_id: UUID | null;
   level: number;
   memorize: QuestionMemorizeModel | null;
   body: QuestionBodyModelMap[T];

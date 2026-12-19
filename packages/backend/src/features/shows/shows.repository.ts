@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type Knex } from 'knex';
 import { KNEX_CONNECTION } from '~/core/db/knex.js';
-import { SHOWS_TABLE } from '~/core/db/migrations/migrations/001_create_show.js';
+import { SHOWS_TABLE } from '~/core/db/migrations/001_create_show.js';
 import { CreateShowInputModel } from '~/features/shows/model/create-show-input.model.js';
 import { ShowListItemModel } from '~/features/shows/model/show-list-item.model.js';
 import { ShowModel } from '~/features/shows/model/show.model.js';

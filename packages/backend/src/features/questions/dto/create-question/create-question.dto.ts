@@ -43,10 +43,6 @@ export class CreateQuestionDto {
   mediaId?: UUID | null;
 
   @IsOptional()
-  @IsUUID()
-  categoryId?: UUID | null;
-
-  @IsOptional()
   @ValidateNested()
   @Type(() => CreateQuestionMemorizeDto)
   memorize?: CreateQuestionMemorizeDto | null;

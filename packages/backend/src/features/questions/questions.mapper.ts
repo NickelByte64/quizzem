@@ -200,7 +200,6 @@ export class QuestionsMapper {
       prompt: dto.prompt ?? null,
       level: dto.level,
       media_id: dto.mediaId ?? null,
-      category_id: dto.categoryId ?? null,
       memorize: dto.memorize ? this.memorizeToModel(dto.memorize) : null,
       body: this.bodyToModel(dto.type, body),
     };

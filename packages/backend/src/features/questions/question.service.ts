@@ -67,14 +67,6 @@ export class QuestionsService {
     this.checkBodyRules(dto, body);
     await this.checkMedia(userId, this.collectMediaRefs(dto, body));
 
-    if (
-      dto.categoryId &&
-      // TODO: must be refactored to a CategoryService
-      !(await this.questionsRepository.categoryExists(dto.categoryId))
-    ) {
-      throw this.errorsService.invalid('Category not found.', 'categoryId');
-    }
-
     return await this.questionsRepository.create(
       QuestionsMapper.toCreateModel(dto, body, userId),
     );

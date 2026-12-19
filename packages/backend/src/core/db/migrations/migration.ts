@@ -10,7 +10,7 @@ export const migrationSource: Knex.MigrationSource<string> = {
     const files = await readdir(migrationsDir, { withFileTypes: true });
 
     return files
-      .filter((file) => file.isFile() && /\.js$/i.test(file.name))
+      .filter((file) => file.isFile() && /^\d+_.*\.js$/i.test(file.name))
       .map((file) => {
         return file.name;
       })

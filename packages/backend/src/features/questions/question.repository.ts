@@ -3,10 +3,9 @@ import { TransactionalAdapterKnex } from '@nestjs-cls/transactional-adapter-knex
 import { Injectable } from '@nestjs/common';
 import { type UUID } from 'node:crypto';
 import {
-  QUESTION_CATEGORIES_TABLE,
-  QUESTION_MEDIA_TABLE,
   QUESTIONS_TABLE,
-} from '~/core/db/migrations/migrations/006_create-questions.js';
+  QUESTION_MEDIA_TABLE,
+} from '~/core/db/migrations/006_create-questions.js';
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
 import { MEDIA_STATUSES } from '~/features/questions/model/enums/media-status.enum.js';
 import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
@@ -71,14 +70,5 @@ export class QuestionsRepository {
       .whereNull('deleted_at')
       .select('id');
     return rows.map((row) => row.id);
-  }
-
-  // TODO: Refactor to use in category repository
-  async categoryExists(id: UUID): Promise<boolean> {
-    const row = await this.txHost
-      .tx(QUESTION_CATEGORIES_TABLE)
-      .where({ id })
-      .first('id');
-    return row !== undefined;
   }
 }

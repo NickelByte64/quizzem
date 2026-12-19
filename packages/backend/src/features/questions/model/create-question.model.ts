@@ -9,7 +9,6 @@ export class CreateQuestionModel {
   prompt: string | null;
   level: number;
   media_id: UUID | null;
-  category_id: UUID | null;
   memorize: QuestionMemorizeModel | null;
   body: QuestionBodyModelMap[QuestionType];
 }
