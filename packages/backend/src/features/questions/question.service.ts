@@ -31,20 +31,30 @@ export class QuestionsService {
   ) {}
 
   async list(): Promise<QuestionDto[]> {
-    throw new Error('Method not implemented.');
+    const user = this.authContext.user;
+    if (!user) throw this.errorsService.notFound('User not found.');
+
+    const questions = await this.questionsRepository.list(user.id);
+    if (questions.length === 0) return [];
+
+    const mediaIds = [
+      ...new Set(questions.flatMap((q) => QuestionsMapper.mediaIds(q))),
+    ];
+    const media = await this.questionsRepository.findMediaByIds(mediaIds);
+
+    return QuestionsMapper.toListDto(questions, user, media);
   }
 
   async get(id: UUID): Promise<QuestionDto> {
+    const user = this.authContext.user;
+    if (!user) throw this.errorsService.notFound('User not found.');
+
     const question = await this.questionsRepository.findById(id);
     if (!question) throw this.errorsService.notFound('Question not found.');
 
-    const [user, media] = await Promise.all([
-      this.usersService.findById(question.user_id),
-      this.questionsRepository.findMediaByIds(
-        QuestionsMapper.mediaIds(question),
-      ),
-    ]);
-    if (!user) throw this.errorsService.notFound('User not found.');
+    const media = await this.questionsRepository.findMediaByIds(
+      QuestionsMapper.mediaIds(question),
+    );
 
     return QuestionsMapper.toDto(question, user, media);
   }

@@ -24,12 +24,11 @@ import {
 } from '~/features/questions/model/enums/question-type.enum.js';
 import { type QuestionBodyModelMap } from '~/features/questions/model/question-body.model.js';
 import { type QuestionItemModel } from '~/features/questions/model/question-item.model.js';
-import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
+import { QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
 import { type QuestionMemorizeModel } from '~/features/questions/model/question-memorize.model.js';
 import { type QuestionOrderItemModel } from '~/features/questions/model/question-order-item.model.js';
 import { type AnyQuestionModel } from '~/features/questions/model/question.model.js';
-import { type UserModel } from '~/features/users/model/user.model.js';
-import { UsersMapper } from '~/features/users/users.mapper.js';
+import { UserDto } from '~/features/users/dto/user.dto.js';
 
 export class QuestionsMapper {
   /**
@@ -38,7 +37,7 @@ export class QuestionsMapper {
    */
   static toDto(
     question: AnyQuestionModel,
-    user: UserModel,
+    user: UserDto,
     media: QuestionMediaModel[],
   ): QuestionDto {
     return {
@@ -54,7 +53,7 @@ export class QuestionsMapper {
         ? this.memorizeToDto(question.memorize)
         : null,
       body: this.bodyToDto(question),
-      user: UsersMapper.toDto(user),
+      user,
       media: media.map((m) => this.mediaToDto(m)),
     };
   }
@@ -171,6 +170,23 @@ export class QuestionsMapper {
         );
       }
     }
+  }
+
+  static toListDto(
+    questions: AnyQuestionModel[],
+    user: UserDto,
+    media: QuestionMediaModel[],
+  ): QuestionDto[] {
+    const mediaById = new Map(media.map((m) => [m.id, m]));
+    return questions.map((question) =>
+      this.toDto(
+        question,
+        user,
+        this.mediaIds(question)
+          .map((id) => mediaById.get(id))
+          .filter((m): m is QuestionMediaModel => m !== undefined),
+      ),
+    );
   }
 
   static toCreateModel(

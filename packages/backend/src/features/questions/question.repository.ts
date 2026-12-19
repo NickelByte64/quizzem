@@ -21,6 +21,17 @@ export class QuestionsRepository {
     private readonly txHost: TransactionHost<TransactionalAdapterKnex>,
   ) {}
 
+  /** The questions of `userId`, oldest first, without deleted ones. */
+  async list(userId: UUID): Promise<AnyQuestionModel[]> {
+    const rows = await this.txHost
+      .tx<QuestionModel>(QUESTIONS_TABLE)
+      .where({ user_id: userId })
+      .whereNull('deleted_at')
+      .select('*')
+      .orderBy('created_at');
+    return rows as AnyQuestionModel[];
+  }
+
   async create(model: CreateQuestionModel): Promise<UUID> {
     const [row] = await this.txHost
       .tx(QUESTIONS_TABLE)
