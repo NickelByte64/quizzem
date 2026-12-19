@@ -19,6 +19,7 @@ import { QUESTION_TYPES } from '~/features/questions/model/enums/question-type.e
 import { QuestionsRepository } from '~/features/questions/question.repository.js';
 import { QuestionsMapper } from '~/features/questions/questions.mapper.js';
 import { type MediaRef } from '~/features/questions/types/media-ref.type.js';
+import { UsersService } from '~/features/users/users.service.js';
 
 @Injectable()
 export class QuestionsService {
@@ -26,6 +27,7 @@ export class QuestionsService {
     private readonly questionsRepository: QuestionsRepository,
     private readonly authContext: AuthContextService,
     private readonly errorsService: ErrorsService,
+    private readonly usersService: UsersService,
   ) {}
 
   async list(): Promise<QuestionDto[]> {
@@ -33,7 +35,18 @@ export class QuestionsService {
   }
 
   async get(id: UUID): Promise<QuestionDto> {
-    throw new Error('Method not implemented.');
+    const question = await this.questionsRepository.findById(id);
+    if (!question) throw this.errorsService.notFound('Question not found.');
+
+    const [user, media] = await Promise.all([
+      this.usersService.findById(question.user_id),
+      this.questionsRepository.findMediaByIds(
+        QuestionsMapper.mediaIds(question),
+      ),
+    ]);
+    if (!user) throw this.errorsService.notFound('User not found.');
+
+    return QuestionsMapper.toDto(question, user, media);
   }
 
   @Transactional()

@@ -10,6 +10,10 @@ import {
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
 import { MEDIA_STATUSES } from '~/features/questions/model/enums/media-status.enum.js';
 import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
+import {
+  type AnyQuestionModel,
+  type QuestionModel,
+} from '~/features/questions/model/question.model.js';
 
 @Injectable()
 export class QuestionsRepository {
@@ -23,6 +27,25 @@ export class QuestionsRepository {
       .insert(model)
       .returning<{ id: UUID }[]>('id');
     return row.id;
+  }
+
+  /** The question with `id`, unless it is deleted. */
+  async findById(id: UUID): Promise<AnyQuestionModel | null> {
+    const row = await this.txHost
+      .tx<QuestionModel>(QUESTIONS_TABLE)
+      .where({ id })
+      .whereNull('deleted_at')
+      .first();
+    return (row as AnyQuestionModel | undefined) ?? null;
+  }
+
+  /** The media rows for `ids`, deleted ones included; unknown ids are left out. */
+  async findMediaByIds(ids: UUID[]): Promise<QuestionMediaModel[]> {
+    if (ids.length === 0) return [];
+    return await this.txHost
+      .tx<QuestionMediaModel>(QUESTION_MEDIA_TABLE)
+      .whereIn('id', ids)
+      .select('*');
   }
 
   /**
