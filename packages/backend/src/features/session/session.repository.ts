@@ -1,8 +1,8 @@
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterKnex } from '@nestjs-cls/transactional-adapter-knex';
 import { Injectable } from '@nestjs/common';
-import { SESSIONS_TABLE } from '~/database/migrations/003_create-session.js';
-import { USERS_TABLE } from '~/database/migrations/005_rename-hosts-to-user.js';
+import { SessionConstants } from '~/features/session/session.constants.js';
+import { UsersConstants } from '~/features/users/users.constants.js';
 import { CreateSessionModel } from '~/features/session/model/create-session.model.js';
 import { SessionUserModel } from '~/features/session/model/session-user.model.js';
 import { SessionModel } from '~/features/session/model/session.model.js';
@@ -14,7 +14,7 @@ export class SessionRepository {
   ) {}
 
   async create(model: CreateSessionModel): Promise<void> {
-    await this.txHost.tx<SessionModel>(SESSIONS_TABLE).insert(model);
+    await this.txHost.tx<SessionModel>(SessionConstants.table).insert(model);
   }
 
   async findValidByTokenHash(
@@ -22,8 +22,8 @@ export class SessionRepository {
   ): Promise<SessionUserModel | null> {
     const tx = this.txHost.tx;
 
-    const row = await tx(`${SESSIONS_TABLE} as s`)
-      .join(`${USERS_TABLE} as u`, 'u.id', 's.user_id')
+    const row = await tx(`${SessionConstants.table} as s`)
+      .join(`${UsersConstants.table} as u`, 'u.id', 's.user_id')
       .where('s.token_hash', tokenHash)
       .andWhere('s.expires_at', '>', tx.fn.now())
       .first<SessionUserModel | undefined>({
@@ -41,14 +41,14 @@ export class SessionRepository {
 
   async deleteByTokenHash(tokenHash: string): Promise<void> {
     await this.txHost
-      .tx<SessionModel>(SESSIONS_TABLE)
+      .tx<SessionModel>(SessionConstants.table)
       .where({ token_hash: tokenHash })
       .del();
   }
 
   async deleteExpired(): Promise<void> {
     const tx = this.txHost.tx;
-    await tx<SessionModel>(SESSIONS_TABLE)
+    await tx<SessionModel>(SessionConstants.table)
       .where('expires_at', '<=', tx.fn.now())
       .del();
   }

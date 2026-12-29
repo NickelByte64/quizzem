@@ -1,5 +1,6 @@
-export class SessionConstants {
+export const SessionConstants = {
+  table: 'sessions',
   // session expires after 30 days
-  static readonly sessionTTL: number = 30 * 24 * 60 * 60 * 1000;
-  static readonly cookieSessionName: string = 'sesh';
-}
+  sessionTTL: 30 * 24 * 60 * 60 * 1000,
+  cookieSessionName: 'sesh',
+} as const;

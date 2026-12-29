@@ -1,5 +1,6 @@
 import { type Knex } from 'knex';
-import { HOSTS_TABLE } from '~/database/migrations/002_create-host.js';
+
+const HOSTS_TABLE = 'hosts';
 
 const INDEX = 'hosts_name_lower_unique';
 

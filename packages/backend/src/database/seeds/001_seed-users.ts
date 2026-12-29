@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import { type Knex } from 'knex';
-import { USERS_TABLE } from '~/database/migrations/005_rename-hosts-to-user.js';
+import { UsersConstants } from '~/features/users/users.constants.js';
 import { UserModel } from '~/features/users/model/user.model.js';
 
 const SEED_USERS_DATA: UserModel[] = [
@@ -32,13 +32,13 @@ const SEED_USERS_DATA: UserModel[] = [
 const SALT_ROUNDS = 10;
 
 async function seedUser(db: Knex, user: UserModel): Promise<void> {
-  const existing = await db<UserModel>(USERS_TABLE)
+  const existing = await db<UserModel>(UsersConstants.table)
     .whereRaw('lower(name) = lower(?)', [user.name])
     .first('id');
   if (existing) return;
 
   const password = await bcrypt.hash(user.password, SALT_ROUNDS);
-  await db<UserModel>(USERS_TABLE).insert({
+  await db<UserModel>(UsersConstants.table).insert({
     id: user.id,
     name: user.name,
     password,

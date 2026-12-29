@@ -1,8 +1,7 @@
 import { type Knex } from 'knex';
-import {
-  QUESTION_CATEGORIES_TABLE,
-  QUESTIONS_TABLE,
-} from '~/database/migrations/006_create-questions.js';
+
+const QUESTIONS_TABLE = 'questions';
+const QUESTION_CATEGORIES_TABLE = 'question_categories';
 
 export async function up(db: Knex): Promise<void> {
   await db.schema.alterTable(QUESTIONS_TABLE, (t) => {

@@ -1,10 +1,11 @@
 import { type Knex } from 'knex';
-import { USERS_TABLE } from '~/database/migrations/005_rename-hosts-to-user.js';
 import { MigrationUtils } from '~/core/db/migration.utils.js';
 
-export const QUESTIONS_TABLE = 'questions';
-export const QUESTION_MEDIA_TABLE = 'question_media';
-export const QUESTION_CATEGORIES_TABLE = 'question_categories';
+const USERS_TABLE = 'users';
+
+const QUESTIONS_TABLE = 'questions';
+const QUESTION_MEDIA_TABLE = 'question_media';
+const QUESTION_CATEGORIES_TABLE = 'question_categories';
 
 const QUESTION_TYPES = [
   'BUZZER',

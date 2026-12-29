@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { type Knex } from 'knex';
-import { QUESTIONS_TABLE } from '~/database/migrations/006_create-questions.js';
+import { QuestionsConstants } from '~/features/questions/questions.constants.js';
 import { MEMORIZE_WHERE } from '~/features/questions/model/enums/memorize-where.enum.js';
 import { QUESTION_TYPES } from '~/features/questions/model/enums/question-type.enum.js';
 import { REVEAL_KINDS } from '~/features/questions/model/enums/reveal-kind.enum.js';
@@ -172,12 +172,12 @@ const SEED_QUESTIONS_DATA: QuestionModel[] = [
 ];
 
 async function seedQuestion(db: Knex, question: QuestionModel): Promise<void> {
-  const existing = await db<QuestionModel>(QUESTIONS_TABLE)
+  const existing = await db<QuestionModel>(QuestionsConstants.table)
     .where({ id: question.id })
     .first('id');
   if (existing?.id) return;
 
-  await db<QuestionModel>(QUESTIONS_TABLE).insert(question);
+  await db<QuestionModel>(QuestionsConstants.table).insert(question);
 }
 
 export async function seedQuestions(db: Knex, logger: Logger): Promise<void> {

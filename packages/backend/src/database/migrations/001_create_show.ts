@@ -1,7 +1,7 @@
 import { type Knex } from 'knex';
 import { MigrationUtils } from '~/core/db/migration.utils.js';
 
-export const SHOWS_TABLE = 'shows';
+const SHOWS_TABLE = 'shows';
 
 export async function up(db: Knex): Promise<void> {
   if (await db.schema.hasTable(SHOWS_TABLE)) return;

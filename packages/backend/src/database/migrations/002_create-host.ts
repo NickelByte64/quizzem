@@ -1,6 +1,6 @@
 import { type Knex } from 'knex';
 
-export const HOSTS_TABLE = 'hosts';
+const HOSTS_TABLE = 'hosts';
 
 export async function up(db: Knex): Promise<void> {
   if (await db.schema.hasTable(HOSTS_TABLE)) return;

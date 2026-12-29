@@ -2,7 +2,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterKnex } from '@nestjs-cls/transactional-adapter-knex';
 import { Injectable } from '@nestjs/common';
 import { type UUID } from 'node:crypto';
-import { USERS_TABLE } from '~/database/migrations/005_rename-hosts-to-user.js';
+import { UsersConstants } from '~/features/users/users.constants.js';
 import { CreateUserModel } from '~/features/users/model/create-user.model.js';
 import { UserModel } from '~/features/users/model/user.model.js';
 
@@ -14,7 +14,7 @@ export class UsersRepository {
 
   async create(model: CreateUserModel): Promise<UserModel | null> {
     const [user] = await this.txUser
-      .tx<UserModel>(USERS_TABLE)
+      .tx<UserModel>(UsersConstants.table)
       .insert(model)
       .onConflict()
       .ignore()
@@ -24,7 +24,7 @@ export class UsersRepository {
 
   async findByName(name: string): Promise<UserModel | null> {
     const user = await this.txUser
-      .tx<UserModel>(USERS_TABLE)
+      .tx<UserModel>(UsersConstants.table)
       .whereRaw('lower(name) = lower(?)', [name])
       .first();
     return user ?? null;
@@ -32,7 +32,7 @@ export class UsersRepository {
 
   async findById(id: UUID): Promise<UserModel | null> {
     const user = await this.txUser
-      .tx<UserModel>(USERS_TABLE)
+      .tx<UserModel>(UsersConstants.table)
       .where({ id })
       .first();
     return user ?? null;

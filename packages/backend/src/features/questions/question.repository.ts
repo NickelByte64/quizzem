@@ -2,10 +2,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterKnex } from '@nestjs-cls/transactional-adapter-knex';
 import { Injectable } from '@nestjs/common';
 import { type UUID } from 'node:crypto';
-import {
-  QUESTIONS_TABLE,
-  QUESTION_MEDIA_TABLE,
-} from '~/database/migrations/006_create-questions.js';
+import { QuestionsConstants } from '~/features/questions/questions.constants.js';
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
 import { MEDIA_STATUSES } from '~/features/questions/model/enums/media-status.enum.js';
 import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
@@ -23,7 +20,7 @@ export class QuestionsRepository {
   /** The questions of `userId`, oldest first, without deleted ones. */
   async list(userId: UUID): Promise<AnyQuestionModel[]> {
     const rows = await this.txHost
-      .tx<QuestionModel>(QUESTIONS_TABLE)
+      .tx<QuestionModel>(QuestionsConstants.table)
       .where({ user_id: userId })
       .whereNull('deleted_at')
       .select('*')
@@ -33,7 +30,7 @@ export class QuestionsRepository {
 
   async create(model: CreateQuestionModel): Promise<UUID> {
     const [row] = await this.txHost
-      .tx(QUESTIONS_TABLE)
+      .tx(QuestionsConstants.table)
       .insert(model)
       .returning<{ id: UUID }[]>('id');
     return row.id;
@@ -42,7 +39,7 @@ export class QuestionsRepository {
   /** The question with `id`, unless it is deleted. */
   async findById(id: UUID): Promise<AnyQuestionModel | null> {
     const row = await this.txHost
-      .tx<QuestionModel>(QUESTIONS_TABLE)
+      .tx<QuestionModel>(QuestionsConstants.table)
       .where({ id })
       .whereNull('deleted_at')
       .first();
@@ -53,7 +50,7 @@ export class QuestionsRepository {
   async findMediaByIds(ids: UUID[]): Promise<QuestionMediaModel[]> {
     if (ids.length === 0) return [];
     return await this.txHost
-      .tx<QuestionMediaModel>(QUESTION_MEDIA_TABLE)
+      .tx<QuestionMediaModel>(QuestionsConstants.mediaTable)
       .whereIn('id', ids)
       .select('*');
   }
@@ -64,7 +61,7 @@ export class QuestionsRepository {
   async findUsableMediaIds(userId: UUID, ids: UUID[]): Promise<UUID[]> {
     if (ids.length === 0) return [];
     const rows = await this.txHost
-      .tx<QuestionMediaModel>(QUESTION_MEDIA_TABLE)
+      .tx<QuestionMediaModel>(QuestionsConstants.mediaTable)
       .whereIn('id', ids)
       .andWhere({ user_id: userId, status: MEDIA_STATUSES.READY })
       .whereNull('deleted_at')

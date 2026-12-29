@@ -1,7 +1,8 @@
 import { type Knex } from 'knex';
-import { HOSTS_TABLE } from '~/database/migrations/002_create-host.js';
 
-export const SESSIONS_TABLE = 'sessions';
+const HOSTS_TABLE = 'hosts';
+
+const SESSIONS_TABLE = 'sessions';
 
 export async function up(db: Knex): Promise<void> {
   if (await db.schema.hasTable(SESSIONS_TABLE)) return;
