@@ -4,6 +4,7 @@ import { AuthLoader } from '~/lib/auth/auth-loader';
 import { ROUTES } from '~/lib/router/routes';
 import { AuthView } from '~/views/auth/auth.view';
 import { HomeView } from '~/views/home/home.view';
+import { QuestionsView } from '~/views/questions/questions.view';
 import { UsersView } from '~/views/users/users.view';
 
 export const router = createBrowserRouter([
@@ -17,7 +18,10 @@ export const router = createBrowserRouter([
       // secured routes
       {
         loader: AuthLoader.requireAuthLoader,
-        children: [{ path: ROUTES.USERS, Component: UsersView }],
+        children: [
+          { path: ROUTES.USERS, Component: UsersView },
+          { path: ROUTES.QUESTIONS, Component: QuestionsView },
+        ],
       },
     ],
   },
