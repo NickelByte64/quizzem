@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { type UUID } from 'node:crypto';
 import { QuestionsConstants } from '~/features/questions/questions.constants.js';
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
+import { type UpdateQuestionModel } from '~/features/questions/model/update-question.model.js';
 import { MEDIA_STATUSES } from '~/features/questions/model/enums/media-status.enum.js';
 import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';
 import {
@@ -34,6 +35,31 @@ export class QuestionsRepository {
       .insert(model)
       .returning<{ id: UUID }[]>('id');
     return row.id;
+  }
+
+  /**
+   * Replaces the question with `id` if it belongs to `userId` and is not
+   * deleted. Returns whether there was such a question.
+   */
+  async update(
+    id: UUID,
+    userId: UUID,
+    model: UpdateQuestionModel,
+  ): Promise<boolean> {
+    const tx = this.txHost.tx;
+    const count = await tx<QuestionModel>(QuestionsConstants.table)
+      .where({ id, user_id: userId })
+      .whereNull('deleted_at')
+      .update({
+        type: model.type,
+        prompt: model.prompt,
+        level: model.level,
+        media_id: model.media_id,
+        memorize: model.memorize,
+        body: model.body,
+        updated_at: tx.fn.now(),
+      });
+    return count > 0;
   }
 
   /**

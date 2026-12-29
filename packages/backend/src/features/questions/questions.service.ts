@@ -16,18 +16,17 @@ import { type CreateChoiceBodyDto } from '~/features/questions/dto/create-questi
 import { type CreateMatchBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-match-body.dto.js';
 import { type CreateOrderBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-order-body.dto.js';
 import { QuestionDto } from '~/features/questions/dto/question/question.dto.js';
+import { type UpdateQuestionDto } from '~/features/questions/dto/update-question/update-question.dto.js';
 import { QUESTION_TYPES } from '~/features/questions/model/enums/question-type.enum.js';
 import { QuestionsMapper } from '~/features/questions/questions.mapper.js';
 import { QuestionsRepository } from '~/features/questions/questions.repository.js';
 import { type MediaRef } from '~/features/questions/types/media-ref.type.js';
-import { UsersService } from '~/features/users/users.service.js';
 
 @Injectable()
 export class QuestionsService {
   constructor(
     private readonly questionsRepository: QuestionsRepository,
     private readonly authContext: AuthContextService,
-    private readonly usersService: UsersService,
   ) {}
 
   async list(): Promise<QuestionDto[]> {
@@ -58,14 +57,39 @@ export class QuestionsService {
   @Transactional()
   async create(dto: CreateQuestionDto): Promise<UUID> {
     const userId = this.authContext.userId;
-    const body = await this.validateBody(dto);
-
-    this.checkBodyRules(dto, body);
-    await this.checkMedia(userId, this.collectMediaRefs(dto, body));
+    const body = await this.validate(dto, userId);
 
     return await this.questionsRepository.create(
       QuestionsMapper.toCreateModel(dto, body, userId),
     );
+  }
+
+  /** Replaces the whole question; someone else's or a deleted one is not found. */
+  @Transactional()
+  async update(id: UUID, dto: UpdateQuestionDto): Promise<void> {
+    const userId = this.authContext.userId;
+    const body = await this.validate(dto, userId);
+
+    const updated = await this.questionsRepository.update(
+      id,
+      userId,
+      QuestionsMapper.toUpdateModel(dto, body),
+    );
+    if (!updated) throw QuizzemErrors.notFound('Question not found.');
+  }
+
+  /**
+   * Everything a question must pass before it is stored, beyond the decorators
+   * on its DTO. Returns the validated body.
+   */
+  private async validate(
+    dto: CreateQuestionDto | UpdateQuestionDto,
+    userId: UUID,
+  ): Promise<CreateQuestionBodyDto> {
+    const body = await this.validateBody(dto);
+    this.checkBodyRules(dto, body);
+    await this.checkMedia(userId, this.collectMediaRefs(dto, body));
+    return body;
   }
 
   /**

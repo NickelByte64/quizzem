@@ -2,6 +2,7 @@ import { type UUID } from 'node:crypto';
 import { type CreateQuestionBodyDto } from '~/features/questions/dto/create-question/create-question-body.dto.js';
 import { type CreateQuestionMemorizeDto } from '~/features/questions/dto/create-question/create-question-memorize.dto.js';
 import { type CreateQuestionDto } from '~/features/questions/dto/create-question/create-question.dto.js';
+import { type UpdateQuestionDto } from '~/features/questions/dto/update-question/update-question.dto.js';
 import { type CreateBuzzerBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-buzzer-body.dto.js';
 import { type CreateChoiceBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-choice-body.dto.js';
 import { type CreateEstimateBodyDto } from '~/features/questions/dto/create-question/question-bodies/create-estimate-body.dto.js';
@@ -18,6 +19,7 @@ import { type QuestionMediaDto } from '~/features/questions/dto/question/questio
 import { type QuestionMemorizeDto } from '~/features/questions/dto/question/question-memorize.dto.js';
 import { type QuestionDto } from '~/features/questions/dto/question/question.dto.js';
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
+import { type UpdateQuestionModel } from '~/features/questions/model/update-question.model.js';
 import {
   QUESTION_TYPES,
   type QuestionType,
@@ -196,6 +198,20 @@ export class QuestionsMapper {
   ): CreateQuestionModel {
     return {
       user_id: userId,
+      type: dto.type,
+      prompt: dto.prompt ?? null,
+      level: dto.level,
+      media_id: dto.mediaId ?? null,
+      memorize: dto.memorize ? this.memorizeToModel(dto.memorize) : null,
+      body: this.bodyToModel(dto.type, body),
+    };
+  }
+
+  static toUpdateModel(
+    dto: UpdateQuestionDto,
+    body: CreateQuestionBodyDto,
+  ): UpdateQuestionModel {
+    return {
       type: dto.type,
       prompt: dto.prompt ?? null,
       level: dto.level,
