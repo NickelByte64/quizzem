@@ -1,20 +1,20 @@
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterKnex } from '@nestjs-cls/transactional-adapter-knex';
 import { Injectable } from '@nestjs/common';
-import { SessionConstants } from '~/features/session/session.constants.js';
+import { CreateSessionModel } from '~/features/sessions/model/create-session.model.js';
+import { SessionUserModel } from '~/features/sessions/model/session-user.model.js';
+import { SessionModel } from '~/features/sessions/model/session.model.js';
+import { SessionsConstants } from '~/features/sessions/sessions.constants.js';
 import { UsersConstants } from '~/features/users/users.constants.js';
-import { CreateSessionModel } from '~/features/session/model/create-session.model.js';
-import { SessionUserModel } from '~/features/session/model/session-user.model.js';
-import { SessionModel } from '~/features/session/model/session.model.js';
 
 @Injectable()
-export class SessionRepository {
+export class SessionsRepository {
   constructor(
     private readonly txHost: TransactionHost<TransactionalAdapterKnex>,
   ) {}
 
   async create(model: CreateSessionModel): Promise<void> {
-    await this.txHost.tx<SessionModel>(SessionConstants.table).insert(model);
+    await this.txHost.tx<SessionModel>(SessionsConstants.table).insert(model);
   }
 
   async findValidByTokenHash(
@@ -22,7 +22,7 @@ export class SessionRepository {
   ): Promise<SessionUserModel | null> {
     const tx = this.txHost.tx;
 
-    const row = await tx(`${SessionConstants.table} as s`)
+    const row = await tx(`${SessionsConstants.table} as s`)
       .join(`${UsersConstants.table} as u`, 'u.id', 's.user_id')
       .where('s.token_hash', tokenHash)
       .andWhere('s.expires_at', '>', tx.fn.now())
@@ -41,14 +41,14 @@ export class SessionRepository {
 
   async deleteByTokenHash(tokenHash: string): Promise<void> {
     await this.txHost
-      .tx<SessionModel>(SessionConstants.table)
+      .tx<SessionModel>(SessionsConstants.table)
       .where({ token_hash: tokenHash })
       .del();
   }
 
   async deleteExpired(): Promise<void> {
     const tx = this.txHost.tx;
-    await tx<SessionModel>(SessionConstants.table)
+    await tx<SessionModel>(SessionsConstants.table)
       .where('expires_at', '<=', tx.fn.now())
       .del();
   }

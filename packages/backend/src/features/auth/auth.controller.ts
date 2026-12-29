@@ -14,14 +14,14 @@ import { AuthService } from '~/features/auth/auth.service.js';
 import { Public } from '~/features/auth/decorator/public.decorator.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
-import { SessionCookieService } from '~/features/session/session-cookie.service.js';
+import { SessionsCookiesService } from '~/features/sessions/sessions-cookies.service.js';
 import { UserDto } from '~/features/users/dto/user.dto.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
-    private readonly sessionCookieService: SessionCookieService,
+    private readonly sessionsCookiesService: SessionsCookiesService,
   ) {}
 
   @Get('me')
@@ -38,9 +38,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const prevToken = this.sessionCookieService.read(req);
+    const prevToken = this.sessionsCookiesService.read(req);
     const token = await this.authService.signIn(dto, prevToken);
-    this.sessionCookieService.set(res, token);
+    this.sessionsCookiesService.set(res, token);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60 * 1000 } })
@@ -52,9 +52,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const prevToken = this.sessionCookieService.read(req);
+    const prevToken = this.sessionsCookiesService.read(req);
     const token = await this.authService.signUp(dto, prevToken);
-    this.sessionCookieService.set(res, token);
+    this.sessionsCookiesService.set(res, token);
   }
 
   @Public()
@@ -64,8 +64,8 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    const token = this.sessionCookieService.read(req);
+    const token = this.sessionsCookiesService.read(req);
     if (token) await this.authService.revokeByToken(token);
-    this.sessionCookieService.clear(res);
+    this.sessionsCookiesService.clear(res);
   }
 }

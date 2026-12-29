@@ -1,7 +1,7 @@
-import { SessionDto } from '~/features/session/dto/session.dto.js';
-import { SessionUserModel } from '~/features/session/model/session-user.model.js';
+import { SessionDto } from '~/features/sessions/dto/session.dto.js';
+import { SessionUserModel } from '~/features/sessions/model/session-user.model.js';
 
-export class SessionMapper {
+export class SessionsMapper {
   static sessionUserModelToSessionDto(model: SessionUserModel): SessionDto {
     return {
       id: model.session_id,

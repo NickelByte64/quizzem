@@ -11,7 +11,7 @@ import { type UUID } from 'node:crypto';
 import { CreateQuestionResponseDto } from '~/features/questions/dto/create-question/create-question-response.dto.js';
 import { CreateQuestionDto } from '~/features/questions/dto/create-question/create-question.dto.js';
 import { QuestionDto } from '~/features/questions/dto/question/question.dto.js';
-import { QuestionsService } from '~/features/questions/question.service.js';
+import { QuestionsService } from '~/features/questions/questions.service.js';
 
 @Controller('questions')
 export class QuestionsController {

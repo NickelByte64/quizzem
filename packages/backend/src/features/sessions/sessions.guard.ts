@@ -5,15 +5,15 @@ import { ClsService } from 'nestjs-cls';
 import { QuizzemErrors } from '~/core/errors/quizzem-errors.js';
 import { IS_PUBLIC } from '~/features/auth/decorator/public.decorator.js';
 import { AuthStore } from '~/features/auth/store/auth.store.js';
-import { SessionCookieService } from '~/features/session/session-cookie.service.js';
-import { SessionService } from '~/features/session/session.service.js';
+import { SessionsCookiesService } from '~/features/sessions/sessions-cookies.service.js';
+import { SessionsService } from '~/features/sessions/sessions.service.js';
 
 @Injectable()
-export class SessionGuard implements CanActivate {
+export class SessionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly sessionService: SessionService,
-    private readonly sessionCookieService: SessionCookieService,
+    private readonly sessionsService: SessionsService,
+    private readonly sessionsCookiesService: SessionsCookiesService,
     private readonly clsService: ClsService<AuthStore>,
   ) {}
 
@@ -25,9 +25,9 @@ export class SessionGuard implements CanActivate {
     if (isPublic) return true;
 
     const req = ctx.switchToHttp().getRequest<Request>();
-    const token = this.sessionCookieService.read(req);
+    const token = this.sessionsCookiesService.read(req);
 
-    const session = token ? await this.sessionService.findValid(token) : null;
+    const session = token ? await this.sessionsService.findValid(token) : null;
     if (!session) {
       throw QuizzemErrors.unauthorized('Not signed in.');
     }

@@ -5,7 +5,7 @@ import { QuizzemErrors } from '~/core/errors/quizzem-errors.js';
 import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
-import { SessionService } from '~/features/session/session.service.js';
+import { SessionsService } from '~/features/sessions/sessions.service.js';
 import { UserDto } from '~/features/users/dto/user.dto.js';
 import { UsersService } from '~/features/users/users.service.js';
 
@@ -14,7 +14,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly cryptoService: CryptoService,
-    private readonly sessionService: SessionService,
+    private readonly sessionsService: SessionsService,
     private readonly authContextService: AuthContextService,
   ) {}
 
@@ -32,7 +32,7 @@ export class AuthService {
     }
     if (prevToken) await this.revokeByToken(prevToken);
 
-    return await this.sessionService.create({ userId: user.id });
+    return await this.sessionsService.create({ userId: user.id });
   }
 
   async signUp(dto: SignUpDto, prevToken: string | undefined): Promise<string> {
@@ -58,10 +58,10 @@ export class AuthService {
       throw QuizzemErrors.alreadyExists('Name is already taken.', 'name');
     }
 
-    return await this.sessionService.create({ userId: user.id });
+    return await this.sessionsService.create({ userId: user.id });
   }
 
   async revokeByToken(token: string): Promise<void> {
-    await this.sessionService.revokeByToken(token);
+    await this.sessionsService.revokeByToken(token);
   }
 }
