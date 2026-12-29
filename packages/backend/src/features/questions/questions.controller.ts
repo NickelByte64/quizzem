@@ -4,10 +4,10 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
 } from '@nestjs/common';
 import { type UUID } from 'node:crypto';
+import { UuidParam } from '~/core/decorator/uuid-param.decorator.js';
 import { CreateQuestionResponseDto } from '~/features/questions/dto/create-question/create-question-response.dto.js';
 import { CreateQuestionDto } from '~/features/questions/dto/create-question/create-question.dto.js';
 import { QuestionDto } from '~/features/questions/dto/question/question.dto.js';
@@ -23,7 +23,7 @@ export class QuestionsController {
   }
 
   @Get(':id')
-  async get(@Param('id') id: UUID): Promise<QuestionDto> {
+  async get(@UuidParam('id') id: UUID): Promise<QuestionDto> {
     return await this.questionsService.get(id);
   }
 

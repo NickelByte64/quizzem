@@ -45,7 +45,7 @@ export class QuestionsService {
 
   async get(id: UUID): Promise<QuestionDto> {
     const user = this.authContext.user;
-    const question = await this.questionsRepository.findById(id);
+    const question = await this.questionsRepository.findById(id, user.id);
     if (!question) throw QuizzemErrors.notFound('Question not found.');
 
     const media = await this.questionsRepository.findMediaByIds(

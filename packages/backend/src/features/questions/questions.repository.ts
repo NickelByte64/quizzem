@@ -36,11 +36,14 @@ export class QuestionsRepository {
     return row.id;
   }
 
-  /** The question with `id`, unless it is deleted. */
-  async findById(id: UUID): Promise<AnyQuestionModel | null> {
+  /**
+   * The question with `id` if it belongs to `userId` and is not deleted.
+   * Someone else's question is `null` too, so callers cannot tell it exists.
+   */
+  async findById(id: UUID, userId: UUID): Promise<AnyQuestionModel | null> {
     const row = await this.txHost
       .tx<QuestionModel>(QuestionsConstants.table)
-      .where({ id })
+      .where({ id, user_id: userId })
       .whereNull('deleted_at')
       .first();
     return (row as AnyQuestionModel | undefined) ?? null;
