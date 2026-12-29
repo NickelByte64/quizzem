@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -46,5 +47,11 @@ export class QuestionsController {
     @Body() dto: UpdateQuestionDto,
   ): Promise<void> {
     await this.questionsService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@UuidParam('id') id: UUID): Promise<void> {
+    await this.questionsService.delete(id);
   }
 }

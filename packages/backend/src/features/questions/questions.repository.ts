@@ -63,6 +63,20 @@ export class QuestionsRepository {
   }
 
   /**
+   * Marks the question with `id` as deleted if it belongs to `userId` and is
+   * not deleted yet. The row stays; every read leaves deleted ones out.
+   * Returns whether there was such a question.
+   */
+  async softDelete(id: UUID, userId: UUID): Promise<boolean> {
+    const tx = this.txHost.tx;
+    const count = await tx<QuestionModel>(QuestionsConstants.table)
+      .where({ id, user_id: userId })
+      .whereNull('deleted_at')
+      .update({ deleted_at: tx.fn.now() });
+    return count > 0;
+  }
+
+  /**
    * The question with `id` if it belongs to `userId` and is not deleted.
    * Someone else's question is `null` too, so callers cannot tell it exists.
    */

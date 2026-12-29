@@ -78,6 +78,15 @@ export class QuestionsService {
     if (!updated) throw QuizzemErrors.notFound('Question not found.');
   }
 
+  /** Soft-deletes the question; someone else's or a deleted one is not found. */
+  async delete(id: UUID): Promise<void> {
+    const deleted = await this.questionsRepository.softDelete(
+      id,
+      this.authContext.userId,
+    );
+    if (!deleted) throw QuizzemErrors.notFound('Question not found.');
+  }
+
   /**
    * Everything a question must pass before it is stored, beyond the decorators
    * on its DTO. Returns the validated body.
