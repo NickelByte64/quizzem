@@ -1,9 +1,8 @@
-import { Global, Module } from '@nestjs/common';
-import { ErrorsService } from '~/core/errors/errors.service.js';
+import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { QuizzemExceptionFilter } from '~/core/errors/quizzem-exception.filter.js';
 
-@Global()
 @Module({
-  providers: [ErrorsService],
-  exports: [ErrorsService],
+  providers: [{ provide: APP_FILTER, useClass: QuizzemExceptionFilter }],
 })
 export class ErrorsModule {}

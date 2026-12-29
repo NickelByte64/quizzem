@@ -1,8 +1,7 @@
 import { Transactional } from '@nestjs-cls/transactional';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CryptoService } from '~/core/crypto/crypto.service.js';
-import { ErrorCode } from '~/core/errors/error-codes.js';
-import { QuizzemException } from '~/core/errors/quizzem.exception.js';
+import { QuizzemErrors } from '~/core/errors/quizzem-errors.js';
 import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import { SignInDto } from '~/features/auth/dto/sign-in.dto.js';
 import { SignUpDto } from '~/features/auth/dto/sign-up.dto.js';
@@ -29,11 +28,7 @@ export class AuthService {
       dto.password,
     );
     if (!user) {
-      throw new QuizzemException(
-        HttpStatus.UNAUTHORIZED,
-        ErrorCode.UNAUTHORIZED,
-        'Invalid name or password.',
-      );
+      throw QuizzemErrors.unauthorized('Invalid name or password.');
     }
     if (prevToken) await this.revokeByToken(prevToken);
 
@@ -42,12 +37,7 @@ export class AuthService {
 
   async signUp(dto: SignUpDto, prevToken: string | undefined): Promise<string> {
     if (await this.usersService.findByName(dto.name)) {
-      throw new QuizzemException(
-        HttpStatus.CONFLICT,
-        ErrorCode.ROW_ALREADY_EXISTS,
-        'Name is already taken.',
-        'name',
-      );
+      throw QuizzemErrors.alreadyExists('Name is already taken.', 'name');
     }
 
     if (prevToken) await this.revokeByToken(prevToken);
@@ -65,12 +55,7 @@ export class AuthService {
     const user = await this.usersService.create({ name, password });
 
     if (!user) {
-      throw new QuizzemException(
-        HttpStatus.CONFLICT,
-        ErrorCode.ROW_ALREADY_EXISTS,
-        'Name is already taken.',
-        'name',
-      );
+      throw QuizzemErrors.alreadyExists('Name is already taken.', 'name');
     }
 
     return await this.sessionService.create({ userId: user.id });

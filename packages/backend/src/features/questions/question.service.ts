@@ -1,9 +1,10 @@
 import { Transactional } from '@nestjs-cls/transactional';
 import { Injectable } from '@nestjs/common';
 import { type ClassConstructor, plainToInstance } from 'class-transformer';
-import { validate, type ValidationError } from 'class-validator';
+import { validate } from 'class-validator';
 import { type UUID } from 'node:crypto';
-import { ErrorsService } from '~/core/errors/errors.service.js';
+import { QuizzemErrors } from '~/core/errors/quizzem-errors.js';
+import { ValidationUtils } from '~/core/errors/validation.utils.js';
 import { AuthContextService } from '~/features/auth-context/auth-context.service.js';
 import {
   CREATE_QUESTION_BODY_DTOS,
@@ -26,14 +27,11 @@ export class QuestionsService {
   constructor(
     private readonly questionsRepository: QuestionsRepository,
     private readonly authContext: AuthContextService,
-    private readonly errorsService: ErrorsService,
     private readonly usersService: UsersService,
   ) {}
 
   async list(): Promise<QuestionDto[]> {
     const user = this.authContext.user;
-    if (!user) throw this.errorsService.notFound('User not found.');
-
     const questions = await this.questionsRepository.list(user.id);
     if (questions.length === 0) return [];
 
@@ -47,10 +45,8 @@ export class QuestionsService {
 
   async get(id: UUID): Promise<QuestionDto> {
     const user = this.authContext.user;
-    if (!user) throw this.errorsService.notFound('User not found.');
-
     const question = await this.questionsRepository.findById(id);
-    if (!question) throw this.errorsService.notFound('Question not found.');
+    if (!question) throw QuizzemErrors.notFound('Question not found.');
 
     const media = await this.questionsRepository.findMediaByIds(
       QuestionsMapper.mediaIds(question),
@@ -84,8 +80,8 @@ export class QuestionsService {
     const errors = await validate(body, { whitelist: true });
 
     if (errors.length > 0) {
-      const { path, message } = this.firstError(errors, 'body');
-      throw this.errorsService.invalid(message, path);
+      const { path, message } = ValidationUtils.firstError(errors, 'body');
+      throw QuizzemErrors.invalid(message, path);
     }
 
     return body;
@@ -101,7 +97,7 @@ export class QuestionsService {
     if (dto.type === QUESTION_TYPES.CHOICE) {
       const b = body as CreateChoiceBodyDto;
       if (b.correct >= b.options.length) {
-        throw this.errorsService.invalid(
+        throw QuizzemErrors.invalid(
           'correct must be an index into options.',
           'body.correct',
         );
@@ -110,7 +106,7 @@ export class QuestionsService {
     if (dto.type === QUESTION_TYPES.BUZZER) {
       const b = body as CreateBuzzerBodyDto;
       if (b.reveal && !dto.mediaId) {
-        throw this.errorsService.invalid(
+        throw QuizzemErrors.invalid(
           'A reveal needs the question to have media.',
           'body.reveal',
         );
@@ -153,23 +149,10 @@ export class QuestionsService {
     );
     const bad = refs.find((ref) => !usable.has(ref.id));
     if (bad) {
-      throw this.errorsService.invalid(
+      throw QuizzemErrors.invalid(
         'Media not found or not uploaded yet.',
         bad.field,
       );
     }
-  }
-
-  private firstError(
-    errors: ValidationError[],
-    prefix: string,
-  ): { path: string; message: string } {
-    const error = errors[0];
-    const path = `${prefix}.${error.property}`;
-
-    if (error.children?.length) return this.firstError(error.children, path);
-
-    const message = Object.values(error.constraints ?? {})[0] ?? 'is invalid';
-    return { path, message };
   }
 }

@@ -1,10 +1,9 @@
-import { ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
+import { ExecutionContext, Injectable } from '@nestjs/common';
 import {
   ThrottlerGuard as NestThrottlerGuard,
   ThrottlerLimitDetail,
 } from '@nestjs/throttler';
-import { ErrorCode } from '~/core/errors/error-codes.js';
-import { QuizzemException } from '~/core/errors/quizzem.exception.js';
+import { QuizzemErrors } from '~/core/errors/quizzem-errors.js';
 
 @Injectable()
 export class ThrottlerGuard extends NestThrottlerGuard {
@@ -12,9 +11,7 @@ export class ThrottlerGuard extends NestThrottlerGuard {
     ctx: ExecutionContext,
     detail: ThrottlerLimitDetail,
   ): Promise<void> {
-    throw new QuizzemException(
-      HttpStatus.TOO_MANY_REQUESTS,
-      ErrorCode.TOO_MANY_REQUESTS,
+    throw QuizzemErrors.tooManyRequests(
       'Too many requests. Please try again later.',
     );
   }
