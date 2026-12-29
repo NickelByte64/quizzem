@@ -5,7 +5,7 @@ import { type UUID } from 'node:crypto';
 import {
   QUESTIONS_TABLE,
   QUESTION_MEDIA_TABLE,
-} from '~/core/db/migrations/006_create-questions.js';
+} from '~/database/migrations/006_create-questions.js';
 import { type CreateQuestionModel } from '~/features/questions/model/create-question.model.js';
 import { MEDIA_STATUSES } from '~/features/questions/model/enums/media-status.enum.js';
 import { type QuestionMediaModel } from '~/features/questions/model/question-media.model.js';

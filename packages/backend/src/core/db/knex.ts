@@ -2,12 +2,17 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import knex, { type Knex } from 'knex';
 import { Config } from '~/core/config/config.schema.js';
-import { migrationSource } from '~/core/db/migrations/migration.js';
 
 const logger = new Logger('DbModule');
 
 /** Nest token for the Knex instance. Only repositories use it. */
 export const KNEX_CONNECTION = Symbol('KNEX');
+
+/**
+ * Nest token for the migrations to run on startup. Provided outside of core
+ * (see `DatabaseModule`), so core stays unaware of the schema's history.
+ */
+export const MIGRATION_SOURCE = Symbol('MIGRATION_SOURCE');
 
 function createKnex(configService: ConfigService<Config>): Knex {
   return knex({
@@ -28,6 +33,7 @@ function createKnex(configService: ConfigService<Config>): Knex {
  */
 export async function openDatabase(
   configService: ConfigService<Config>,
+  migrationSource: Knex.MigrationSource<unknown>,
 ): Promise<Knex> {
   const db = createKnex(configService);
 

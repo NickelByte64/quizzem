@@ -1,6 +1,6 @@
 import { type Knex } from 'knex';
-import { HOSTS_TABLE } from '~/core/db/migrations/002_create-host.js';
-import { SESSIONS_TABLE } from '~/core/db/migrations/003_create-session.js';
+import { HOSTS_TABLE } from '~/database/migrations/002_create-host.js';
+import { SESSIONS_TABLE } from '~/database/migrations/003_create-session.js';
 
 export const USERS_TABLE = 'users';
 

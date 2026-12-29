@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import { type Knex } from 'knex';
-import { USERS_TABLE } from '~/core/db/migrations/005_rename-hosts-to-user.js';
+import { USERS_TABLE } from '~/database/migrations/005_rename-hosts-to-user.js';
 import { UserModel } from '~/features/users/model/user.model.js';
 
 const SEED_USERS_DATA: UserModel[] = [

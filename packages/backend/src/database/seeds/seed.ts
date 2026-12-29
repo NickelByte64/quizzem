@@ -3,9 +3,9 @@ import { NestFactory } from '@nestjs/core';
 import { type Knex } from 'knex';
 import { ConfigUtils } from '~/core/config/config.utils.js';
 import { KNEX_CONNECTION } from '~/core/db/knex.js';
-import { seedUsers } from '~/core/db/seeds/001_seed-users.js';
-import { seedQuestions } from '~/core/db/seeds/002_seed-questions.js';
-import { SeedModule } from '~/core/db/seeds/seed.module.js';
+import { seedUsers } from '~/database/seeds/001_seed-users.js';
+import { seedQuestions } from '~/database/seeds/002_seed-questions.js';
+import { SeedModule } from '~/database/seeds/seed.module.js';
 
 const logger = new Logger('Seeder');
 

@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { type Knex } from 'knex';
-import { QUESTIONS_TABLE } from '~/core/db/migrations/006_create-questions.js';
+import { QUESTIONS_TABLE } from '~/database/migrations/006_create-questions.js';
 import { MEMORIZE_WHERE } from '~/features/questions/model/enums/memorize-where.enum.js';
 import { QUESTION_TYPES } from '~/features/questions/model/enums/question-type.enum.js';
 import { REVEAL_KINDS } from '~/features/questions/model/enums/reveal-kind.enum.js';

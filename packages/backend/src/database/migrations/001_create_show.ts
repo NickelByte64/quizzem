@@ -1,5 +1,5 @@
 import { type Knex } from 'knex';
-import { MigrationUtils } from '~/core/db/migrations/migration.utils.js';
+import { MigrationUtils } from '~/core/db/migration.utils.js';
 
 export const SHOWS_TABLE = 'shows';
 

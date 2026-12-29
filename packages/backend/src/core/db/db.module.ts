@@ -1,17 +1,25 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { type Knex } from 'knex';
 import { Config } from '~/core/config/config.schema.js';
 import { DbCloser } from '~/core/db/db.closer.js';
-import { KNEX_CONNECTION, openDatabase } from '~/core/db/knex.js';
+import {
+  KNEX_CONNECTION,
+  MIGRATION_SOURCE,
+  openDatabase,
+} from '~/core/db/knex.js';
 
 @Global()
 @Module({
   providers: [
     {
-      inject: [ConfigService],
+      inject: [ConfigService, MIGRATION_SOURCE],
       provide: KNEX_CONNECTION,
-      useFactory: async (configService: ConfigService<Config>) => {
-        return await openDatabase(configService);
+      useFactory: async (
+        configService: ConfigService<Config>,
+        migrationSource: Knex.MigrationSource<unknown>,
+      ) => {
+        return await openDatabase(configService, migrationSource);
       },
     },
     DbCloser,
